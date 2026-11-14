@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "magazine-illustrator",
-  "generated_at": "2026-09-24T09:41:50+08:00",
+  "generated_at": "2026-11-14T07:48:22+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "f387eb5827dc445a99e6bd8a1d216b1803a1241099d4920eaffc94899599068a",
+  "skill_md_sha256": "165d30327d6984fdeff33e9584022b4f33517a794fbc5557370c527a113cf8ab",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "f387eb5827dc445a99e6bd8a1d216b1803a1241099d4920eaffc94899599068a"
+      "sha256": "165d30327d6984fdeff33e9584022b4f33517a794fbc5557370c527a113cf8ab"
     }
   ],
   "top_level_directories": [

@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "cognitive-personal-roundtable",
-  "generated_at": "2026-10-25T08:44:27+08:00",
+  "generated_at": "2026-11-14T07:48:19+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "283d322383b35e0c54c7ca3659e24d4bf27390afaae92c094ca97221342e6b35",
+  "skill_md_sha256": "f44348fd7fe5a644096d2bd41b05c36cd1f7a1dbf13ab91d612d10daa3103e4b",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "283d322383b35e0c54c7ca3659e24d4bf27390afaae92c094ca97221342e6b35"
+      "sha256": "f44348fd7fe5a644096d2bd41b05c36cd1f7a1dbf13ab91d612d10daa3103e4b"
     }
   ],
   "top_level_directories": [

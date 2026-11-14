@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "skill": "hit-digital-strategy-partner",
-  "generated_at": "2026-10-25T08:44:28+08:00",
+  "generated_at": "2026-11-14T08:25:35+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
@@ -48,11 +48,11 @@
   "resource_file_hashes": [
     {
       "path": "agents/hit-commercial-analyst.md",
-      "sha256": "2b740683a3d32fc381ae675f7d498ca7b95c294945cc9d6b039b6078034a13ac"
+      "sha256": "5d45f39bfab7d4c44c83d8df622d2834d06cc0fd38f3cd86571c7de4bb4d5897"
     },
     {
       "path": "agents/med-policy-researcher.md",
-      "sha256": "98caf7cf00c7803ea083bb7e0292eb1e073d0df954f1e73dd6ac1a8a724c96e5"
+      "sha256": "bfc105ba1ea5daed020b1553fc479cf70fa4e2c4c2165c71e5d8b3daa43310d7"
     },
     {
       "path": "agents/openai.yaml",
@@ -128,13 +128,13 @@
       "path": "agents/hit-commercial-analyst.md",
       "exists": true,
       "resolved_path": "hit-digital-strategy-partner/agents/hit-commercial-analyst.md",
-      "sha256": "2b740683a3d32fc381ae675f7d498ca7b95c294945cc9d6b039b6078034a13ac"
+      "sha256": "5d45f39bfab7d4c44c83d8df622d2834d06cc0fd38f3cd86571c7de4bb4d5897"
     },
     {
       "path": "agents/med-policy-researcher.md",
       "exists": true,
       "resolved_path": "hit-digital-strategy-partner/agents/med-policy-researcher.md",
-      "sha256": "98caf7cf00c7803ea083bb7e0292eb1e073d0df954f1e73dd6ac1a8a724c96e5"
+      "sha256": "bfc105ba1ea5daed020b1553fc479cf70fa4e2c4c2165c71e5d8b3daa43310d7"
     },
     {
       "path": "examples/workflow_example.md",

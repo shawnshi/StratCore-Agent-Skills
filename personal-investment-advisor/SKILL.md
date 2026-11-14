@@ -1,6 +1,6 @@
 ---
 name: personal-investment-advisor
-description: 开展证券财报与估值研究、已授权持仓及未购观察清单的风险审计、Daily Sync 行情及观察边界核验、主动研究（含 Rank & Yank）和判断复盘；默认免费公开来源，支持 `research_only` / `advisory` / `actionable` 三级产出标注；不代客下单、不执行订单。用于用户要求股票调研、财报分析、持仓审计、批量筛选、情景压力测试或投资判断复盘时。
+description: 开展证券财报估值研究、持仓与观察清单风险审计、Daily Sync边界核验、Rank & Yank筛选及复盘；支持三级决策范围标注，严禁代客下单。
 ---
 
 # Personal Investment Advisor（个人投资助理）

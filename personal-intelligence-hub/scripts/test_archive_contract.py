@@ -40,9 +40,12 @@ class ArchiveContractTests(unittest.TestCase):
             env=environment,
         )
         self.assertEqual(result.returncode, 0)
+        expected_root = (
+            Path("D:/MEMORY") if Path("D:/MEMORY").exists() else Path.home() / "MEMORY"
+        )
         self.assertEqual(
             Path(result.stdout.strip()),
-            Path.home() / "MEMORY" / "raw" / "news",
+            expected_root / "raw" / "news",
         )
 
     def test_environment_override_has_priority(self):
@@ -86,9 +89,12 @@ class ArchiveContractTests(unittest.TestCase):
             env=environment,
         )
         self.assertEqual(result.returncode, 0)
+        expected_root = (
+            Path("D:/MEMORY") if Path("D:/MEMORY").exists() else Path.home() / "MEMORY"
+        )
         self.assertEqual(
             Path(result.stdout.strip()),
-            Path.home() / "MEMORY" / "brain" / "personal-intelligence-hub" / "runtime",
+            expected_root / "brain" / "personal-intelligence-hub" / "runtime",
         )
 
     def test_runtime_environment_override_has_priority(self):

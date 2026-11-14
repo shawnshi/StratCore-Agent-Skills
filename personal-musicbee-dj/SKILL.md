@@ -1,6 +1,6 @@
 ---
 name: personal-musicbee-dj
-description: 管理本地 MusicBee 歌单与播放；明确补全标签请求使用专用 JSON 研究角色受控回写六字段（Tempo, mood, Genre, DJ_VOCALS, DJ_ENERGY, DJ_SCENE）。歌单缺标签时仅在已有明确授权覆盖后研究当次必要字段；支持只生成不播放、只读预览和配置分析，不改其他标签、播放统计或 MusicBee 设置。
+description: 管理本地MusicBee歌单与播放；明确补全标签请求时受控回写六字段（Tempo/mood/Genre/DJ_*），支持只读预览与只生成不播放。
 disable-model-invocation: false
 ---
 

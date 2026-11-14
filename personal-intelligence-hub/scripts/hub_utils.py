@@ -12,16 +12,19 @@ from pathlib import Path
 
 HUB_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = HUB_DIR.parent.parent
+DEFAULT_MEMORY_ROOT = (
+    Path("D:/MEMORY") if Path("D:/MEMORY").exists() else Path.home() / "MEMORY"
+)
 NEWS_DIR = Path(
     os.environ.get(
         "PIH_NEWS_DIR",
-        str(Path.home() / "MEMORY" / "raw" / "news"),
+        str(DEFAULT_MEMORY_ROOT / "raw" / "news"),
     )
 )
 RUNTIME_DIR = Path(
     os.environ.get(
         "PIH_RUNTIME_DIR",
-        str(Path.home() / "MEMORY" / "brain" / "personal-intelligence-hub" / "runtime"),
+        str(DEFAULT_MEMORY_ROOT / "brain" / "personal-intelligence-hub" / "runtime"),
     )
 )
 

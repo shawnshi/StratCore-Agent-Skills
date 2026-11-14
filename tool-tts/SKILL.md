@@ -1,7 +1,6 @@
 ---
 name: tool-tts
-description: 将用户提供的文本合成为语音并在明确要求时播放。当用户要求朗读、语音提醒、生成音频、多角色播报或带情绪标签的语音输出时使用。
-disable-model-invocation: true
+description: 将指定文本合成为语音音频（支持多角色播报与情绪标签），并在明确要求时播放。用于朗读文本、语音合成与生成音频文件。
 ---
 
 # Text to Speech

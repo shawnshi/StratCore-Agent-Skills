@@ -1,6 +1,6 @@
 ---
 name: personal-writing-assistant
-description: 起草、重构、核验和审校医疗卫生与医疗数字化专业文章；负责新增或改变领域主张、医疗证据、政策含义与发布风险。纯语言自然化由 personal-write-humanizer 负责，事实定稿后的忠实校对、受控重组和压缩由 tool-text-forger 负责，不因医疗名词接管纯语言任务。当前政策、产品、统计或事件须核验来源；内部、机密或患者材料不默认外传。
+description: 起草、核验和审校医疗卫生与数字化专业文章，负责领域主张、政策含义与发布风险。纯语言去AI味交personal-write-humanizer，定稿校对压缩交tool-text-forger。
 ---
 
 # 医疗数字化专业写作

@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "personal-writing-assistant",
-  "generated_at": "2026-10-25T08:44:28+08:00",
+  "generated_at": "2026-11-14T07:48:31+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "da2a087c6e78ecf0152806c6e6727bc74dec7dd79b4f953c653d0f197c0eca60",
+  "skill_md_sha256": "f0e152e4b524bddcfb4253c3c8658c856a714228a161b3a145ef75075a8abfbf",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "da2a087c6e78ecf0152806c6e6727bc74dec7dd79b4f953c653d0f197c0eca60"
+      "sha256": "f0e152e4b524bddcfb4253c3c8658c856a714228a161b3a145ef75075a8abfbf"
     }
   ],
   "top_level_directories": [
@@ -25,7 +25,7 @@
   "resource_directories": [
     {
       "name": "scripts",
-      "file_count": 1
+      "file_count": 2
     },
     {
       "name": "references",
@@ -60,6 +60,10 @@
     {
       "path": "references/my_voice_samples.md",
       "sha256": "d1b211582a5f9a38f3a1a474218f1224247d9d3ebb7d2d77b12f2af9eab6e7ce"
+    },
+    {
+      "path": "scripts/test_text_qa.py",
+      "sha256": "eafc6a7382b05b16de75932b40618e1ac41bb4080eb1eafaeb444d3730e7e1fb"
     },
     {
       "path": "scripts/text_qa.py",

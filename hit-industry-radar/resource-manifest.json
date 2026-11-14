@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "hit-industry-radar",
-  "generated_at": "2026-10-24T10:50:42+08:00",
+  "generated_at": "2026-11-14T07:48:21+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "c72031c8cb7339cd111f985e5a16a47ede9361ed35fae76e0e770cfef901507f",
+  "skill_md_sha256": "b7bebd530ebddc35524fedd798107d72b66a2a850ad05c572f154bd0ab6146f8",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "c72031c8cb7339cd111f985e5a16a47ede9361ed35fae76e0e770cfef901507f"
+      "sha256": "b7bebd530ebddc35524fedd798107d72b66a2a850ad05c572f154bd0ab6146f8"
     }
   ],
   "top_level_directories": [

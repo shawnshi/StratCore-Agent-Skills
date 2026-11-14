@@ -687,6 +687,10 @@ def _build_parser() -> JsonArgumentParser:
         "--scope-source", action="append", default=[],
         help="<macro|sector|regulatory>=<url>@<published_at>, repeatable",
     )
+    collect.add_argument(
+        "--symbol-source", action="append", default=[],
+        help="<SYMBOL>=<url>@<published_at>[@<tier>], repeatable grounded public disclosure fallback",
+    )
     collect.add_argument("--cache-dir", type=_path_argument)
     collect.add_argument("--max-cache-age-seconds", type=float)
     collect.add_argument("--timeout", type=float)
@@ -1059,6 +1063,8 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                  "--window-start", args.window_start, "--window-end", args.window_end]
         for spec in args.scope_source:
             child.extend(["--scope-source", spec])
+        for spec in args.symbol_source:
+            child.extend(["--symbol-source", spec])
         for flag, value in (
             ("--cache-dir", args.cache_dir),
             ("--max-cache-age-seconds", args.max_cache_age_seconds),

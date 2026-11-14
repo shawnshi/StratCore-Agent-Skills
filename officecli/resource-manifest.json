@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "officecli",
-  "generated_at": "2026-10-25T08:44:28+08:00",
+  "generated_at": "2026-11-14T07:48:22+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "c950d285ce60021712b4753fb2d9f592308d5622bab776229061dfecb1ce55d4",
+  "skill_md_sha256": "b530278a774d5aabd920a3034b95604bfeb7f5bab47ebac68cdca1d6f71b546e",
   "top_level_files": [
     "LICENSE",
     "NOTICE",
@@ -23,7 +23,7 @@
     },
     {
       "path": "SKILL.md",
-      "sha256": "c950d285ce60021712b4753fb2d9f592308d5622bab776229061dfecb1ce55d4"
+      "sha256": "b530278a774d5aabd920a3034b95604bfeb7f5bab47ebac68cdca1d6f71b546e"
     },
     {
       "path": "UPSTREAM.md",

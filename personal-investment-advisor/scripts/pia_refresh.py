@@ -349,9 +349,12 @@ def main(argv: list[str] | None = None) -> int:
             unresolved.append(f"{currency}: {type(exc).__name__}: {exc}")
             continue
         age_seconds = (now - observed_at).total_seconds()
-        if age_seconds < 0:
+        # Allow up to 60s of clock skew between local machine and remote exchange servers
+        if age_seconds < -60.0:
             unresolved.append(f"{currency}: future FX observation {observed_at.isoformat()}")
             continue
+        if age_seconds < 0:
+            age_seconds = 0.0
         if age_seconds > max_age_seconds:
             unresolved.append(
                 f"{currency}: observation {observation['observation_date']} is "

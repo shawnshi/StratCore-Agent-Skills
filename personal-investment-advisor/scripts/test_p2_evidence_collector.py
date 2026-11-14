@@ -300,6 +300,40 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(report["health"], ec.HEALTH_BROKEN)
         self.assertEqual(report["reason"], "channel_broken")
 
+    def test_grounded_symbol_source_recovers_broken_channel_with_verified_bytes(self):
+        broken = listing("cninfo_fulltext", [], url="http://www.cninfo.com.cn/query",
+                         body=b'{"announcements":null}', fetched_at=1_799_000_000.0,
+                         health=ec.HEALTH_BROKEN)
+        grounded_doc = {
+            "health": ec.HEALTH_OK,
+            "content_sha256": ec.sha256_bytes(b"<html>SSE Official Filing</html>"),
+            "bytes": 32,
+            "content_type": "text/html",
+            "meta": {
+                "url": "https://www.sse.com.cn/disclosure/601088_notice.html",
+                "body": b"<html>SSE Official Filing</html>",
+                "fetched_at": 1_799_000_030.0,
+                "http_status": 200,
+                "reused": False,
+            },
+        }
+        with mock.patch.object(pia_evidence.ec, "cninfo_fulltext", return_value=broken), \
+             mock.patch.object(pia_evidence.ec, "fetch_document", return_value=grounded_doc):
+            code, payload = self.run_main([
+                "--task-dir", str(self.task), "--symbols", "601088.SS",
+                "--window-start", WINDOW_START, "--window-end", WINDOW_END,
+                "--symbol-source", "601088.SS=https://www.sse.com.cn/disclosure/601088_notice.html@2026-09-25T16:00:00+08:00",
+                "--scope-source", "macro=https://www.stats.gov.cn/x.html@2026-09-28T00:00:00+08:00",
+                "--scope-source", "sector=https://www.miit.gov.cn/y.html@2026-09-21T00:00:00+08:00",
+                "--scope-source", "regulatory=http://www.pbc.gov.cn/z.html@2026-09-24T00:00:00+08:00",
+            ])
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["status"], "complete")
+        self.assertEqual(payload["symbols_verified"], ["601088.SS"])
+        self.assertFalse(payload["event_coverage_complete"])
+        items = json.loads((self.task / "evidence/evidence_items.json").read_text(encoding="utf-8"))
+        self.assertEqual(items["evidence_items"][0]["source_tier"], "exchange")
+
 
 if __name__ == "__main__":
     unittest.main()

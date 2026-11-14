@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "personal-write-humanizer",
-  "generated_at": "2026-09-24T09:41:51+08:00",
+  "generated_at": "2026-11-14T07:48:31+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "e6fcf97b4832a095f91f51bfd8b6d1d3a31f8831521526af39d280941dc9c7af",
+  "skill_md_sha256": "78a11dc47e334c20b32b9cdcb2b92bcd6badfc289e4825285823dd07b6cac279",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "e6fcf97b4832a095f91f51bfd8b6d1d3a31f8831521526af39d280941dc9c7af"
+      "sha256": "78a11dc47e334c20b32b9cdcb2b92bcd6badfc289e4825285823dd07b6cac279"
     }
   ],
   "top_level_directories": [

@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "tool-tts",
-  "generated_at": "2026-09-24T09:41:51+08:00",
+  "generated_at": "2026-11-14T08:25:36+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "88f7bc8e1a7cee3ee65ccad9bba698bb535b3381ae92bd508af7c3b51bef2b00",
+  "skill_md_sha256": "971e13e68a188f21a6ce9808032e817291e21328a817458194ab6cdf38138e2f",
   "top_level_files": [
     "SKILL.md",
     "install.ps1"
@@ -13,7 +13,7 @@
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "88f7bc8e1a7cee3ee65ccad9bba698bb535b3381ae92bd508af7c3b51bef2b00"
+      "sha256": "971e13e68a188f21a6ce9808032e817291e21328a817458194ab6cdf38138e2f"
     },
     {
       "path": "install.ps1",

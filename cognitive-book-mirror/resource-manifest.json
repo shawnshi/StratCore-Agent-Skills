@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "skill": "cognitive-book-mirror",
-  "generated_at": "2026-09-24T09:41:50+08:00",
+  "generated_at": "2026-11-14T08:25:35+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
@@ -32,7 +32,7 @@
   "resource_file_hashes": [
     {
       "path": "agents/mirror-agent.md",
-      "sha256": "a780b0dd758d30646554cde21876048c2dc4059d1fe50f6974f8cc8055fabc37"
+      "sha256": "abafa0ca694f2d4ac1c2e1c19e52ef851b2fd791a286acfdb773d2efbd313e40"
     },
     {
       "path": "scripts/extract_and_pack.py",
@@ -56,7 +56,7 @@
       "path": "agents/mirror-agent.md",
       "exists": true,
       "resolved_path": "cognitive-book-mirror/agents/mirror-agent.md",
-      "sha256": "a780b0dd758d30646554cde21876048c2dc4059d1fe50f6974f8cc8055fabc37"
+      "sha256": "abafa0ca694f2d4ac1c2e1c19e52ef851b2fd791a286acfdb773d2efbd313e40"
     },
     {
       "path": "scripts/extract_and_pack.py",

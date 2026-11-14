@@ -4,7 +4,23 @@ import re
 from typing import Any, Callable
 
 NUMBER = re.compile(r"[0-9]+(?:[.,][0-9]+)*")
+TECHNICAL_IDENTIFIER_TOKEN = re.compile(
+    r"(?:"
+    r"(?<![A-Za-z0-9_])(?:GHSA|CVE|CWE|RFC|ISO|IEC|SHA|UTF|HTTP)-[A-Za-z0-9_.-]+(?![A-Za-z0-9_])"
+    r"|(?<![A-Za-z0-9_])[vV]?\d+(?:\.\d+){2,}(?![A-Za-z0-9_.])"
+    r"|(?<![A-Za-z0-9_])[vV]\d+(?:\.\d+)*(?![A-Za-z0-9_])"
+    r"|(?<![A-Za-z0-9_])[A-Za-z_]+(?:\.[0-9]+|[0-9])[A-Za-z0-9_.-]*(?![A-Za-z0-9_])"
+    r"|(?<![A-Za-z0-9_.])\d+(?:\.\d+)?[Bb](?:(?=-parameter|参数|模型)|(?![A-Za-z0-9_]))"
+    r"|(?<![A-Za-z0-9_.])[234][Dd](?![A-Za-z0-9_])"
+    r")"
+)
 KINDS = {"number", "policy_status", "causal"}
+
+
+def extract_quantitative_numbers(text: str) -> set[str]:
+    """Extract standalone quantitative claim numbers while exempting technical identifiers/versions."""
+    masked = TECHNICAL_IDENTIFIER_TOKEN.sub(" ", text)
+    return set(NUMBER.findall(masked))
 
 
 def requires_grounding(item: dict[str, Any]) -> bool:
@@ -76,5 +92,5 @@ def validate_registered_claims(
             bound_numbers.update(numbers)
     if policy_version == 3 and not fact_bound:
         raise ValueError("formal item requires a complete fact claim bound to source evidence")
-    if required and set(NUMBER.findall(fact)) - bound_numbers:
+    if required and extract_quantitative_numbers(fact) - bound_numbers:
         raise ValueError("critical fact contains numbers without registered bindings")

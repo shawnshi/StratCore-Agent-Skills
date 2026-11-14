@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "personal-investment-advisor",
-  "generated_at": "2026-11-03T14:49:23+08:00",
+  "generated_at": "2026-11-14T07:48:29+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "421e7abb7944ca4badd396bbbdda2bb6143a47d1e373737ff50e2feb80b7fa5a",
+  "skill_md_sha256": "9dcf68c6b531bbf3093c61398599c060522c8c083df72283e5cb1522fc76ca17",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "421e7abb7944ca4badd396bbbdda2bb6143a47d1e373737ff50e2feb80b7fa5a"
+      "sha256": "9dcf68c6b531bbf3093c61398599c060522c8c083df72283e5cb1522fc76ca17"
     }
   ],
   "top_level_directories": [
@@ -94,7 +94,7 @@
     },
     {
       "path": "references/command-catalog.md",
-      "sha256": "d7d63b1e537a975b88c39005add9dd1c95b9238c46f4ed0aaaa03250a199f0b8"
+      "sha256": "fd7d1c83f616c72f94ea98f36513d9a0acfed071ac665aeb9274c62f78ad7e0c"
     },
     {
       "path": "references/company-research.md",
@@ -306,7 +306,7 @@
     },
     {
       "path": "scripts/evidence_channels.py",
-      "sha256": "0f3ee7b77615183205dcb2020b3b14ec4d8466832c10136f4d22dccba532926a"
+      "sha256": "219259c2ea45e53c582ace02a3ce650f8ae231adedf7594cb783e8be88a06987"
     },
     {
       "path": "scripts/fund_nav_ledger.py",
@@ -354,7 +354,7 @@
     },
     {
       "path": "scripts/pia.py",
-      "sha256": "f0aaf33d64359b8c8ff6684e5393693388f7ef97cce98cf9e9a3d15a44078c5c"
+      "sha256": "cd044744f7153c0a3055c0cf266c40783cccdf0f4dc909d1fc87dd9623c25495"
     },
     {
       "path": "scripts/pia_build.py",
@@ -374,7 +374,7 @@
     },
     {
       "path": "scripts/pia_evidence.py",
-      "sha256": "82a9efd0c344c25c21dc67bdb61d2e93b454a9ec562f4414d8526ab2c22686ce"
+      "sha256": "c9e4ece7f223b609b0574713239a17e018d3b7f11fb459f9c9ed99d2ebb53418"
     },
     {
       "path": "scripts/pia_evidence_check.py",
@@ -418,7 +418,7 @@
     },
     {
       "path": "scripts/pia_refresh.py",
-      "sha256": "599faca83e9cb13902528bc67493a04dfa90019b9b0a17965675398035e63e4d"
+      "sha256": "afcfc79896e2b02b5a1fa0b1eff3c2555339d0f1f3d06075e8207a276ce58005"
     },
     {
       "path": "scripts/pia_report.py",
@@ -746,7 +746,7 @@
     },
     {
       "path": "scripts/test_p2_evidence_collector.py",
-      "sha256": "10c8278a92c4198c5ea55c86955f8e88798baa8a716f97b1e01326fb155be34f"
+      "sha256": "96559683cc90fd529b531d1017bcb91e4e4e9bf1911208425beaf47d47495197"
     },
     {
       "path": "scripts/test_p2_fund_nav_ledger.py",
@@ -894,7 +894,7 @@
       "path": "references/command-catalog.md",
       "exists": true,
       "resolved_path": "personal-investment-advisor/references/command-catalog.md",
-      "sha256": "d7d63b1e537a975b88c39005add9dd1c95b9238c46f4ed0aaaa03250a199f0b8"
+      "sha256": "fd7d1c83f616c72f94ea98f36513d9a0acfed071ac665aeb9274c62f78ad7e0c"
     },
     {
       "path": "references/company-research.md",
@@ -930,7 +930,7 @@
       "path": "scripts/pia.py",
       "exists": true,
       "resolved_path": "personal-investment-advisor/scripts/pia.py",
-      "sha256": "f0aaf33d64359b8c8ff6684e5393693388f7ef97cce98cf9e9a3d15a44078c5c"
+      "sha256": "cd044744f7153c0a3055c0cf266c40783cccdf0f4dc909d1fc87dd9623c25495"
     },
     {
       "path": "scripts/yf.py",

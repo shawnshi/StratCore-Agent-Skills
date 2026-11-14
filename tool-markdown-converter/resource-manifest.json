@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "skill": "tool-markdown-converter",
-  "generated_at": "2026-09-24T09:41:51+08:00",
+  "generated_at": "2026-11-14T07:48:33+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
@@ -22,13 +22,17 @@
   "resource_directories": [
     {
       "name": "scripts",
-      "file_count": 1
+      "file_count": 2
     }
   ],
   "resource_file_hashes": [
     {
       "path": "scripts/converter.py",
       "sha256": "f26fd5f5f66d6c1822cf5ed89fe5bc3632f05c44ea6c04b684c5493e3744e1f7"
+    },
+    {
+      "path": "scripts/test_converter.py",
+      "sha256": "af299632f95ad54ca8e37472f7faae673ef02106b6501d5bbcbf731f75c4a693"
     },
     {
       "path": "tests/test_converter_results.py",

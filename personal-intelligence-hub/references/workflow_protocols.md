@@ -12,7 +12,13 @@ python -X utf8 scripts/run_daily.py prepare --report-date <YYYY-MM-DD> --timezon
 
 ## supplement
 
-补检阶段针对 `supplement_request.json` 中的每个 `gap_id`（`technology-supply`、`healthcare-digital-supply`、`policy-competition`、`risk-counterevidence`）执行取证闭环。推荐使用 `codemode` 自动化串联以下步骤：
+补检阶段针对 `supplement_request.json` 中的每个 `gap_id`（`technology-supply`、`healthcare-digital-supply`、`policy-competition`、`risk-counterevidence`）执行取证闭环。
+
+**首选单趟批处理路径（推荐）**：在 `codemode` 中使用 `Promise.allSettled` 并发抓取必读候选 URL（`fetch_content(mode="readable")`）与检索词（`web_search`），写出单个 `batch.json` 后一次调用：
+```powershell
+python -X utf8 <run_scripts>/broker_helper.py batch-ingest --request <supplement_request.json> --batch-json <batch.json>
+```
+该命令自动按车道隔离文件名、单调绑定预约时钟并依次完成 `checkpoint -> reserve -> record -> seal -> finalize --parent`。若需单步调试，再使用以下分步命令：
 
 1. **初始化车道账本**：
    ```powershell

@@ -1,6 +1,6 @@
 ---
 name: personal-diary-writer
-description: 生成并保存个人日记或个人周/月/季度审计。用于用户要求写日记或保存周期审计；完整个人日记通过内容门后自动保存到 canonical 季度日志，周期审计走受保护请求门。历史Reson操作日志仅限授权日期只读，不承接已退役的专用写入；纯当次文本草稿不读取私人数据、不保存，私人读取与保存分别过门。
+description: 生成并保存个人八章日记或受保护周期审计至canonical季度日志；纯文本草稿不读私人数据、不保存，正式日记私人读取与保存分别过门，历史操作日志仅限只读。
 metadata:
   version: "11.11.0"
   authority_role: standalone

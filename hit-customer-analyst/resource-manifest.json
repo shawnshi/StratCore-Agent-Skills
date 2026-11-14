@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "hit-customer-analyst",
-  "generated_at": "2026-10-02T12:45:27+08:00",
+  "generated_at": "2026-11-14T07:48:21+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "c7d9be481ff759e7196bed0d767e91d6696ae1a8ddb1bc49303da4cb0347054a",
+  "skill_md_sha256": "b8fa4d992e23c001ab2280374ee390ad442ea5b544a580c1f1efdfc64b4bf3de",
   "top_level_files": [
     "README.md",
     "SKILL.md"
@@ -17,7 +17,7 @@
     },
     {
       "path": "SKILL.md",
-      "sha256": "c7d9be481ff759e7196bed0d767e91d6696ae1a8ddb1bc49303da4cb0347054a"
+      "sha256": "b8fa4d992e23c001ab2280374ee390ad442ea5b544a580c1f1efdfc64b4bf3de"
     }
   ],
   "top_level_directories": [

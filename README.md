@@ -1,12 +1,9 @@
-# Skills
+# 认知棱镜  StratCore-Agent-Skills
 
-认知棱镜  StratCore-Agent-Skills
 工具是人类意志的延伸。
 
 面向战略顾问与垂直行业的专家级 Agent 技能库：涵盖医疗信息化、战略情报分析、认知解构与高阶交付物工程。
 Production-grade Agent Skills for strategic advisors: Domain expertise in Healthcare IT, OSINT, cognitive modeling, and executive-level delivery.
-
-这是一套专为高阶战略顾问、行业分析师与知识工程师构建的专家级 Agent 技能库（Skills for LLM/Agents）。
 
 不同于常规泛化或玩具级的 Prompt 模板，本项目将严苛的咨询方法论、垂直行业认知壁垒与工业级交付标准工程化封装：
 - **行业深度纵深**：穿透医疗信息化（HIS/EMR/集成平台解耦）、临床 AI 决策支持、企业商业模式与价值链解构；
@@ -217,7 +214,7 @@ description: 说明技能做什么，以及用户在什么场景下应使用它�
 
 写作按主任务而非医疗名词分流：纯语言请求不启动完整医疗写作项目；混合请求仅按需组合，不强制串联三个入口。矩阵新增 `faithful_controlled_editing` 表达 S46 的忠实编辑所有权，保留既有类 ID；`secondary_skills` 只表示可选协作，不要求加载。研究入口收窄自动触发，不禁止用户显式要求的合法深研。
 
-当前 `SKILL.md` 声明 `disable-model-invocation: true` 的手动入口为：`automate-github-issues`、`image-prompt-gen`、`image-studio-architect`、`reson-skill-creator`、`personal-travel-research`、`tencent-meeting-mcp`、`tool-blogger-publisher`、`tool-tts`、`tool-tuanbiao-downloader`。此清单只描述 Pi 入口声明，不证明外部消费者的调用策略或实际模型选路。
+当前 `SKILL.md` 声明 `disable-model-invocation: true` 的手动入口为：`automate-github-issues`、`image-prompt-gen`、`reson-skill-creator`、`tool-tuanbiao-downloader`。此清单只描述 Pi 入口声明，不证明外部消费者的调用策略或实际模型选路。
 
 `hit-customer-analyst` 已启用受限自动触发；当前候选版本为 2.6.3，进入完整流程仍须满足实名 RACI 与授权门。下列历史 Gate 和测试记录保持原日期，不作为当前验证结果。
 
@@ -295,7 +292,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/repair_skills.ps1 -Mode Ga
 环境：Windows 主机；`pwsh`（PowerShell Core）；Python 3.13 + PyYAML。
 
 - 全库 `sh scripts/gate.sh` 通过。`repair_skills.ps1 -Mode Gate` 的 28 类阻断项全为 0，退出码 0：`InventoryMismatch=False`（声明 52、实际 52）、`FrontmatterFailures=0`、`OversizedSkills=0`、`OversizedByEstimatedTokens=0`（最大估算 6600）、`MissingResourceManifests=0`、`InvalidResourceManifests=0`、`ManifestDependencyIssues=0`、`OpenAiMetadataFailures=0`、`ValidatorIntegrationFailures=0`、`DeprecatedToolSkills=0`、`ForeignRuntimeSkills=0`、`ReasoningDirectiveSkills=0`、`HardcodedModelSkills=0`、`SkillJsonFiles=0`、`NodeModulesDirectories=0`、`TriggerOwnershipClasses=19`、`TriggerOwnershipConflicts=0`。
-- 非阻断项：`OpenAiPolicyWarnings=3`（`industry-strategy-analyst`、`personal-health-analysis`、`senior-osint-analyst` 的 `agents/openai.yaml` 关闭隐式调用，但 `SKILL.md` 未声明 `disable-model-invocation`，因此本宿主仍会自动触发）。属路由决策，待技能所有者确认后再改任一侧。
+- 非阻断项：`OpenAiPolicyWarnings=0`（`industry-strategy-analyst` 与 `senior-osint-analyst` 的 `agents/openai.yaml` 已与 `SKILL.md` 对齐开启自动路由）。
 - 测试：`python -m pytest scripts -q` 运行 102 项，通过，67 项子测试通过。
 - 资源清单：52 个技能各一份 schema v3 manifest，`-Check` 报过期 0。
 - 修复项（本轮）：

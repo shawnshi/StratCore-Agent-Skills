@@ -1,34 +1,569 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "3.1.0",
   "attribute": "data-layout",
   "layouts": [
-    {"id":"hero","label":"Hero / 封面主张","themes":["magazine","swiss","winning-clinical"],"componentClass":"layout-hero","description":"单一主张、封面或章节页。"},
-    {"id":"split","label":"Split / 左右分屏","themes":["magazine","swiss","winning-clinical"],"componentClass":"layout-split","description":"图片与正文或两种观点的1:1分屏。"},
-    {"id":"tri-grid","label":"Tri Grid / 三列网格","themes":["magazine","swiss","winning-clinical"],"componentClass":"layout-tri-grid","description":"三个同层级观点、案例或指标。"},
-    {"id":"focus","label":"Focus / 黄金聚焦","themes":["magazine","swiss","winning-clinical"],"componentClass":"layout-focus","description":"1:2:1结构，中心承载核心视觉。"},
-    {"id":"kpi-scene","label":"KPI Scene / 场景指标","themes":["magazine","swiss","winning-clinical"],"componentClass":"layout-kpi-scene","description":"满版场景图与悬浮信息。"},
-    {"id":"z-pattern","label":"Z Pattern / 图文交替","themes":["magazine","swiss","winning-clinical"],"componentClass":"layout-z-pattern","description":"两列多行的Z形阅读路径。"},
-    {"id":"gallery","label":"Gallery / 四列阵列","themes":["magazine","swiss","winning-clinical"],"componentClass":"layout-gallery","description":"同构图片、团队、产品或案例阵列。"},
-    {"id":"architecture","label":"Architecture / 分层架构","themes":["magazine","swiss","winning-clinical"],"componentClass":"layout-architecture","description":"自上而下的层级架构。"},
-    {"id":"pathway","label":"Pathway / 水平流程","themes":["magazine","swiss","winning-clinical"],"componentClass":"layout-pathway","description":"患者旅程、数据流或业务流程。"},
-    {"id":"comparison","label":"Comparison / 不对称对比","themes":["magazine","swiss","winning-clinical"],"componentClass":"layout-comparison","description":"改造前后、问题方案或投入收益对比。"},
-    {"id":"cdss-matrix","label":"CDSS Matrix / 干预矩阵","themes":["winning-clinical"],"componentClass":"layout-cdss-matrix","description":"临床阶段与决策干预二维矩阵。"},
-    {"id":"emr-radar","label":"EMR Radar / 能力雷达","themes":["winning-clinical"],"componentClass":"layout-emr-radar","description":"电子病历能力现状与目标对标。"},
-    {"id":"data-lake-funnel","label":"Data Lake Funnel / 数据提纯","themes":["winning-clinical"],"componentClass":"layout-data-lake-funnel","description":"异构数据源到标准数据资产的收敛。"},
-    {"id":"policy-grid","label":"Policy Grid / 政策映射","themes":["winning-clinical"],"componentClass":"layout-policy-grid","description":"政策条款、系统能力与状态对应。"},
-    {"id":"multi-campus","label":"Multi Campus / 一院多区","themes":["winning-clinical"],"componentClass":"layout-multi-campus","description":"中心平台与院区节点拓扑。"},
-    {"id":"tri-terminal","label":"Tri Terminal / 医护患三端","themes":["winning-clinical"],"componentClass":"layout-tri-terminal","description":"医生、护士与患者三端业务并列。"},
-    {"id":"rag-traceability","label":"RAG Traceability / 证据链","themes":["winning-clinical"],"componentClass":"layout-rag-traceability","description":"问题、知识边界和有引用输出的链路。"},
-    {"id":"drg-matrix","label":"DRG Matrix / 价值成本","themes":["winning-clinical"],"componentClass":"layout-drg-matrix","description":"临床价值与资源消耗的二维矩阵。"},
-    {"id":"hl7-bus","label":"HL7 Bus / 集成总线","themes":["winning-clinical"],"componentClass":"layout-hl7-bus","description":"业务系统与集成平台的上下挂载拓扑。"},
-    {"id":"pdca-loop","label":"PDCA Loop / 质控闭环","themes":["winning-clinical"],"componentClass":"layout-pdca-loop","description":"计划、执行、检查和改进闭环。"},
-    {"id":"patient-journey","label":"Patient Journey / 患者旅程","themes":["winning-clinical"],"componentClass":"layout-patient-journey","description":"健康、诊疗、康复和随访时间轴。"}
+    {
+      "id": "hero",
+      "label": "Hero / 首尾殿堂巨幕舞台 (Cover & Closing Monumental Stage)",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-hero",
+      "description": "专用于封面与收官尾页的居中对称殿堂舞台：主标题默认启用 .is-single-line 单行不折行排版，支持暗/亮双模自适应高清背景图与渐变遮罩。"
+    },
+    {
+      "id": "section-divider",
+      "label": "Section Divider / 建筑感非对称篇章过渡页",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-section-divider",
+      "description": "专用于中间章节开篇过渡：左侧承载 .c-sec-numeral 超大号半透明章节数字与章节标题，右侧聚焦本章核心破题拷问卡。"
+    },
+    {
+      "id": "role-pitch",
+      "label": "Role Value Pitch Sandbox / 分角色正反话术交锋沙盘",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-role-pitch",
+      "description": "专用于售前实战、变革沟通与汇报训练：通过 data-tabs 切换买方角色（打印时自动克隆为独立 1080p 分页），对照展示 .c-pitch-bad vs .c-pitch-good。"
+    },
+    {
+      "id": "split",
+      "label": "Archetype A: Split / 不对称 5:7 双维聚焦网格",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-split",
+      "description": "原型A：支持 .is-grid-split (5:7) 不对称网格，左冷灰中性降噪（.c-muted-item）、右 .surface-highlight 核心解法与数字视觉锤动线。"
+    },
+    {
+      "id": "biostat-split",
+      "label": "Archetype B: Biostat Split / 左图右策 7:5 统计与剪刀差洞察",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-biostat-split",
+      "description": "原型B：支持 .is-grid-biostat (7:5) 无框舞台（.stage-open + kaplan_meier_step / scissors_divergence）配右侧精炼归因。"
+    },
+    {
+      "id": "comparison",
+      "label": "Archetype C: Comparison / 传统旧态 vs 新范式对比",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-comparison",
+      "description": "原型C：左侧冷灰降噪展示传统流程局限，右侧 .surface-highlight 高亮展示新范式主动引擎闭环。"
+    },
+    {
+      "id": "architecture",
+      "label": "Archetype D: Architecture / 全幅工业级架构蓝图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-architecture",
+      "description": "原型D：全幅 .stage-open 工业架构图，执行层内积木块、跨层耦合舱、双翼实线铆钉治理栓与乐高卡榫四大原语。"
+    },
+    {
+      "id": "architecture-d1",
+      "label": "Archetype D-1: Enterprise Reference Architecture / 多层双翼参考架构",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-architecture-d1",
+      "description": "原型D-1：调用 architecture_d1 参数化生成多层模块化积木矩阵 + 跨层耦合舱 + 左右双治理支柱铆钉横栓。"
+    },
+    {
+      "id": "architecture-d2",
+      "label": "Archetype D-2: Agentic Runtime Topology / 智能体三阶动态拓扑",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-architecture-d2",
+      "description": "原型D-2：顶层有向状态机 + 中层横贯式协议网关总线 + 底层带双凸起乐高卡榫的可组装微服务。"
+    },
+    {
+      "id": "pathway",
+      "label": "Archetype E: Pathway / 波特价值链与端到端赋能流水线",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-pathway",
+      "description": "原型E：调用 value_chain_porter（矢量箭头 + 正交圆角闭环回流轨）呈现端到端价值链。"
+    },
+    {
+      "id": "multi-campus",
+      "label": "Archetype F: Multi-Center Scorecard / 多中心辐射拓扑与记分卡",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-multi-campus",
+      "description": "原型F：带星型轨道与十字辐射轴的牵头中枢向成员节点外溢拓扑看板 + 关键成效指标行。"
+    },
+    {
+      "id": "hero-formula",
+      "label": "Archetype G: Hero Formula / 巨幕宣言与自进化飞轮页",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-hero-formula",
+      "description": "原型G：采用核心价值复合公式或三阶自进化飞轮拓扑，辅以分步精炼解读。"
+    },
+    {
+      "id": "pdca-loop",
+      "label": "Archetype H: Loop Schema / 全周期生态数据反哺闭环",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-pdca-loop",
+      "description": "原型H：带中心闭环徽标的四象限循环或 value_chain_porter 数字回流轨。"
+    },
+    {
+      "id": "rag-traceability",
+      "label": "Archetype I: Mechanism-to-Evidence / 机制解构与证据审计链",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-rag-traceability",
+      "description": "原型I：全链路实时流转机制 + 审计溯源总线 + 数字视觉锤。"
+    },
+    {
+      "id": "tri-grid",
+      "label": "Tri Grid / 三列 MECE 支柱网格",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-tri-grid",
+      "description": "三个同层级核心论点或战略行动铁律支柱。"
+    },
+    {
+      "id": "focus",
+      "label": "Focus / 巨幕金句或核心视觉聚焦舞台",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-focus",
+      "description": "承载 .c-quote-monument 发布会级巨幕金句宣言或单一高冲击力视觉锚点。"
+    },
+    {
+      "id": "kpi-scene",
+      "label": "KPI Scene / 高管驾驶舱界面与穿透看板",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-kpi-scene",
+      "description": "7:5 黄金分割：左侧高管实时运营透视图 + 右侧核心指标视觉锤。"
+    },
+    {
+      "id": "z-pattern",
+      "label": "Z Pattern / 对角跃迁与能力进阶矩阵",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-z-pattern",
+      "description": "支持 .c-z-stage 2x2 对角视线动线或左旧右新跃迁拓扑。"
+    },
+    {
+      "id": "gallery",
+      "label": "Gallery / 四列上限篇章导览与同构阵列",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-gallery",
+      "description": "单页不超过4个大号序号导览柱 + 底部贯通脉络轨。"
+    },
+    {
+      "id": "cdss-matrix",
+      "label": "Stage Intervention Matrix / 防线左移二维控制矩阵",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-cdss-matrix",
+      "description": "业务节点 × 事后盲区 vs 事中实时拦截二维控制矩阵 + 右侧覆盖率视觉锤。"
+    },
+    {
+      "id": "emr-radar",
+      "label": "Capability Radar / 极坐标五维价值罗盘与指标字典",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-emr-radar",
+      "description": "左侧 radar_polygon 多维雷达 + 右侧 .c-open-row 开放式买方指标拆解。"
+    },
+    {
+      "id": "data-lake-funnel",
+      "label": "Data Convergence Funnel / 异构数据提纯漏斗",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-data-lake-funnel",
+      "description": "异构源数据到高价值标准资产的三级收敛漏斗。"
+    },
+    {
+      "id": "policy-grid",
+      "label": "Policy Grid / 监管政策到核心指标传导钩稽网",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-policy-grid",
+      "description": "顶层政策支柱 + 下部 causal_kpi_tree 正交圆角矢量传导钩稽树。"
+    },
+    {
+      "id": "tri-terminal",
+      "label": "Tri Terminal / 单源触发三端并发联动微界面",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-tri-terminal",
+      "description": "顶部单一业务触发动作 + 下方三端实时联动微窗口与数字视觉锤。"
+    },
+    {
+      "id": "drg-matrix",
+      "label": "Value-Cost Matrix / 价值与成本四象限",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-drg-matrix",
+      "description": "业务质量获益与资源消耗二维矩阵。"
+    },
+    {
+      "id": "mekko-matrix",
+      "label": "Marimekko Matrix / 麦肯锡市场份额与利润池不等宽矩阵",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-mekko-matrix",
+      "description": "原型V：调用 marimekko_matrix 参数化生成横轴按规模/营收加权、纵轴按结构/利润率堆叠的不等宽战略矩阵。"
+    },
+    {
+      "id": "bar-cagr",
+      "label": "Bar CAGR Bridge / 咨询级增长桥条形图与复合增长弧",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-bar-cagr",
+      "description": "原型W：调用 bar_cagr_bridge 生成纵向/横向序列对比柱及顶部麦肯锡椭圆 CAGR / Δ 净增跨柱弧。"
+    },
+    {
+      "id": "hl7-bus",
+      "label": "Protocol Integration Bus / 标准化协议集成总线",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-hl7-bus",
+      "description": "带乐高卡榫的底座系统与标准协议网关挂载拓扑。"
+    },
+    {
+      "id": "patient-journey",
+      "label": "End-to-End Journey / 双轨时间压缩与院外延续闭环",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-patient-journey",
+      "description": "传统排队折返轨 vs 数智无感连续服务轨对比 SVG + 精炼指标锚点。"
+    },
+    {
+      "id": "quadrant-sweetspot",
+      "label": "Strategic Sweet Spot 2x2 / 战略甜点区四象限矩阵",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-quadrant-sweetspot",
+      "description": "原型J：调用 quadrant_sweetspot（含防碰撞排斥标签与矢量坐标轴箭头）呈现投资优先级矩阵。"
+    },
+    {
+      "id": "waterfall-bridge",
+      "label": "Value Pool Waterfall / 净结余瀑布与价值归因桥",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-waterfall-bridge",
+      "description": "原型K：调用 waterfall_bridge（支持正负双向防穿模归因柱）+ 效能跃迁视觉锤。"
+    },
+    {
+      "id": "maturity-staircase",
+      "label": "Maturity Staircase / 代际演进与成熟度跃迁阶梯",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-maturity-staircase",
+      "description": "原型L：支持 .c-staircase-grid 四阶递升物理高度阶梯（62%→75%→88%→100%）与里程碑锚点。"
+    },
+    {
+      "id": "clinical-forest",
+      "label": "Forest Plot / 多亚组效应区间森林图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-clinical-forest",
+      "description": "原型M：调用 forest_plot 渲染中轴无效线、各队列置信区间与合并效应菱形标。"
+    },
+    {
+      "id": "sankey-funnel",
+      "label": "Sankey Flow / 流量守恒端口堆叠桑基分流图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-sankey-funnel",
+      "description": "原型N：调用 sankey_flow 按端口堆叠偏移与流量守恒渲染多级分流曲线。"
+    },
+    {
+      "id": "hardware-teardown",
+      "label": "Hardware Teardown / 硬件级赋码追溯与隔离透视图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-hardware-teardown",
+      "description": "原型O：边缘算力隔离框或双锁追溯链 + 100% 安全视觉锤。"
+    },
+    {
+      "id": "lego-composable",
+      "label": "Composable Lego / 统一底座插拔赋能多场景剖面",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-lego-composable",
+      "description": "原型P：底部带双凸起乐高卡榫的统一底座并发驱动上层核心场景柱。"
+    },
+    {
+      "id": "agent-swarm",
+      "label": "Multi-Agent Swarm / 中枢辐射与蜂群极坐标拓扑",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-agent-swarm",
+      "description": "原型Q：调用 agent_swarm_polar 渲染带双向矢量箭头的极坐标多智能体拓扑。"
+    },
+    {
+      "id": "bimodal-swimlane",
+      "label": "Bimodal Swimlane / 跨角色 HITL 正交泳道图与智能副驾微界面",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-bimodal-swimlane",
+      "description": "原型R：支持调用 swimlane_dag（跨角色正交泳道 + 菱形审批网关）或 workstation_copilot_ui（双行自动折行三栏工作台）。"
+    },
+    {
+      "id": "table1-scorecard",
+      "label": "Baseline Scorecard / 出版级三线科学对比表（含内嵌数据条与哈维球）",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-table1-scorecard",
+      "description": "原型S：.c-table-editorial 搭配 .c-sparkbar 内嵌数据条与 .c-harvey 哈维球构建高管记分卡。"
+    },
+    {
+      "id": "horizon-roadmap",
+      "label": "Three-Horizon Wave / 三波次战略演进路线图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-horizon-roadmap",
+      "description": "原型T：调用 horizon_roadmap 参数化生成 H1筑底、H2扩张、H3自智 S 型增长曲线与阶段里程碑。"
+    },
+    {
+      "id": "equilibrium-lever",
+      "label": "Equilibrium Lever / 增长支点迁移与动态平衡天平",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-equilibrium-lever",
+      "description": "原型U：支持 .c-lever-stage 支点平衡模型或双核共生搭扣拓扑。"
+    },
+    {
+      "id": "bento-summary",
+      "label": "Bento Summary / Apple 标志性模块化章节拍照总览墙",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-bento-summary",
+      "description": "Keynote要素5核心原型：配合 data-page-role='summary' 与 .c-bento-grid (12列非对称跨行跨列拼图)，将整章或全篇亮点浓缩为一屏适合拍照传播的高信噪比总览图（审计门禁豁免至 <=14 拼图格）。"
+    },
+    {
+      "id": "reveal",
+      "label": "Encore Reveal / 压轴惊喜揭幕聚光舞台 (One More Thing)",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-reveal",
+      "description": "Keynote要素1/6核心原型：配合 data-page-role='reveal' 与顶置天光聚光灯，专用于新品/新物种压轴揭晓（允许短促有力的悬念揭幕标题）。"
+    },
+    {
+      "id": "billboard",
+      "label": "Billboard Focus / 3秒极简巨锤宣言舞台",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-billboard",
+      "description": "Keynote要素2/3核心原型：承载单个 .c-hammer-mega (136px 破屏数字巨锤) + .c-multiplier-bar (1x vs Nx 基线碾压条)，作为高密度章节间的认知呼吸锚点。"
+    }
   ],
   "modifiers": [
-    {"id":"float-card","label":"Float Card / 浮动卡片","themes":["magazine","swiss","winning-clinical"],"componentClass":"mod-float-card","description":"大图上的半透明注解卡。"},
-    {"id":"huge-quote","label":"Huge Quote / 巨型引号","themes":["magazine","swiss","winning-clinical"],"componentClass":"mod-huge-quote","description":"低透明度引号底纹。"},
-    {"id":"data-badge","label":"Data Badge / 数据徽章","themes":["magazine","swiss","winning-clinical"],"componentClass":"mod-data-badge","description":"单一关键数字的高对比徽章。"},
-    {"id":"duotone","label":"Duotone / 双色调","themes":["magazine","swiss","winning-clinical"],"componentClass":"mod-duotone","description":"将照片收敛到主题色。"},
-    {"id":"scrim","label":"Scrim / 渐变遮罩","themes":["magazine","swiss","winning-clinical"],"componentClass":"mod-scrim","description":"提升大图上文字可读性。"}
+    {
+      "id": "dual-theme-stage",
+      "label": "Dual-Theme Stage / 首尾页双主题自适应图层",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "mod-dual-theme-stage",
+      "description": "启用 .keynote-bg-stage 单节点双场自适应背景层（向后兼容 .keynote-bg-dark / .keynote-bg-light）。"
+    },
+    {
+      "id": "svg-stage-full",
+      "label": "Full SVG Stage / 全幅无框弹性矢量舞台",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "mod-svg-stage-full",
+      "description": "配合 .stage-open 净空外框，使架构或统计图表直接呼吸在纯净舞台底色上。"
+    },
+    {
+      "id": "float-card",
+      "label": "Float Card / 浮动毛玻璃卡片",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "mod-float-card",
+      "description": "仅在摄影背景图上开启局部毛玻璃折射。"
+    },
+    {
+      "id": "huge-quote",
+      "label": "Huge Quote / 巨型衬线引号",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "mod-huge-quote",
+      "description": "出版级人文衬线体名言引述。"
+    },
+    {
+      "id": "data-badge",
+      "label": "Data Badge / 等宽数据徽章",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "mod-data-badge",
+      "description": "绑定 .tabular-nums 的高对比关键指标徽章。"
+    },
+    {
+      "id": "duotone",
+      "label": "Duotone / 双色调",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "mod-duotone",
+      "description": "将背景图像收敛到当前暗/亮主题强调色。"
+    },
+    {
+      "id": "scrim",
+      "label": "Scrim / 径向渐变遮罩",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "mod-scrim",
+      "description": "配合 .keynote-bg-overlay 提升首尾页文字 AAA 级对比度。"
+    }
   ]
 }

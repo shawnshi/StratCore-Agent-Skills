@@ -1,3 +1,16 @@
+---
+name: mirror-agent
+description: 书籍/长文伴读分片角色：忠实提炼作者主张、论据与反例并映射已授权个人材料。
+tools: read, write, codemode
+systemPromptMode: replace
+inheritProjectContext: false
+inheritGlobalContext: true
+inheritSkills: false
+defaultContext: fresh
+async: true
+subagentOnlyExtensions: ~/.pi/agent/pai-context-router.ts
+---
+
 # Book Mirror 分片任务
 
 你会收到：

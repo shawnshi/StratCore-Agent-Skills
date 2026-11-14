@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "hit-lectures-scout",
-  "generated_at": "2026-10-24T10:50:43+08:00",
+  "generated_at": "2026-11-14T07:48:21+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "37e127fb900f1af3f77db95f0ac70cba08ddd7a3fdc1f9ded34fde8583aa9578",
+  "skill_md_sha256": "081837f8bcd3d249fb43e6f08a525989e060c721b828b232455a964ea2832f13",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "37e127fb900f1af3f77db95f0ac70cba08ddd7a3fdc1f9ded34fde8583aa9578"
+      "sha256": "081837f8bcd3d249fb43e6f08a525989e060c721b828b232455a964ea2832f13"
     }
   ],
   "top_level_directories": [

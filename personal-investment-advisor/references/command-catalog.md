@@ -14,7 +14,7 @@
    - 固定单一评估时点，串行执行：未购观察清单分析（当 `all` 且含零股）$\rightarrow$ `refresh`（隔离 FX 刷新）$\rightarrow$ `quotes`（主源 Yahoo + 标注二级源 fallback）$\rightarrow$ `daily_sync` $\rightarrow$ `weights`（支持主源与二级源无缝权重重算）$\rightarrow$ `watchlist` 边界核验 $\rightarrow$ 可选 `scenario` / `risk-diagnostic` / `actionability-gate` / `readiness` $\rightarrow$ 可选 `--render-report` 自动生成 `out/report.md`。
 2. **一手披露证据采集（`collect-evidence`）**
    ```powershell
-   python -X utf8 scripts/pia.py collect-evidence --task-dir <run_dir> --symbols <SYM...> --window-start <ISO> --window-end <ISO> [--scope-source <macro|sector|regulatory>=<url>@<published_at>]
+   python -X utf8 scripts/pia.py collect-evidence --task-dir <run_dir> --symbols <SYM...> --window-start <ISO> --window-end <ISO> [--scope-source <macro|sector|regulatory>=<url>@<published_at>] [--symbol-source <SYM>=<url>@<published_at>[@<tier>]]
    ```
 3. **报告渲染与就绪汇总（`report` / `readiness` / `history`）**
    - 确定性报告渲染：`pia.py report --run-dir <run_dir> [--out <report.md>] [--expect-scope research_only|advisory|actionable]`

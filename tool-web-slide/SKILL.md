@@ -1,55 +1,71 @@
 ---
 name: tool-web-slide
-description: 将演示内容构建为可在浏览器运行、验证和交付的 HTML 幻灯片。用于网页演示、交互叙事、电子杂志式幻灯片、离线演示包或单文件 HTML；不用于原生 .pptx 或仅需故事线的任务。
+description: 构建符合MWG 1.0规范、支持暗亮双场色板、SVG架构图、提词器与16:9 PDF导出的出版级单文件交互式网页PPT（Standalone HTML Deck），含多视角交叉审计精修。
 ---
+# Web Slide Builder (v3.1 Six-Pillar Keynote × Consulting × MWG 1.0 Flagship Edition)
 
-# Web Slide Builder
+将大纲、调研纪要、讲稿或结构化方案构建为**融合“戏剧化叙事弧线、3秒极简高对比画布、破屏数字视觉锤、端到端 `[data-live-demo]` 实战回放、Apple 标志性拍照级 `bento-summary` 总览墙与 5–8 分钟波浪式舞台控场”六大发布会核心要素**，兼具麦肯锡/埃森哲/普华永道因果严谨性、**GoogleChrome/modern-web-guidance (MWG 1.0)** 原生 Web 平台与无障碍合规标准，并支持无损分页 PDF 导出的单文件交互式网页 PPT（Standalone HTML Deck）。
 
-## 交付边界
+## 何时触发与场景边界
 
-- 产物是 HTML 演示，不得称作或冒充原生 PowerPoint。用户明确需要可编辑 `.pptx` 时，先确认当前可用的 PPTX 构建与渲染能力（officecli 仅在确实可用时使用），不假定存在 `Presentations`；缺能力时交付 `tool-slide-architect` 蓝图并标注未完成，不伪造 PPTX。只需要叙事结构或逐页蓝图时，使用 `tool-slide-architect`。
-- HTML 可以按需导出 PDF；PDF 是静态快照，不保留网页交互。
-- 默认使用可移交的 `bundle`：`index.html` 加本地资产。只有用户明确要求单文件，或交付环境需要时，才使用 `standalone`，并将运行所需 CSS、JavaScript、字体和图像内联或嵌入。
+- 当用户要求制作网页 PPT、交互式幻灯片、HTML 演示文稿、Apple/Microsoft/Tesla 级产品与技术发布会 Keynote、战略咨询汇报、售前赋能课件或学术报告幻灯片时触发。
+- 默认保持通用品牌中立（`swiss` 纯正碳黑/克莱因蓝画廊白，或 `magazine` 暖纸社论风）；仅当任务明确指定卫宁健康 / WiNEX / WiNGPT 或要求临床专属品牌体系时，才读取 `built-in-skills/style-winning-clinical.md` 启用 `winning-clinical` 主题。
 
-## 开工前锁定契约
+## 1. Apple × Microsoft × Tesla 发布会六大核心机制
 
-先读取 [references/delivery-contract.md](references/delivery-contract.md)，再用用户已经提供的信息建立 `deck.config.json`。以下选择会实质改变结果，缺失且无法可靠推断时才询问：
+1. **要素一：四幕戏剧化叙事弧线与转折短标题特权**
+   - 打破“目录—背景—功能—总结”平铺直叙，按 **`现状痛点立靶 (pain) → 现有方案的伪解法妥协 (compromise) → 新范式破局揭示 (pivot/reveal) → 改变后的新图景 (vision)`** 层层推进。
+   - **双轨标题制**：常规分析页（`data-page-role="content"`）使用 `20–36` 字麦肯锡因果判断标题；而在戏剧转折页、3秒宣言页与压轴揭幕页（声明 `data-page-role="pivot" | "reveal" | "breather"` 或 `data-layout="billboard" | "reveal" | "focus"`），开放 **6–18 字悬念/揭幕短标题特权**（审计器自动豁免长动词限制）。
 
-- 受众、使用场景、核心决策、语言、标题、页数或内容范围；
-- 画布比例、目标浏览器与操作系统、演示分辨率；
-- `bundle` 或 `standalone`、联网或离线、交互和 PDF 要求；
-- 品牌、模板、可复用素材及素材使用权；
-- 数据敏感级别、脱敏要求、允许的数据处理边界；
-- 证据策略、引用格式、事实截止日期和客户验收要求。
+2. **要素二：极简高对比画布与分角色双轨密度门禁（3 秒锁焦点）**
+   - **黑曜石镜面暗场（`#060A12`）× 抗投影冷铂金亮场（`#F1F5F9`）**，通过根级 `color-scheme` 与 CSS `light-dark()` 原生切换，全舞台最小字号硬底线 `17px`（零 `#hex`/`rgb()` 硬编码色值，单页非红线色彩熵 `<4` 族）。
+   - **分角色预算**：极简宣言页（`billboard` / `focus`）严控 `<=240` 字与 `<=4` 框；常规内容页（`content`）严控 `<=380` 字与 `<=8` 框且图表优先挂载于无外框 `.stage-open`；章节总览页（`bento-summary`）专属放宽至 `<=14` 拼图格与 `<=460` 字。
 
-没有相反要求时，采用 16:9、当前操作系统上的 Chromium、1920×1080 验证、`bundle`。外部客户材料默认按“标准客户”交付；明确为内部低风险草稿时可用“快速内部”；投标、政府/董事会汇报、受控内网、正式留档或高风险数据使用“高保障”。三种模式的必做项和验收条件以交付契约为准。高保障必须设置 `offlineRequired: true`、`evidencePolicy: required`，逐页完成视觉 QA，并验收 PDF。
+3. **要素三：具象化破屏数字视觉锤与 `1x vs Nx` 倍率碾压条**
+   - 单页聚焦最具冲击力的单一核心跨越指标，使用 `.c-hammer-mega`（`8.2rem / 131px` 破屏巨锤）或 `.c-metric-hammer`，搭配 `.c-multiplier-bar`（`1x` 冷灰短基线条 vs `Nx` 贯通发光长条）或参数化 `"type": "multiplier_hammer"` 图表。
 
-将不明来源的患者信息、个人信息和内部材料视为受限数据：不上传外部服务，不引用远程资产，不擅自改变用途。只有 `offlineRequired: false` 且用户允许时才可使用远程资源，并在交付说明中列出依赖域名。事实、假设和建议应可区分；医疗、政策、商业和量化结论按契约记录来源与日期，未核实内容不得包装成事实。
+4. **要素四：端到端真实实战演示（声明式 `[data-live-demo]` 时序仿真器）**
+   - 对核心产品/临床/业务工作流使用 `.c-live-demo[data-live-demo]`（内设 `[data-demo-play]` 播放/暂停键、`[data-demo-clock]` 毫秒计时器与多步 `.c-demo-step[data-demo-ms]`）。现场点击按钮或按 **`D` 键**即可流式回放或随时暂停展开全流，静止态与导出 PDF 默认 100% 完整可见。
 
-## 按需读取
+5. **要素五：模块化章节拍照总览页（`bento-summary` / `.c-bento-grid`）**
+   - 在核心篇章收尾或全篇实战汇总处，使用 `data-layout="bento-summary" data-page-role="summary"` 搭配 `.c-bento-grid`（`12` 列非对称跨行跨列拼图），浓缩为一屏适合现场观众举起手机拍照传播的“一图看懂”总览墙。
 
-- 只读取选定主题：`built-in-skills/style-magazine.md`、`built-in-skills/style-swiss.md` 或 `built-in-skills/style-winning-clinical.md`。
-- 需要规划多种页面骨架时读取 `references/layout-patterns.md`。
-- 用户明确要求继承既有设计系统时读取 `built-in-skills/use-design-system.md`，并只复用获准的令牌和资产。
-- 随技能发布的 `references/layouts.json`、`references/components.json` 和实际 CSS 是可实现能力的真源；文档示例不得覆盖这些约束。
+6. **要素六：5–8 分钟波浪式舞台节奏与 `reveal` 压轴惊喜揭幕**
+   - 每隔 `5–8 分钟`（累计 `data-time` 约 `360s`）必须切换信息密度与叙事模式（`ARCH 硬核拆解` ⇄ `LIVE-DEMO 实战演示` ⇄ `PROOF 标杆实证` ⇄ `BENTO 拍照总览` ⇄ `REVEAL 悬念揭幕`），严禁连续 `>=6` 页高文字紧绷；压轴发布使用 `data-layout="reveal" data-page-role="reveal"` 天光聚光灯舞台。
 
-## 标准流程
+## 2. MWG 1.0 现代 Web 平台契约与三大固定画布领域豁免（v3.1 核心升级）
 
-1. **依赖预检**：在技能目录运行 `npm run preflight -- <index.html>`；所有交付档位默认把浏览器能力作为硬门禁。新项目可省略路径，并用 `--target-browser <browser> --target-os <os>` 检查已选目标；已有页面不得用参数覆盖其目标。仅生成明确标为未验收的草稿时使用 `--draft`，高保障仍不得降级。使用现有依赖；不得自动执行 `npm install`、`npx playwright install`、关闭浏览器沙箱或修改系统。Node 必须为 18 或更高版本；Playwright 只在视觉 QA 和 PDF 导出时需要，但所有完整交付均要求视觉 QA。依赖按技能目录、当前目录及 Node 标准模块查找规则解析；其他宿主的兼容路径不代表 Pi 的活跃能力。缺项时可完成独立的已授权草稿，明确受阻门禁；安装依赖或修改环境须另有覆盖该动作的授权。root 环境中的 Chromium 若不能以沙箱启动，应改用非 root 运行环境；不得自动设置 `WEB_SLIDE_ALLOW_NO_SANDBOX=1`，只有用户理解并明确接受风险后才可临时使用。
-2. **初始化**：运行 `npm run init -- <projectDir> --title "..." --theme <theme> --aspect <aspect> --mode <bundle|standalone> --profile <profile> --target-browser <browser> --target-os <os> --width <pixels> --height <pixels>`。已有项目只有在目标明确且使用 `--force` 不会覆盖用户文件时才允许覆盖。
-3. **分片设计**：先锁定内容地图、设计令牌、导航和页面契约，再实现页面。默认串行。只有委派已获授权、页面组独立且每个写者使用独立 worktree 或容器，并核验缓存、构建目录及其他共享资源时才并行；唯一文件或页码所有权不替代物理隔离。公共样式、配置和导航只由主线合并，缺少必要隔离能力时保持串行。
-4. **构建**：运行 `npm run build -- <projectDir>`。每页保留一个主要结论，标题、证据、图表和讲稿形成清楚层级；只使用选定主题已实现的组件和规范布局。`bundle` 必须复制全部本地运行资产；`standalone` 不得留下本地文件引用。
-5. **静态 QA**：运行 `npm run check -- <output/index.html>`，生成 `qa-report/qa-report.json`。不得以警告替代阻断性错误。页面身份、画布、布局、标题、资源引用、离线约束和证据标记必须满足交付契约；禁止内联事件处理器及页面片段中的不受信任脚本。`standalone` 只允许内容与技能内 canonical asset 一致、由构建器以 `data-web-slide-asset` 标记并转义的内建运行时脚本。
-6. **视觉 QA**：运行 `npm run visual -- <output/index.html> <output/qa-report>`。脚本按档位自动执行代表页、每类布局或全页覆盖，并为截图和报告记录内容哈希。默认只允许当前本地静态服务器、`data:`、`blob:` 和 `about:` 请求，自动检测部分文字/元素 overflow 并生成截图，不自动证明无遮挡、对比度合格或无裁切。必须另行看图复核遮挡、对比度、裁切、图表与图片，并检查导航、动画、目标分辨率和缩放；按交付契约在 `qa-report/review.json` 记录实际人工视觉和内容语义复核，未执行须标为未完成；不得自动生成已完成的复核声明。只有配置明确为 `offlineRequired:false`、档位不是高保障且用户明确授权联网时，才可增加 `--allow-network`，并记录依赖域名。发现问题后重新构建并重复静态与视觉 QA。
-7. **PDF**：用户要求或交付模式规定时，运行 `npm run export -- <output/index.html> <output/deck.pdf>`；成功时同时生成 `qa-report/pdf.json`。联网规则与视觉 QA 相同；`offlineRequired:true` 或高保障档位不得用 `--allow-network` 绕过。确认字体与图片加载完成、页数与 HTML 一致、无空白页、控制栏或裁切，并抽查复杂页。
-8. **最终门禁与交付**：运行 `npm run verify -- <output/index.html>`。该命令把当前 HTML、清单、静态报告、视觉覆盖、截图和 PDF 的哈希、目标环境及网络策略交叉核对，并生成 `qa-report/delivery.json`；退出非零时不得宣称档位验收完成；退出 0 只证明机器凭证门禁通过，不单独证明人工视觉或内容语义复核通过。技能维护按任务风险选择定向测试；`npm test` 与 `npm run manifest -- . --check` 是可用的检查命令，不作为所有本地技能编辑的统一强制步骤。QA/PDF 通过交付根的 `.web-slide-qa-manifest.json` 管理生成物；既有未管理或被用户修改的同名文件会阻断，保留原件并使用新的交付目录，不自动接管旧报告。`verify` 会核验已存在的人工复核记录的哈希、覆盖和状态；记录缺失仍不等于人工验收通过。最终链接必须指向实际文件，并明确未通过或未执行的门禁，不能把“脚本已运行”表述成“页面已验收”。
+- **浏览器支持策略（Browser Support Target）**：对齐 **`Baseline Widely Available`**，原生采用 `<meta name="color-scheme">`、CSS `light-dark()`、顶层非模态 `<dialog id="notes-drawer" popover="manual">`、`inert` 焦点边界隔离、`:focus-visible` 高对比焦点环、`@media (forced-colors: active)` 高对比度回退及 `@media (prefers-reduced-motion: no-preference)` 渐进开启动效；并以渐进增强方式启用 `document.startViewTransition()`、`hidden="until-found"`（支持 `Ctrl+F` 跨隐藏幻灯片与隐藏 Tab 自动跳页定位）及 `focusgroup="tablist nomemory"`。
+- **编写幻灯片片段的无障碍硬约束**：
+  1. 严禁在包含按钮、链接或可聚焦控件的容器上挂载 `aria-hidden="true"`，严禁使用正数 `tabindex`；
+  2. 所有 `<button>` 必须具备可见文本或显式 `aria-label`（严禁仅靠 `title` 命名），严禁在无 `role` 的裸 `<div>`/`<span>` 上添加 `aria-label`；
+  3. 所有 `<img>` 必须显式提供 `alt`（装饰图设 `alt=""`），数据表头统一使用 `<th scope="col">`，`[data-tab-target]` 不写冗余 `aria-controls`。
+- **三大领域物理豁免（严禁套用通用流式网页规则破坏演示几何）**：
+  1. **固定 `1920×1080` 画布与 `--deck-scale` 等比缩放**：豁免 `320px` 流式重排与禁固定高度规则，确保投影舞台、16:9 鸟瞰缩略图与 `20in × 11.25in` 打印 PDF 几何严格一致；
+  2. **单文件离线 WebP Base64 内联媒体**：`standalone` 模式豁免外部多文件 `<picture>` / `srcset`，统一由 `build_standalone.py` 压缩为 `image/webp` Data URI；
+  3. **多 `<section class="slide">` 各自保留独立 `<h1>`**：运行态通过 `inert` 与 `hidden="until-found"` 隔离非激活页，任一时刻可访问性树仅暴露当前页唯一 `<h1>`。
 
-## 交付物
+## 3. 版式原型路由树与 18 类参数化 SVG 引擎 (`scripts/svg_charts.py`)
 
-按交付模式提供：
+| 舞台职责 / 信息拓扑 | 推荐原型 (`data-layout`) | 内置生成器 (`svg_charts.py`) / 核心舞台组件 | 参考文件 |
+| :--- | :--- | :--- | :--- |
+| 首尾殿堂舞台 / 篇章过渡 | `hero` / `section-divider` | `.keynote-bg-stage` + `keynote_pulse_wave` + `.is-single-line` / `.c-sec-numeral` | `references/layout-patterns.md` |
+| 3秒巨锤宣言 / 基准碾压 | `billboard` / `focus` | `.c-hammer-mega` + `.c-multiplier-bar` / `multiplier_hammer` | `references/layout-patterns.md` |
+| 端到端真实产品实战回放 | `bimodal-swimlane` / `split` | `.c-live-demo[data-live-demo]`（`D` 键回放/暂停） / `swimlane_dag` | `references/archetypes/arch-systems.md` |
+| 拍照级模块化总览墙 | `bento-summary` | `data-page-role="summary"` + `.c-bento-grid`（`<=14` 非对称拼图格） | `references/layout-patterns.md` |
+| One More Thing 压轴揭幕 | `reveal` | `data-page-role="reveal"` + `.c-reveal-kicker` 天光聚光舞台 | `references/layout-patterns.md` |
+| 增长桥条形图 / 利润池矩阵 | `bar-cagr` / `mekko-matrix` | `bar_cagr_bridge`（椭圆CAGR弧） / `marimekko_matrix` | `references/archetypes/data-charts.md` |
+| 三波次演进路线 / 进阶阶梯 | `horizon-roadmap` / `maturity-staircase` | `horizon_roadmap` S曲线 / `.c-staircase-grid` 四阶物理递升 | `references/archetypes/strategy-models.md` |
+| 波特价值链 / 因果钩稽树 | `pathway` / `policy-grid` | `value_chain_porter` / `causal_kpi_tree`（正交圆角矢量箭头） | `references/archetypes/strategy-models.md` |
+| 剪刀差 / 阶梯曲线 / 森林图 | `biostat-split` / `clinical-forest` | `scissors_divergence` / `kaplan_meier_step` / `forest_plot` | `references/archetypes/data-charts.md` |
+| 瀑布归因桥 / 流量守恒桑基 | `waterfall-bridge` / `sankey-funnel` | `waterfall_bridge`（负值安全） / `sankey_flow`（端口堆叠） | `references/archetypes/data-charts.md` |
+| 企业双翼总体架构 / 蜂群网 | `architecture-d1` / `agent-swarm` | `architecture_d1`（实线铆钉治理栓） / `agent_swarm_polar` | `references/archetypes/arch-systems.md` |
+| 微图表记分卡 / 话术靶场 | `table1-scorecard` / `role-pitch` | `.c-table-editorial`（`th[scope=col]`） + `.c-sparkbar` + `.c-harvey` / `data-tabs` | `references/archetypes/data-charts.md` |
 
-- `index.html` 与所需本地资产，或单一自包含 `index.html`；
-- `deck.config.json` 与 `delivery-manifest.json`；
-- `qa-report/` 中的静态、视觉、PDF 与最终交付验证报告，以及档位要求保留的截图；
-- 按需生成并验收的 PDF；
-- 面向接收方的简短交付说明，记录启动方式、目标浏览器、比例、联网条件、证据缺口和已知限制。只有成套交付确实需要时才创建说明文件，不在技能目录新增通用 README。
+## 4. 强制五步构建、三轨审计与精修输出工作流
+
+1. **四幕叙事与波浪节奏规划**：确定主题（`--theme`）与初始明暗模式（`--theme-mode dark|light|system`），生成首尾 16:9 双模高清背景图，规划四幕递进弧线、每 5–8 分钟的密度波峰/波谷切换及 `[data-live-demo]` / `bento-summary` / `reveal` 高潮落点。
+2. **构建片段并零损耗编译**：编写符合 MWG 无障碍约束的 `<section class="slide">` 片段（严禁手抄 CSS/JS），调用 `scripts/build_standalone.py` 编译（背景图自动以 WebP 压缩内联）。
+3. **执行 v3.1 双视角 × 波浪节律 × MWG 1.0 静态审计**：运行 `scripts/audit_deck.py <draft.html> --dual-audit` 核验 8 项 MWG 1.0 门禁、`[STAGE WAVE RHYTHM]`、分角色框/字门禁、矢量工艺与色彩熵。
+4. **手术级精修与满分定稿**：修复所有告警，确认达成 **`[QA PASS] | Errors: 0, Warnings: 0`、`[MWG 1.0 PASS: 8/8 Gates]` 且 `Overall >= 90/100`**。
+5. **精炼呈现终版交付物**：将终版单文件 HTML 展示给用户，聊天区保持精炼直达重点。

@@ -1,6 +1,6 @@
 ---
 name: technical-diagram-renderer
-description: 将已确认的系统关系或流程描述规范化为结构化 JSON，并生成经过结构与安全校验的静态 SVG 技术图；按需单向导出基础 .drawio/mxGraph 文件。用于小到中型架构图、数据流图及受支持的语义图，不承诺完整 UML、BPMN 或 ER 标准符合性。
+description: 将系统关系或流程描述规范化为JSON，渲染经结构与安全校验的静态SVG架构图/数据流图，按需单向导出基础.drawio文件。
 ---
 
 # Technical Diagram Renderer

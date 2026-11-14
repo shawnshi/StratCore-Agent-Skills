@@ -24,9 +24,13 @@ import requests
 import evidence_channels as ec
 from status_contract import STATUS_COMPLETE, STATUS_INCOMPLETE, exit_code_for
 
+from urllib.parse import urlparse
+
 SCHEMA_VERSION = "pia_evidence_collection_v1"
 DECISION_SCOPE = "advisory"
 SCOPES = ("macro", "sector", "regulatory")
+ALLOWED_SYMBOL_TIERS = {"issuer", "exchange", "regulator", "audited_filing", "official_product_data"}
+EXCHANGE_HOSTS = ("sse.com.cn", "szse.cn", "cninfo.com.cn", "hkexnews.hk", "sec.gov")
 MATERIAL_SEC_FORMS = {"10-K", "10-Q", "8-K", "20-F", "6-K", "40-F", "DEF 14A", "S-1", "424B4"}
 
 
@@ -53,6 +57,35 @@ def _parse_scope_source(spec: str) -> dict[str, str]:
         raise ValueError(f"scope source must be a public http(s) URL: {url!r}")
     _timestamp(published_at, f"scope_source[{scope}].published_at")
     return {"scope": scope, "url": url.strip(), "published_at": published_at.strip()}
+
+
+def _parse_symbol_source(spec: str) -> dict[str, str]:
+    """Parse <SYMBOL>=<https url>@<published_at>[@<tier>] grounded public disclosure fallback."""
+    if "=" not in spec or "@" not in spec.split("=", 1)[1]:
+        raise ValueError(
+            "symbol source must be <SYMBOL>=<https url>@<published_at>[@<issuer|exchange|regulator|audited_filing|official_product_data>]")
+    symbol, rest = spec.split("=", 1)
+    symbol = symbol.strip().upper()
+    if not symbol:
+        raise ValueError("symbol source requires a non-empty symbol")
+    parts = rest.split("@")
+    if len(parts) == 2:
+        url, published_at = parts[0].strip(), parts[1].strip()
+        host = (urlparse(url).hostname or "").lower()
+        tier = "regulator" if host.endswith("sec.gov") else (
+            "exchange" if any(host == h or host.endswith("." + h) for h in EXCHANGE_HOSTS) else "issuer"
+        )
+    elif len(parts) == 3 and parts[2].strip().lower() in ALLOWED_SYMBOL_TIERS:
+        url, published_at, tier = parts[0].strip(), parts[1].strip(), parts[2].strip().lower()
+    else:
+        url, published_at = rest.rsplit("@", 1)
+        url, published_at = url.strip(), published_at.strip()
+        host = (urlparse(url).hostname or "").lower()
+        tier = "exchange" if any(host == h or host.endswith("." + h) for h in EXCHANGE_HOSTS) else "issuer"
+    if not url.startswith(("http://", "https://")):
+        raise ValueError(f"symbol source must be a public http(s) URL: {url!r}")
+    _timestamp(published_at, f"symbol_source[{symbol}].published_at")
+    return {"symbol": symbol, "url": url, "published_at": published_at, "tier": tier}
 
 
 def _symbol_key(symbol: str) -> str:
@@ -115,6 +148,7 @@ def collect_symbol(
     window_start: float,
     window_end: float,
     evidence_dir: Path,
+    symbol_sources: list[dict[str, str]] | None = None,
     max_attempts: int = 2,
     retry_delay_seconds: float = 2.0,
     sleep: Any = None,
@@ -190,6 +224,35 @@ def collect_symbol(
     report['coverage_limitations'] = [
         'source lists are bounded: CNINFO page 1, SZSE/HKEX returned list, SEC recent filings only',
         'pagination and material-event completeness not proven; no body extraction or value judgment']
+    for src in (symbol_sources or []):
+        stamp = _timestamp(src["published_at"], "symbol_source.published_at")
+        if not window_start <= stamp <= window_end:
+            continue
+        key = f"grounded_{_symbol_key(symbol)}_{hashlib.sha256(src['url'].encode()).hexdigest()}"
+        fetched = ec.fetch_document(fetcher, url=src["url"], key=key)
+        report["attempts"].append({
+            "channel": "grounded_public_disclosure",
+            "health": fetched["health"],
+            "records": 1 if fetched["health"] == ec.HEALTH_OK else 0,
+            "error": (fetched.get("meta") or {}).get("transport_error"),
+            "url": src["url"],
+            "reused": (fetched.get("meta") or {}).get("reused"),
+            "attempts_made": 1,
+        })
+        if fetched["health"] == ec.HEALTH_OK:
+            report["records_found"] += 1
+            chosen = {
+                "title": Path(src["url"].split("?")[0]).name or "grounded_disclosure",
+                "published_at": src["published_at"],
+                "document_url": src["url"],
+            }
+            syn_listing = {
+                "channel": "grounded_public_disclosure",
+                "tier_override": src["tier"],
+                "meta": fetched["meta"],
+            }
+            candidates.append((stamp, chosen, syn_listing))
+
     report['records'] = []
     if not candidates:
         broken = [row for row in report['attempts'] if row['health'] == ec.HEALTH_BROKEN]
@@ -209,8 +272,11 @@ def collect_symbol(
 def _capture_record(fetcher, symbol, chosen, listing, evidence_dir):
     report = {'chosen': chosen, 'document_retrieval': None, 'body_retrieved': False,
               'channel': listing['channel']}
-    tier = {"cninfo_fulltext": "exchange", "szse_announcements": "exchange",
-            "hkex_news": "exchange", "sec_edgar": "regulator"}[listing["channel"]]
+    tier = listing.get("tier_override") or {
+        "cninfo_fulltext": "exchange", "szse_announcements": "exchange",
+        "hkex_news": "exchange", "sec_edgar": "regulator",
+        "grounded_public_disclosure": "issuer",
+    }[listing["channel"]]
     document_url = chosen.get("document_url")
     retrieved_epoch = float((listing.get("meta") or {}).get("fetched_at") or 0.0)
     artifact: Path | None = None
@@ -301,6 +367,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--window-end", required=True)
     parser.add_argument("--scope-source", action="append", default=[],
                         help="<macro|sector|regulatory>=<url>@<published_at>, repeatable")
+    parser.add_argument("--symbol-source", action="append", default=[],
+                        help="<SYMBOL>=<url>@<published_at>[@<tier>], repeatable grounded public fallback")
     parser.add_argument("--cache-dir")
     parser.add_argument("--max-cache-age-seconds", type=float, default=3600.0)
     parser.add_argument("--timeout", type=float, default=30.0)
@@ -315,6 +383,7 @@ def main(argv: list[str] | None = None) -> int:
         scope_specs = [_parse_scope_source(spec) for spec in args.scope_source]
         if len({spec["scope"] for spec in scope_specs}) != len(scope_specs):
             raise ValueError("each scope may be declared at most once")
+        symbol_specs = [_parse_symbol_source(spec) for spec in args.symbol_source]
         symbols = [symbol.strip() for symbol in args.symbols if symbol.strip()]
         if len(symbols) != len(set(symbols)):
             raise ValueError("symbols must be unique")
@@ -336,8 +405,12 @@ def main(argv: list[str] | None = None) -> int:
                                 max_cache_age_seconds=args.max_cache_age_seconds,
                                 timeout=args.timeout, user_agent=args.user_agent)
 
+    sources_by_symbol: dict[str, list[dict[str, str]]] = {}
+    for s_spec in symbol_specs:
+        sources_by_symbol.setdefault(s_spec["symbol"], []).append(s_spec)
     reports = [collect_symbol(fetcher, symbol=symbol, window_start=window_start,
-                              window_end=window_end, evidence_dir=evidence_dir)
+                              window_end=window_end, evidence_dir=evidence_dir,
+                              symbol_sources=sources_by_symbol.get(symbol.upper()))
                for symbol in symbols]
 
     scope_entries: list[dict[str, Any]] = []

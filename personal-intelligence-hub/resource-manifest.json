@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "skill": "personal-intelligence-hub",
-  "generated_at": "2026-10-24T10:50:43+08:00",
+  "generated_at": "2026-11-14T07:48:25+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
@@ -102,7 +102,7 @@
     },
     {
       "path": "references/workflow_protocols.md",
-      "sha256": "05b9ba6bf14ccae11f502bfcb49833dd2c7d67e644f7c90da854f56fa2f8362a"
+      "sha256": "f97669735bd489255d1677fef62212241d4e60c0eaea5a2369612ea4a058b4f7"
     },
     {
       "path": "scripts/adversarial_audit.py",
@@ -138,7 +138,7 @@
     },
     {
       "path": "scripts/broker_helper.py",
-      "sha256": "8282a81cdfa79a39e4b4533a355e4264dd75571cce298f067b80859a8a74f446"
+      "sha256": "6c39abff507ead3f29516e0cef1c67abe23013e81a604023fe508a81dc6f1a09"
     },
     {
       "path": "scripts/bundle_pool.py",
@@ -146,7 +146,7 @@
     },
     {
       "path": "scripts/claim_grounding.py",
-      "sha256": "6be770600bddd8a2574aa0400276147f62a0d3711c575769ee239597b5bc0c86"
+      "sha256": "bab339cd274a91f9546e94476f215f41417e997dab634bb573e0fe5f6913999a"
     },
     {
       "path": "scripts/collection_quality.py",
@@ -174,7 +174,7 @@
     },
     {
       "path": "scripts/hub_utils.py",
-      "sha256": "d99d66045109442bba94b207050698ef423fa2b82e2a0d6c169a1e2e1f5978ba"
+      "sha256": "523da7560b11dc72aef7c343fd4f2a62d65f6c3d5dceefeb6038a4ec699c8f23"
     },
     {
       "path": "scripts/lane_selection.py",
@@ -258,7 +258,7 @@
     },
     {
       "path": "scripts/test_archive_contract.py",
-      "sha256": "8bde528d3924ec4a6e632c16699f7ad8116f4d1085ad0ff134c7d9074fd886c9"
+      "sha256": "9b709cdde8f5c29c563fce0a814def996d4b81ef3ce9e08f66594ab85013508a"
     },
     {
       "path": "scripts/test_archive_transaction.py",
@@ -410,7 +410,7 @@
     },
     {
       "path": "scripts/test_registered_claim_grounding.py",
-      "sha256": "af8a389bb48c9a7d556e57a7e7904fe8ec78751a0319413b3fbf68133a74cdae"
+      "sha256": "5250224f15ea94876ade2fa0309290b6d2adc7133ce563db86d96329505bba16"
     },
     {
       "path": "scripts/test_relevance_scoring.py",
@@ -494,7 +494,7 @@
       "path": "references/workflow_protocols.md",
       "exists": true,
       "resolved_path": "personal-intelligence-hub/references/workflow_protocols.md",
-      "sha256": "05b9ba6bf14ccae11f502bfcb49833dd2c7d67e644f7c90da854f56fa2f8362a"
+      "sha256": "f97669735bd489255d1677fef62212241d4e60c0eaea5a2369612ea4a058b4f7"
     },
     {
       "path": "scripts/run_daily.py",

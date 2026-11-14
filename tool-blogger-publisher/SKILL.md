@@ -1,7 +1,6 @@
 ---
 name: tool-blogger-publisher
-description: 将 Markdown 转换为适合 Google Blogger、微信公众号和邮件订阅系统粘贴或导入的内联样式 HTML 片段，并校验结构、链接、图片和基础安全。用于“Markdown 转 Blogger HTML”“生成公众号排版”“邮件内联 HTML”“导出跨平台文章 HTML”等请求；只生成制品，不自动发布。
-disable-model-invocation: true
+description: 将Markdown转换为适配Google Blogger、微信公众号与邮件的内联样式HTML片段并校验结构安全；仅生成HTML制品，不自动外发发布。
 ---
 
 # Markdown 转内联 HTML

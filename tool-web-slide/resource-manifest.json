@@ -1,74 +1,49 @@
 {
   "schema_version": 3,
   "skill": "tool-web-slide",
-  "generated_at": "2026-10-25T08:44:28+08:00",
+  "generated_at": "2026-11-14T07:51:55+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "b6afd27925b1354cae270ab838f7a037b7913c96c12dd41d3bba58b8be16080d",
+  "skill_md_sha256": "e0f0317c045a86c8e3db41ea40c92e38c5cc6316d01ee1bc21b1d7b2bb15fd5e",
   "top_level_files": [
-    "SKILL.md",
-    "THIRD_PARTY_NOTICES.md",
-    "package-lock.json",
-    "package.json"
+    "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "b6afd27925b1354cae270ab838f7a037b7913c96c12dd41d3bba58b8be16080d"
-    },
-    {
-      "path": "THIRD_PARTY_NOTICES.md",
-      "sha256": "2ced3b954a2a7d04e62c6294885053ba093117c0206565e1c215aad308b29f3b"
-    },
-    {
-      "path": "package-lock.json",
-      "sha256": "ac9f6ea486e96f1d75b5f9736f5d8d1c43bac12253c53ad0de536f62b0fabaa7"
-    },
-    {
-      "path": "package.json",
-      "sha256": "3eb621af1691f2ae10d381aa12cb96ebc1fe783a0628a1ff7a4d43dcc57406a6"
+      "sha256": "e0f0317c045a86c8e3db41ea40c92e38c5cc6316d01ee1bc21b1d7b2bb15fd5e"
     }
   ],
   "top_level_directories": [
-    "agents",
     "assets",
     "built-in-skills",
     "references",
     "scripts",
-    "starter-components",
-    "tests"
+    "starter-components"
   ],
   "resource_directories": [
     {
       "name": "scripts",
-      "file_count": 15
-    },
-    {
-      "name": "references",
       "file_count": 4
     },
     {
-      "name": "assets",
+      "name": "references",
       "file_count": 7
     },
     {
-      "name": "agents",
-      "file_count": 1
+      "name": "assets",
+      "file_count": 6
     }
   ],
   "resource_file_hashes": [
     {
-      "path": "agents/openai.yaml",
-      "sha256": "d74e5cc4b842e19fc288222e052f4b506c0f73b23cf61b5ba9e709bef3f67af1"
-    },
-    {
       "path": "assets/core.css",
-      "sha256": "d27fa34f55efb366f5f0e54f3946d9e42333d969d240a86638370e050da0fb7a"
+      "sha256": "18d4e1e97c1fbe7f8e0931c37bdef6b144476a9498342703b38129e602576f5f"
     },
     {
       "path": "assets/icon-runtime.js",
-      "sha256": "22bdc6f362356bd399bae786462f54e4e623c0c93ab65f8718defe8d1fa9ed96"
+      "sha256": "498072ae5cdd8645709f3e0273fed7ca31012e484c2dd9d8e52431b153715921"
     },
     {
       "path": "assets/icon.svg",
@@ -76,19 +51,15 @@
     },
     {
       "path": "assets/magazine.css",
-      "sha256": "06ea45fce570bf93274ae5a26479f487e57b5a9432405b4ebf0a145a10e6d9e5"
-    },
-    {
-      "path": "assets/motion.min.js",
-      "sha256": "e7b4143bd091e2440ed418ee44eeaf96b611cc92da1e3bda3bc11d5d0b0fdec2"
+      "sha256": "6d57c181328344b1aa9062e8ac4a600e338ae76402ee599dd4b1da522c715518"
     },
     {
       "path": "assets/slide-engine.js",
-      "sha256": "694274befe5740a60e4f713ae44fea124b0a3e5d70474655c49bedfb8f72706f"
+      "sha256": "4a988a0df182efd19a598e5268f39730ebad2d6013c716e735aa2eaa0e3d1363"
     },
     {
       "path": "assets/winning.css",
-      "sha256": "5ab355811bbb2df25064f93055dd5575413ac009739cb423bc4520b5eaa7d932"
+      "sha256": "cf65c98f3acdeee9219619d00bbe2fc5258989e9a6ea4d58643d97187196dcb0"
     },
     {
       "path": "built-in-skills/style-magazine.md",
@@ -100,141 +71,103 @@
     },
     {
       "path": "built-in-skills/style-winning-clinical.md",
-      "sha256": "d3da296a30d39d453700aeee74ff4b5ffc7de3c5f985b44f9ecbb1c6946ec71c"
+      "sha256": "8a3ffa55cce70801eff968cea9a6bcc6bda2d62c3a6e3c524ea4553c3fa7eea8"
     },
     {
       "path": "built-in-skills/use-design-system.md",
-      "sha256": "a76188fb29d0942c01410ecb997d5e9223ef00248c65da8b52a5a318977c0a68"
+      "sha256": "50044e1f7121461ea40a69bc94b580f31eba59e2db4a810ab2618241a22ec450"
+    },
+    {
+      "path": "references/archetypes/arch-systems.md",
+      "sha256": "48db8f9c1602df428567a42f7602ee77d249227b22c3ec911aeef1fa96b5926d"
+    },
+    {
+      "path": "references/archetypes/data-charts.md",
+      "sha256": "7cf410f6f789f7cdb93977bb63757d291c37a1cef08ef1c8a4acaa583bd03f47"
+    },
+    {
+      "path": "references/archetypes/strategy-models.md",
+      "sha256": "4d7fd7932ef74be85e47e272744ac6ba25e0209befba189faa7ac4b781464e7b"
     },
     {
       "path": "references/components.json",
-      "sha256": "3189b99ff59e23b8215e882a12c9835e46a45fc8ffa83aeb2ec99938dd573ebe"
+      "sha256": "e4296b9eb50119d94a83c42b2c6ddf22dc15753fa28aca62873420ea8a80638e"
     },
     {
       "path": "references/delivery-contract.md",
-      "sha256": "53305f8d28502dd24b233f35f7cfe397b1b2e647aeb14a76aee88c8cea185538"
+      "sha256": "8fb9c6980da6a8348b67bf6e0423de17bed706169cb73b389d8f3738f2183006"
     },
     {
       "path": "references/layout-patterns.md",
-      "sha256": "9b8f50191a9bcc8c13651184dffe559e72c96047b5ec6378e32f85dab8b33e23"
+      "sha256": "c947c60235e5af61dd9e2eb43d216c1d1642afe06b6af9e5564769c6e20dd706"
     },
     {
       "path": "references/layouts.json",
-      "sha256": "52c37eda4267aab514c78186c97fabd3f9a1ae2074f82cc926e9e4efd4ae26c2"
+      "sha256": "6b463b95acb116067a223b179e0e5e692500b377ffd29ec9bd52de884f4e3c8d"
     },
     {
-      "path": "scripts/build-deck.mjs",
-      "sha256": "98b62cf50e52db11cbb3eae76ee89239fca24c62d49ad38385f0b38f7bbfa2c3"
+      "path": "scripts/audit_deck.py",
+      "sha256": "63953bdc13b37a4b0f4917915c3dda4f26a71be1483bcaf548b38561125030e8"
     },
     {
-      "path": "scripts/export-pdf.mjs",
-      "sha256": "3d0dcda9829974c452af4a6d1be6d223540b0b219fd7c342a0735ce7203c7c5b"
+      "path": "scripts/build_standalone.py",
+      "sha256": "f1926a94cbd57ca5ff96de7b4c85a236127291645a3cd068db3fe0067270f23c"
     },
     {
-      "path": "scripts/html_quality_checker.mjs",
-      "sha256": "418d1fbfe1aaec12229bd5d1857da4bf9d21983acf47d6865b5e428fa8987280"
+      "path": "scripts/svg_charts.py",
+      "sha256": "dc26dfb00e576bd0324fd698359f363b8138d9ca168fa03db36c508c0eb53b7e"
     },
     {
-      "path": "scripts/init-deck.mjs",
-      "sha256": "735d0f55c534664b7997625029116531e9508e3c3d7e4b99ccdcbd8802fd9255"
-    },
-    {
-      "path": "scripts/lib/browser-runtime.mjs",
-      "sha256": "18a2415dce10e61fdac6a20a3e3c14251b1011857c29f3cce5cb38d11ae762fd"
-    },
-    {
-      "path": "scripts/lib/deck-validator.mjs",
-      "sha256": "6cf8e6a6c09ad13c11a5440b9f7200773e5977ee5f50fe3594087fb7b30040ab"
-    },
-    {
-      "path": "scripts/lib/delivery-contract.mjs",
-      "sha256": "de8a1add19df5e00f8b12283f01d4658cf1e72ddee582723e16a507fc25d56e6"
-    },
-    {
-      "path": "scripts/lib/qa-artifacts.mjs",
-      "sha256": "c1c90d4b80ac6a37dc5c1cbd589827790060d8cf5402523fc6ee1296d2ffd6f0"
-    },
-    {
-      "path": "scripts/lib/static-server.mjs",
-      "sha256": "4820bbed85029be0c3624d773ddb52e52eff58997debc0a87b4a3f17da19f834"
-    },
-    {
-      "path": "scripts/preflight.mjs",
-      "sha256": "5b01bafea8410640a9db0a6bbb508cbffdce982f22057c49ab401b328100897c"
-    },
-    {
-      "path": "scripts/qa-deck.mjs",
-      "sha256": "ffa53ad76da7dad544688d23cc7a36050eeb5120e911603a3a093de282e0db24"
-    },
-    {
-      "path": "scripts/update-manifest.mjs",
-      "sha256": "8f456f3a627d6047dac45fe4c3f92302114f8632c7d121beaae82005591425f4"
-    },
-    {
-      "path": "scripts/validate-deck.mjs",
-      "sha256": "418d1fbfe1aaec12229bd5d1857da4bf9d21983acf47d6865b5e428fa8987280"
-    },
-    {
-      "path": "scripts/verify-delivery.mjs",
-      "sha256": "6d1a4d552dbb7ef1b9e55677d864bc0e5579674fa71d323799c08773e5e2b192"
-    },
-    {
-      "path": "scripts/visual-qa.mjs",
-      "sha256": "d7fe2e58c04d4f5ad96c933089b19ff3ebb27f98c0cd23853aabe65139bfa3c9"
+      "path": "scripts/test_web_slide_toolchain.py",
+      "sha256": "9a3608a382ade7b77c827aab6b1f8d9a261392e12fc0283f24a282984f454992"
     },
     {
       "path": "starter-components/index-skeleton.html",
-      "sha256": "8c04195120a3c7afe5ce03e4eda4d2b90a21938d21cbccc073a5fb52b58221f0"
-    },
-    {
-      "path": "tests/build-pipeline.test.mjs",
-      "sha256": "a563651ee65d24228975ef7493f3ee079ed7643d35d15978f226be5558a219fa"
-    },
-    {
-      "path": "tests/component-contract.test.mjs",
-      "sha256": "dc16317425c48fdbaf7e3ab4e20631ab120503903b381cd78ff556cf4d705bc8"
-    },
-    {
-      "path": "tests/maintenance-regression.test.mjs",
-      "sha256": "0140070ca4c106595199e24910f1eb0e57f491cb72a0edc64f6193edd1115396"
-    },
-    {
-      "path": "tests/qa-artifacts.test.mjs",
-      "sha256": "c8d4c17231cfa1c9de7cc63e7100fa88eecc0987e730b58b389df010221c0581"
-    },
-    {
-      "path": "tests/qa-regression.test.mjs",
-      "sha256": "891a802afd90ace0f7d7b3530a057156c4dc7a01e27c1bce6ab55c7470e4a2d4"
-    },
-    {
-      "path": "tests/runtime-static.test.mjs",
-      "sha256": "bb92e2656409c0b0fa8ee94e7735e6fd97b0e09657d6bb6c1445509a59abf8af"
+      "sha256": "52a150a1c336340c1ddfbac8f7be96fc902f2bae54f8be66f65386b59486306d"
     }
   ],
   "declared_local_dependencies": [
     {
-      "path": "references/components.json",
+      "path": "references/archetypes/arch-systems.md",
       "exists": true,
-      "resolved_path": "tool-web-slide/references/components.json",
-      "sha256": "3189b99ff59e23b8215e882a12c9835e46a45fc8ffa83aeb2ec99938dd573ebe"
+      "resolved_path": "tool-web-slide/references/archetypes/arch-systems.md",
+      "sha256": "48db8f9c1602df428567a42f7602ee77d249227b22c3ec911aeef1fa96b5926d"
     },
     {
-      "path": "references/delivery-contract.md",
+      "path": "references/archetypes/data-charts.md",
       "exists": true,
-      "resolved_path": "tool-web-slide/references/delivery-contract.md",
-      "sha256": "53305f8d28502dd24b233f35f7cfe397b1b2e647aeb14a76aee88c8cea185538"
+      "resolved_path": "tool-web-slide/references/archetypes/data-charts.md",
+      "sha256": "7cf410f6f789f7cdb93977bb63757d291c37a1cef08ef1c8a4acaa583bd03f47"
+    },
+    {
+      "path": "references/archetypes/strategy-models.md",
+      "exists": true,
+      "resolved_path": "tool-web-slide/references/archetypes/strategy-models.md",
+      "sha256": "4d7fd7932ef74be85e47e272744ac6ba25e0209befba189faa7ac4b781464e7b"
     },
     {
       "path": "references/layout-patterns.md",
       "exists": true,
       "resolved_path": "tool-web-slide/references/layout-patterns.md",
-      "sha256": "9b8f50191a9bcc8c13651184dffe559e72c96047b5ec6378e32f85dab8b33e23"
+      "sha256": "c947c60235e5af61dd9e2eb43d216c1d1642afe06b6af9e5564769c6e20dd706"
     },
     {
-      "path": "references/layouts.json",
+      "path": "scripts/audit_deck.py",
       "exists": true,
-      "resolved_path": "tool-web-slide/references/layouts.json",
-      "sha256": "52c37eda4267aab514c78186c97fabd3f9a1ae2074f82cc926e9e4efd4ae26c2"
+      "resolved_path": "tool-web-slide/scripts/audit_deck.py",
+      "sha256": "63953bdc13b37a4b0f4917915c3dda4f26a71be1483bcaf548b38561125030e8"
+    },
+    {
+      "path": "scripts/build_standalone.py",
+      "exists": true,
+      "resolved_path": "tool-web-slide/scripts/build_standalone.py",
+      "sha256": "f1926a94cbd57ca5ff96de7b4c85a236127291645a3cd068db3fe0067270f23c"
+    },
+    {
+      "path": "scripts/svg_charts.py",
+      "exists": true,
+      "resolved_path": "tool-web-slide/scripts/svg_charts.py",
+      "sha256": "dc26dfb00e576bd0324fd698359f363b8138d9ca168fa03db36c508c0eb53b7e"
     }
   ],
   "missing_declared_dependencies": []

@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "image-studio-architect",
-  "generated_at": "2026-09-24T09:41:50+08:00",
+  "generated_at": "2026-11-14T08:25:36+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "6aaf18b1db80039991fbf6ec4597404e9436dfe26a7ccdb36ea25aeda33bf08f",
+  "skill_md_sha256": "dc0167ab3f1d55f0be25b505ad2fe606934c8d859dde74e0a9e6f8d2a8e8e2f1",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "6aaf18b1db80039991fbf6ec4597404e9436dfe26a7ccdb36ea25aeda33bf08f"
+      "sha256": "dc0167ab3f1d55f0be25b505ad2fe606934c8d859dde74e0a9e6f8d2a8e8e2f1"
     }
   ],
   "top_level_directories": [],

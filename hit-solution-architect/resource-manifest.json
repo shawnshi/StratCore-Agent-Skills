@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "hit-solution-architect",
-  "generated_at": "2026-10-25T08:44:28+08:00",
+  "generated_at": "2026-11-14T07:48:21+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "24d1bc9c00d709ce2aac3d274f6f24f7b3b7df99d06b9ec287e54c6896feed0e",
+  "skill_md_sha256": "f0da30b70217f0b8d3b151cf5e3f3db8e051fa53181d62e6c0df21a37987997c",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "24d1bc9c00d709ce2aac3d274f6f24f7b3b7df99d06b9ec287e54c6896feed0e"
+      "sha256": "f0da30b70217f0b8d3b151cf5e3f3db8e051fa53181d62e6c0df21a37987997c"
     }
   ],
   "top_level_directories": [

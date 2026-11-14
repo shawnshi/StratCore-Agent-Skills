@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "tool-text-forger",
-  "generated_at": "2026-09-24T09:41:51+08:00",
+  "generated_at": "2026-11-14T07:48:34+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "f844ff70e3381d481f5287dd3f4f7839c86cd048f9b3ae8269d0edc2b6a12997",
+  "skill_md_sha256": "045c845086e7eaa51dc3b41e592d0901c7b8e3583abf4b5eb1564501a8da15ac",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "f844ff70e3381d481f5287dd3f4f7839c86cd048f9b3ae8269d0edc2b6a12997"
+      "sha256": "045c845086e7eaa51dc3b41e592d0901c7b8e3583abf4b5eb1564501a8da15ac"
     }
   ],
   "top_level_directories": [

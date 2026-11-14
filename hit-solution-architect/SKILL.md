@@ -1,6 +1,6 @@
 ---
 name: hit-solution-architect
-description: 设计或评审医疗机构技术方案，交付系统边界、数据流、接口、NFR、迁移回退及技术验收。用于技术蓝图、详细架构、信创替代和架构评审；战略投资取舍交 hit-digital-strategy-partner，涉及患者数据、跨境或临床影响时必须执行正文安全门。
+description: 设计或评审医疗机构技术架构方案（系统边界、数据流、接口、信创替代与回退验收）。战略投资取舍交hit-digital-strategy-partner；涉临床/患者数据须过安全门。
 ---
 
 # 医疗数字化解决方案架构

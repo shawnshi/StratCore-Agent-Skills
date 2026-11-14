@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "personal-diary-writer",
-  "generated_at": "2026-11-03T14:49:22+08:00",
+  "generated_at": "2026-11-14T07:48:23+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "5fbb595c4e51bddea3dabac781303c43e7e711dee14b489d093dd58ac7f441ea",
+  "skill_md_sha256": "e0aec6037f8a0b0fe2b09a2e9777302d43079aff73fa0a02c17311938101c898",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "5fbb595c4e51bddea3dabac781303c43e7e711dee14b489d093dd58ac7f441ea"
+      "sha256": "e0aec6037f8a0b0fe2b09a2e9777302d43079aff73fa0a02c17311938101c898"
     }
   ],
   "top_level_directories": [

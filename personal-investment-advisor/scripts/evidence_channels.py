@@ -15,6 +15,7 @@ import datetime
 import hashlib
 import json
 import math
+import os
 
 from artifact_io import atomic_text
 from secure_transport import ANONYMOUS_POLICY, anonymous_policy, request as secure_request
@@ -33,7 +34,7 @@ HEALTH_BROKEN = "broken"
 CN_TZ = datetime.timezone(datetime.timedelta(hours=8))
 HK_TZ = datetime.timezone(datetime.timedelta(hours=8))
 
-DEFAULT_USER_AGENT = "PIA evidence collector/1.0"
+DEFAULT_USER_AGENT = os.environ.get("PIA_SEC_USER_AGENT") or "PersonalInvestmentAdvisor/1.0 (research@investor.local)"
 
 # Channels that were observed answering HTTP 200 without usable data.  They stay
 # listed so a caller never reads "no data" out of a channel that is simply down.

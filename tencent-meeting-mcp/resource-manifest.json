@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "tencent-meeting-mcp",
-  "generated_at": "2026-09-24T09:41:51+08:00",
+  "generated_at": "2026-11-14T08:25:36+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "3d6e0fa92ee3718c3f85f4085ab871631a94a32ee9f00de1191900aae06faaab",
+  "skill_md_sha256": "61c9fb0afbbd9c96b638aed2d0b29dcaeddafaf73ca91a41d1910e7aced84b8d",
   "top_level_files": [
     "SKILL.md",
     "config.json"
@@ -13,7 +13,7 @@
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "3d6e0fa92ee3718c3f85f4085ab871631a94a32ee9f00de1191900aae06faaab"
+      "sha256": "61c9fb0afbbd9c96b638aed2d0b29dcaeddafaf73ca91a41d1910e7aced84b8d"
     },
     {
       "path": "config.json",

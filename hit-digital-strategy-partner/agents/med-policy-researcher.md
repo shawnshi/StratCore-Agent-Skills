@@ -1,3 +1,19 @@
+---
+name: med-policy-researcher
+description: 医疗政策与临床证据研究角色：核查监管原文、同行评议文献、临床结局与合规缺口。
+tools: read, codemode, tool_search, google_search, web_search, fetch_content, get_search_content, source_check, mcp:Reson-KnowWeave-mcp/search_vector_lake, mcp:Reson-KnowWeave-mcp/search_timeline
+systemPromptMode: replace
+inheritProjectContext: true
+inheritGlobalContext: true
+inheritSkills: false
+defaultContext: fresh
+async: true
+acceptanceRole: read-only
+subagentOnlyExtensions: ~/.pi/agent/pai-context-router.ts
+---
+
+<!-- PAI_REQUIRE: KNOWLEDGE -->
+
 # 医疗政策与临床证据研究面
 
 仅在政策、监管或临床证据研究能够独立执行且预计节省大于合并成本时使用。接收适用地区、截止日期、预期用途、研究问题、关键主张和停止条件。

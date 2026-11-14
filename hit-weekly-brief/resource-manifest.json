@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "hit-weekly-brief",
-  "generated_at": "2026-10-24T10:50:43+08:00",
+  "generated_at": "2026-11-14T07:48:22+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "4b7be84851f09e4c95e7af2399000da89f42365f7b210852b369af2b3b572016",
+  "skill_md_sha256": "d9ba6f5a37623cbc7d80d93751086f23cefb537a1b3b2451b7521db64f1a48bd",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "4b7be84851f09e4c95e7af2399000da89f42365f7b210852b369af2b3b572016"
+      "sha256": "d9ba6f5a37623cbc7d80d93751086f23cefb537a1b3b2451b7521db64f1a48bd"
     }
   ],
   "top_level_directories": [

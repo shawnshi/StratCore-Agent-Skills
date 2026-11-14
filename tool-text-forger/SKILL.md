@@ -1,6 +1,6 @@
 ---
 name: tool-text-forger
-description: 对事实定稿的现有文本进行忠实校对、轻度润色、受控重组或压缩，保留事实、立场、限定条件和格式。明确要求去 AI 味或更自然时由 personal-write-humanizer 负责；医疗领域新增或改变主张、证据核验、政策判断或发布审校由 personal-writing-assistant 负责。翻译或文档修订痕迹不是本技能的默认职责。当用户要求对既有文本做忠实校对、轻度润色、受控重组或压缩时使用。
+description: 对事实定稿文本做忠实校对、轻度润色、受控重组或压缩。去AI味口吻改写交personal-write-humanizer，新增或变更医疗主张交personal-writing-assistant。
 ---
 
 # Text Forger

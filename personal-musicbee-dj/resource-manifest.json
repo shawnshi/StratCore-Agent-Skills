@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "personal-musicbee-dj",
-  "generated_at": "2026-11-03T14:49:23+08:00",
+  "generated_at": "2026-11-14T07:48:31+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "4698e2bb58343b8732f8f74179f57c2f3ac667e9b2b22ad8af59638679aeea92",
+  "skill_md_sha256": "a011a957296f1ed25ab8c1b2567fbf7a9de5c2f8530413ddf3c6afb04ebf804e",
   "top_level_files": [
     "SKILL.md",
     "config.yaml",
@@ -14,7 +14,7 @@
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "4698e2bb58343b8732f8f74179f57c2f3ac667e9b2b22ad8af59638679aeea92"
+      "sha256": "a011a957296f1ed25ab8c1b2567fbf7a9de5c2f8530413ddf3c6afb04ebf804e"
     },
     {
       "path": "config.yaml",

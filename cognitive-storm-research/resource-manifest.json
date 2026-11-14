@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "cognitive-storm-research",
-  "generated_at": "2026-09-24T09:41:50+08:00",
+  "generated_at": "2026-11-14T07:48:19+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "3a2b552c9be68164367a75238fc2be2c9ee5db4f4f8fe173b011873bd68541ad",
+  "skill_md_sha256": "11f49ebf61b9c31ed9beb1c688098c4f48f53c763276644c5c4665bb928e35c4",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "3a2b552c9be68164367a75238fc2be2c9ee5db4f4f8fe173b011873bd68541ad"
+      "sha256": "11f49ebf61b9c31ed9beb1c688098c4f48f53c763276644c5c4665bb928e35c4"
     }
   ],
   "top_level_directories": [

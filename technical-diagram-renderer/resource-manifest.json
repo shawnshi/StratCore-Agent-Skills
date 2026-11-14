@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "technical-diagram-renderer",
-  "generated_at": "2026-10-02T11:52:35+08:00",
+  "generated_at": "2026-11-14T07:48:33+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "d34847c5a0a593f0642cbdc26f68fa1f8d51c5ddf40838aad52a6473260a29bc",
+  "skill_md_sha256": "a7bf5878f7fe92ab52ce4bd8a641a135e067f6dc9d4377779f86848cc12b9103",
   "top_level_files": [
     "LICENSE",
     "SKILL.md",
@@ -19,7 +19,7 @@
     },
     {
       "path": "SKILL.md",
-      "sha256": "d34847c5a0a593f0642cbdc26f68fa1f8d51c5ddf40838aad52a6473260a29bc"
+      "sha256": "a7bf5878f7fe92ab52ce4bd8a641a135e067f6dc9d4377779f86848cc12b9103"
     },
     {
       "path": "agentloop-core.svg",

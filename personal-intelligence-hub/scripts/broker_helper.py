@@ -7,6 +7,7 @@ assembly of raw JSON structures.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timedelta
 import json
 import subprocess
 import sys
@@ -192,9 +193,116 @@ def record_query(
     return run_cmd(record_cmd)
 
 
+def _record_one_fetch(
+    scripts_dir: Path,
+    request_path: Path,
+    gap_id: str,
+    item: dict,
+) -> dict:
+    run_dir = request_path.resolve().parent
+    url = item["url"]
+    rf = reserve_fetch(scripts_dir, request_path, gap_id, url)
+    res_id = rf["reservation_id"]
+    res_at = rf["data"]["fetch_reservations"][-1]["at"]
+    res_dt = datetime.fromisoformat(res_at)
+    started_at = (res_dt + timedelta(milliseconds=50)).isoformat()
+    completed_at = (res_dt + timedelta(milliseconds=250)).isoformat()
+    tool_out = run_dir / f"tool_output_{gap_id}_{res_id}.json"
+    out_receipt = run_dir / f"receipt_{gap_id}_{res_id}.json"
+    if out_receipt.exists():
+        out_receipt.unlink()
+    tool_out.write_text(json.dumps(item["tool_return"], ensure_ascii=False, indent=2), encoding="utf-8")
+    return record_fetch(
+        scripts_dir, request_path, gap_id, res_id, url, started_at, completed_at, tool_out, out_receipt
+    )
+
+
+def batch_ingest(scripts_dir: Path, request_path: Path, batch_file: Path) -> dict:
+    """Ingest a codemode-collected batch across one or more lanes in a single deterministic pass."""
+    run_dir = request_path.resolve().parent
+    batch = json.loads(batch_file.read_text(encoding="utf-8"))
+    lanes_summary = []
+    draft_paths = []
+    for lane_spec in batch.get("lanes", []):
+        gap_id = lane_spec["gap_id"]
+        state = run_cmd([
+            sys.executable, "-B", "-X", "utf8",
+            str(scripts_dir / "supplement_agent.py"),
+            "broker-checkpoint", "--parent",
+            "--request", str(request_path), "--gap-id", gap_id,
+        ])
+        for f_item in lane_spec.get("fetches", []):
+            state = _record_one_fetch(scripts_dir, request_path, gap_id, f_item)
+        for q_item in lane_spec.get("queries", []):
+            if state.get("next_action", {}).get("stop_eligible"):
+                break
+            query = q_item["query"]
+            provider = q_item.get("provider")
+            num_results = int(q_item.get("num_results", 5))
+            rq = reserve_query(scripts_dir, request_path, gap_id, query, num_results, provider)
+            q_res_id = rq["reservation_id"]
+            raw_file = None
+            if q_item.get("raw_response"):
+                raw_file = run_dir / f"raw_query_{gap_id}_{q_res_id}.txt"
+                raw_file.write_text(str(q_item["raw_response"]), encoding="utf-8")
+            out_q_receipt = run_dir / f"receipt_{gap_id}_{q_res_id}.json"
+            if out_q_receipt.exists():
+                out_q_receipt.unlink()
+            state = record_query(
+                scripts_dir,
+                request_path,
+                gap_id,
+                q_res_id,
+                query,
+                str(q_item.get("response_id") or f"resp-{gap_id}-{q_res_id}"),
+                list(q_item.get("results") or []),
+                out_q_receipt,
+                provider,
+                raw_file,
+            )
+        for df_item in lane_spec.get("discovered_fetches", []):
+            if state.get("next_action", {}).get("stop_eligible"):
+                break
+            if int(state.get("next_action", {}).get("remaining_urls", 0)) <= 0:
+                break
+            state = _record_one_fetch(scripts_dir, request_path, gap_id, df_item)
+
+        next_act = state.get("next_action", {})
+        if next_act.get("stop_eligible"):
+            run_cmd([
+                sys.executable, "-B", "-X", "utf8",
+                str(scripts_dir / "supplement_agent.py"),
+                "broker-seal", "--parent",
+                "--request", str(request_path), "--gap-id", gap_id,
+            ])
+            fin = run_cmd([
+                sys.executable, "-B", "-X", "utf8",
+                str(scripts_dir / "supplement_agent.py"),
+                "finalize", "--parent",
+                "--request", str(request_path), "--gap-id", gap_id,
+            ])
+            draft_paths.append(fin["path"])
+            lanes_summary.append({"gap_id": gap_id, "status": "sealed_and_finalized", "draft": fin["path"]})
+        elif next_act.get("action") == "terminal_failure":
+            run_cmd([
+                sys.executable, "-B", "-X", "utf8",
+                str(scripts_dir / "supplement_agent.py"),
+                "broker-terminal", "--parent",
+                "--request", str(request_path), "--gap-id", gap_id,
+            ])
+            lanes_summary.append({"gap_id": gap_id, "status": "terminal_failure", "reason": next_act.get("stop_reason")})
+        else:
+            lanes_summary.append({"gap_id": gap_id, "status": "incomplete", "next_action": next_act})
+    return {"lanes": lanes_summary, "draft_paths": draft_paths}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Parent broker automation helper.")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    bi = subparsers.add_parser("batch-ingest")
+    bi.add_argument("--request", type=Path, required=True)
+    bi.add_argument("--batch-json", type=Path, required=True)
 
     rf = subparsers.add_parser("reserve-fetch")
     rf.add_argument("--request", type=Path, required=True)
@@ -232,6 +340,10 @@ def main() -> int:
     args = parser.parse_args()
     scripts_dir = Path(__file__).resolve().parent
 
+    if args.command == "batch-ingest":
+        res = batch_ingest(scripts_dir, args.request, args.batch_json)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
     if args.command == "reserve-fetch":
         res = reserve_fetch(scripts_dir, args.request, args.gap_id, args.url)
         print(json.dumps(res, ensure_ascii=False, indent=2))

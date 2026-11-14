@@ -1,6 +1,6 @@
 ---
 name: personal-write-humanizer
-description: 对已有中文稿做不改变事实、业务含义和作者立场的自然化改写；用于明确要求“去 AI 味”“说人话”“改得更自然”、减少翻译腔或客服口吻的请求。忠实校对、受控重组和压缩交给 tool-text-forger；医疗领域的证据核验、政策判断或发布审校交给 personal-writing-assistant。不伪装身份、规避检测或篡改证据。
+description: 对已有中文稿做保持事实与立场的去AI味自然化改写（消除翻译腔与客服腔）。忠实校对压缩交tool-text-forger，医疗主张与合规审校交personal-writing-assistant。
 ---
 
 # 中文自然化改写

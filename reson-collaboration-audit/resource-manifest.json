@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "reson-collaboration-audit",
-  "generated_at": "2026-11-03T14:49:23+08:00",
+  "generated_at": "2026-11-14T07:48:32+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "9049c3673a045f650a3ec650909e0835115d295241e2346697ddf531138404c0",
+  "skill_md_sha256": "fe99bae66ae36ac04051be34cf22c88f8bcbed6554cb8127015dc5c68b8baa75",
   "top_level_files": [
     "SKILL.md",
     "generate_final_report.py"
@@ -13,7 +13,7 @@
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "9049c3673a045f650a3ec650909e0835115d295241e2346697ddf531138404c0"
+      "sha256": "fe99bae66ae36ac04051be34cf22c88f8bcbed6554cb8127015dc5c68b8baa75"
     },
     {
       "path": "generate_final_report.py",

@@ -2,7 +2,7 @@ import hashlib
 
 import pytest
 
-from claim_grounding import validate_registered_claims
+from claim_grounding import extract_quantitative_numbers, validate_registered_claims
 from run_contract import RunContractError
 from semantic_agent import _registered_evidence_excerpt, read_agent_evidence, validate_item_grounding
 from test_semantic_readability import native_fixture
@@ -85,3 +85,32 @@ def test_evidence_reader_refuses_unregistered_candidate(tmp_path, monkeypatch):
     monkeypatch.setattr("semantic_agent._eligible_candidates", lambda r, m: [candidate])
     with pytest.raises(RunContractError, match="eligible pool"):
         read_agent_evidence(tmp_path / "request.json", "unregistered", 0, 5)
+
+
+def test_technical_identifiers_and_versions_exempt_while_metrics_enforced():
+    fact = "华为开源MACaQ支持W4A4与FP16，在32.5 GB显存下64分钟完成122B参数模型量化；修复LLM 0.37.2的GHSA-v9h7-jj4g-f862与3D模型TRELLIS.2漏洞。"
+    assert extract_quantitative_numbers(fact) == {"32.5", "64"}
+    quote = "MACaQ W4A4 FP16 quantizes a 122B-parameter model in 64 minutes using 32.5 GB; LLM 0.37.2 fixes GHSA-v9h7-jj4g-f862."
+    digest = hashlib.sha256(quote.encode()).hexdigest()
+    span = {"status": "available", "readable_text_sha256": digest, "start": 0, "end": len(quote),
+            "text": quote, "excerpt_truncated": False}
+    item = {
+        "intelligence_level": "L3",
+        "fact": fact,
+        "claim_grounding": {
+            "basis": "registered",
+            "claims": [
+                {"kind": "fact", "statement": fact, "status": "grounded", "evidence": quote,
+                 "evidence_ref": {"readable_text_sha256": digest, "start": 0, "end": len(quote)}},
+                {"kind": "number", "statement": "显存32.5 GB", "status": "grounded", "value": "32.5", "evidence": quote,
+                 "evidence_ref": {"readable_text_sha256": digest, "start": 0, "end": len(quote)}},
+                {"kind": "number", "statement": "耗时64分钟", "status": "grounded", "value": "64", "evidence": quote,
+                 "evidence_ref": {"readable_text_sha256": digest, "start": 0, "end": len(quote)}},
+            ],
+        },
+    }
+    validate_registered_claims(item, lambda a, b: span, policy_version=3)
+    item["fact"] += "，提速11倍"
+    item["claim_grounding"]["claims"][0]["statement"] = item["fact"]
+    with pytest.raises(ValueError, match="without registered bindings"):
+        validate_registered_claims(item, lambda a, b: span, policy_version=3)

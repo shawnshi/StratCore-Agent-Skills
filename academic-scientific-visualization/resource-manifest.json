@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "academic-scientific-visualization",
-  "generated_at": "2026-09-24T09:41:50+08:00",
+  "generated_at": "2026-11-14T07:48:18+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "4bb375fc4de517f362c154fcf63bc280757b8f5d23b117ffc3d7d0de3d980423",
+  "skill_md_sha256": "aebbb1f1dce1a2c7ebb1c259943be191912080eacc957df09877b3f525f5091f",
   "top_level_files": [
     "SKILL.md",
     "requirements.txt"
@@ -13,7 +13,7 @@
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "4bb375fc4de517f362c154fcf63bc280757b8f5d23b117ffc3d7d0de3d980423"
+      "sha256": "aebbb1f1dce1a2c7ebb1c259943be191912080eacc957df09877b3f525f5091f"
     },
     {
       "path": "requirements.txt",
