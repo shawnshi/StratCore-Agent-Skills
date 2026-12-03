@@ -496,9 +496,113 @@ def _build_parser() -> JsonArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     research = subparsers.add_parser(
-        "research", help="Validate a structured research brief before research."
+        "research",
+        help="Validate a structured research brief, or probe live symbol identity when --symbol is passed.",
     )
-    research.add_argument("brief_json", type=_path_argument)
+    research.add_argument("brief_json", nargs="?", type=_path_argument)
+    research.add_argument("--symbol")
+    research.add_argument("--market", choices=("US", "CN", "HK"))
+    research.add_argument("--asset-type", default="stock")
+    research.add_argument("--cik")
+    research.add_argument("--allow-foreign-issuer", action="store_true")
+    research.add_argument("--sec-user-agent")
+    research.add_argument("--cache-dir", type=_path_argument)
+    research.add_argument("--timeout", type=int, default=20)
+
+    probe = subparsers.add_parser(
+        "probe",
+        help="Probe live/cached symbol syntax, quote, and issuer disclosures across US/CN/HK.",
+    )
+    probe.add_argument("--symbol", required=True)
+    probe.add_argument("--market", choices=("US", "CN", "HK"))
+    probe.add_argument("--asset-type", default="stock")
+    probe.add_argument("--currency")
+    probe.add_argument("--cik")
+    probe.add_argument("--allow-foreign-issuer", action="store_true")
+    probe.add_argument("--sec-user-agent")
+    probe.add_argument("--cache-dir", type=_path_argument)
+    probe.add_argument("--timeout", type=int, default=20)
+
+    company_pack = subparsers.add_parser(
+        "company-pack",
+        help="Assemble a point-in-time public fundamentals, quote, and ledger context pack.",
+    )
+    company_pack.add_argument("--symbol", required=True)
+    company_pack.add_argument("--as-of", required=True)
+    company_pack.add_argument("--task-dir", required=True, type=_path_argument)
+    company_pack.add_argument("--market", choices=("US", "CN", "HK"))
+    company_pack.add_argument("--asset-type", default="stock")
+    company_pack.add_argument("--currency")
+    company_pack.add_argument("--cache-dir", type=_path_argument)
+    company_pack.add_argument("--sec-user-agent")
+    company_pack.add_argument("--thesis-ledger", type=_path_argument)
+    company_pack.add_argument("--guidance-ledger", type=_path_argument)
+
+    dashboard_commit = subparsers.add_parser(
+        "dashboard-commit",
+        help="Run strict Dashboard 7.2 schema + math gates, archive atomically, and optionally sync ledgers.",
+    )
+    dashboard_commit.add_argument("dashboard_json", type=_path_argument)
+    dashboard_commit.add_argument("--dashboard-root", required=True, type=_path_argument)
+    dashboard_commit.add_argument("--stock")
+    dashboard_commit.add_argument("--markdown-file", type=_path_argument)
+    dashboard_commit.add_argument("--compact-markdown", action="store_true")
+    dashboard_commit.add_argument("--allow-legacy-contract", action="store_true")
+    dashboard_commit.add_argument("--append-journal", action="store_true")
+    dashboard_commit.add_argument("--journal-path", type=_path_argument)
+    dashboard_commit.add_argument("--thesis-ledger", type=_path_argument)
+    dashboard_commit.add_argument("--conditions-file", type=_path_argument)
+    dashboard_commit.add_argument("--confirmed-at")
+    dashboard_commit.add_argument("--source-locator")
+
+    active_pipeline = subparsers.add_parser(
+        "active-pipeline",
+        help="Run the 4-stage fail-closed Rank & Yank active research pipeline in one command.",
+    )
+    active_pipeline.add_argument("--package", required=True, type=_path_argument)
+    active_pipeline.add_argument("--promotion-policy", required=True, type=_path_argument)
+    active_pipeline.add_argument("--scan-policy", required=True, type=_path_argument)
+    active_pipeline.add_argument("--construction-policy", required=True, type=_path_argument)
+    active_pipeline.add_argument("--proposal-policy", required=True, type=_path_argument)
+    active_pipeline.add_argument("--task-dir", required=True, type=_path_argument)
+    active_pipeline.add_argument("--force", action="store_true")
+
+    positions_cmd = subparsers.add_parser(
+        "positions",
+        help="Initialize, sync broker CSV/cash, and evaluate portfolio allocation guardrails.",
+    )
+    positions_cmd.add_argument("--positions-file", required=True, type=_path_argument)
+    positions_cmd.add_argument("--init", action="store_true")
+    positions_cmd.add_argument("--base-currency", choices=("CNY", "USD", "HKD"))
+    positions_cmd.add_argument("--csv", type=_path_argument)
+    positions_cmd.add_argument("--broker-format")
+    positions_cmd.add_argument("--cash-cny", type=float)
+    positions_cmd.add_argument("--cash-usd", type=float)
+    positions_cmd.add_argument("--cash-hkd", type=float)
+    positions_cmd.add_argument("--fx-rate", action="append", default=[])
+    positions_cmd.add_argument("--remove", nargs="*")
+    positions_cmd.add_argument("--employer-sector")
+    positions_cmd.add_argument("--monthly-expense", type=float)
+    positions_cmd.add_argument("--weights-file", type=_path_argument)
+
+    review_intent = subparsers.add_parser(
+        "review",
+        help="Unified review entrypoint: due triggers/catalysts, calibration report, or dual-host review pack.",
+    )
+    review_intent.add_argument("kind", choices=("due", "calibrate", "pack"))
+    review_intent.add_argument("--trigger-ledger", type=_path_argument)
+    review_intent.add_argument("--thesis-ledger", type=_path_argument)
+    review_intent.add_argument("--guidance-ledger", type=_path_argument)
+    review_intent.add_argument("--symbol")
+    review_intent.add_argument("--as-of")
+    review_intent.add_argument("--lookahead-days", type=int, default=14)
+    review_intent.add_argument("--journal-path", type=_path_argument, default=os.environ.get("PIA_ADVICE_JOURNAL"))
+    review_intent.add_argument("--output-path", type=_path_argument)
+    review_intent.add_argument("--lane")
+    review_intent.add_argument("--run-dir", type=_path_argument)
+    review_intent.add_argument("--out", type=_path_argument)
+    review_intent.add_argument("--lanes-file", type=_path_argument)
+    review_intent.add_argument("--host", choices=("pi", "antigravity"))
 
     loop = subparsers.add_parser('research-loop', help='Offline explicit event/condition human review; research_only only.')
     loop.add_argument('--input-file', required=True, type=_path_argument)
@@ -512,6 +616,7 @@ def _build_parser() -> JsonArgumentParser:
         isolated.add_argument('--'+name, required=True, type=_path_argument)
     isolated.add_argument('--decisions-file', type=_path_argument)
     isolated.add_argument('--require-authenticated-review', action='store_true')
+    isolated.add_argument('--allow-local-drives', action='store_true')
     prepare = subparsers.add_parser('research-prepare', help='Explicit collector candidates; no confirmed relations or downloads.')
     for name in ('channel-report', 'template-file', 'evidence-root', 'task-dir'):
         prepare.add_argument('--'+name, required=True, type=_path_argument)
@@ -725,7 +830,10 @@ def _build_parser() -> JsonArgumentParser:
                            help="symbol=path history for the optional risk diagnostic stage")
     daily_run.add_argument("--risk-fx-history", action="append", default=[],
                            help="PAIR=path fx history (e.g. USDCNY=…) for foreign-currency cash")
+    daily_run.add_argument("--auto-risk-history", action="store_true",
+                           help="Automatically fetch 1y price and FX histories into inputs/risk_histories/.")
     daily_run.add_argument("--risk-base-currency")
+    daily_run.add_argument("--risk-return-horizon-days", type=int)
     daily_run.add_argument("--risk-diagnostic-out", type=_path_argument)
     daily_run.add_argument("--plan-only", action="store_true")
     daily_run.add_argument(
@@ -869,7 +977,7 @@ def _build_parser() -> JsonArgumentParser:
         "thesis-ledger",
         help="Versioned ledger of user-confirmed thesis conditions.",
     )
-    thesis.add_argument("kind", choices=("init", "append", "show", "list"))
+    thesis.add_argument("kind", choices=("init", "append", "show", "list", "due"))
     thesis.add_argument("--file", required=True, type=_path_argument)
     thesis.add_argument("--symbol")
     thesis.add_argument("--confirmed-at")
@@ -877,6 +985,7 @@ def _build_parser() -> JsonArgumentParser:
     thesis.add_argument("--conditions-file", type=_path_argument)
     thesis.add_argument("--note")
     thesis.add_argument("--as-of")
+    thesis.add_argument("--lookahead-days", type=int)
     thesis.add_argument("--force", action="store_true")
 
     labels = subparsers.add_parser(
@@ -896,16 +1005,22 @@ def _build_parser() -> JsonArgumentParser:
     review.add_argument("--run-dir", required=True, type=_path_argument)
     review.add_argument("--out", type=_path_argument)
     review.add_argument("--lanes-file", type=_path_argument)
+    review.add_argument("--host", choices=("pi", "antigravity"))
 
     calendar = subparsers.add_parser(
         "calendar",
         help="Build or query the verified market holiday table (quote-freshness basis).",
     )
-    calendar.add_argument("kind", choices=("build", "closed"))
+    calendar.add_argument("kind", choices=("build", "closed", "augment-cn-exchange"))
     calendar.add_argument("--cn-html", type=_path_argument)
     calendar.add_argument("--us-html", type=_path_argument)
+    calendar.add_argument("--hk-html", type=_path_argument)
     calendar.add_argument("--cn-locator")
     calendar.add_argument("--us-locator")
+    calendar.add_argument("--hk-locator")
+    calendar.add_argument("--exchange")
+    calendar.add_argument("--html", type=_path_argument)
+    calendar.add_argument("--locator")
     calendar.add_argument("--retrieved-at")
     calendar.add_argument("--table", type=_path_argument)
     calendar.add_argument("--market")
@@ -920,6 +1035,10 @@ def _build_parser() -> JsonArgumentParser:
     risk_diagnostic.add_argument("--weights-file", required=True, type=_path_argument)
     risk_diagnostic.add_argument("--history", action="append", default=[],
                                  help="symbol=path to a yf.py price payload, repeatable")
+    risk_diagnostic.add_argument("--fx-history", action="append", default=[],
+                                 help="PAIR=path to an FX price payload, repeatable")
+    risk_diagnostic.add_argument("--base-currency")
+    risk_diagnostic.add_argument("--return-horizon-days", type=int)
     risk_diagnostic.add_argument("--out", type=_path_argument)
     dilution = subparsers.add_parser(
         "dilution", help="Signed share-count change (dilution/accretion) for A-share holdings.",
@@ -931,6 +1050,15 @@ def _build_parser() -> JsonArgumentParser:
     dilution.add_argument("--lookback-days", type=int)
     dilution.add_argument("--threshold", type=float)
     dilution.add_argument("--out", type=_path_argument)
+    reconcile = subparsers.add_parser(
+        "reconcile-actions",
+        help="Reconcile stock/ETF corporate actions against CNINFO/akshare and ETF packets.",
+    )
+    reconcile.add_argument("--symbol", action="append", default=[], required=True, help="Ticker symbol, repeatable")
+    reconcile.add_argument("--start-date", required=True, help="Window start date (YYYY-MM-DD)")
+    reconcile.add_argument("--end-date", required=True, help="Window end date (YYYY-MM-DD)")
+    reconcile.add_argument("--etf-packet", action="append", default=[], help="SYMBOL=path to verified ETF packet, repeatable")
+    reconcile.add_argument("--out", type=_path_argument)
     return parser
 
 
@@ -1038,6 +1166,8 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         _append_option(child, '--decisions-file', args.decisions_file)
         if args.require_authenticated_review:
             child.append('--require-authenticated-review')
+        if args.command == 'isolated-research-loop' and getattr(args, 'allow_local_drives', False):
+            child.append('--allow-local-drives')
         return _run_child(public_command=args.command, script_name=('pia_isolated_loop.py' if args.command == 'isolated-research-loop' else 'pia_research_loop.py'),
                           child_arguments=child, completion_scope='offline_listed_event_human_review',
                           limitations=['research_only; no investment authorization or orders',
@@ -1113,7 +1243,10 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             child.extend(["--risk-history", item])
         for item in args.risk_fx_history:
             child.extend(["--risk-fx-history", item])
+        if getattr(args, "auto_risk_history", False):
+            child.append("--auto-risk-history")
         _append_option(child, "--risk-base-currency", args.risk_base_currency)
+        _append_option(child, "--risk-return-horizon-days", getattr(args, "risk_return_horizon_days", None))
         _append_option(child, "--risk-diagnostic-out", args.risk_diagnostic_out)
         if args.plan_only:
             child.append("--plan-only")
@@ -1145,10 +1278,12 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         child = [args.kind]
         for flag, value in (
             ("--cn-html", args.cn_html), ("--us-html", args.us_html),
-            ("--cn-locator", args.cn_locator), ("--us-locator", args.us_locator),
-            ("--retrieved-at", args.retrieved_at), ("--table", args.table),
-            ("--market", args.market), ("--start", args.start), ("--end", args.end),
-            ("--out", args.out),
+            ("--hk-html", args.hk_html), ("--cn-locator", args.cn_locator),
+            ("--us-locator", args.us_locator), ("--hk-locator", args.hk_locator),
+            ("--exchange", args.exchange), ("--html", args.html),
+            ("--locator", args.locator), ("--retrieved-at", args.retrieved_at),
+            ("--table", args.table), ("--market", args.market),
+            ("--start", args.start), ("--end", args.end), ("--out", args.out),
         ):
             _append_option(child, flag, value)
         return _run_child(
@@ -1166,6 +1301,10 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         child = ["--weights-file", args.weights_file]
         for item in args.history:
             child.extend(["--history", item])
+        for item in args.fx_history:
+            child.extend(["--fx-history", item])
+        _append_option(child, "--base-currency", args.base_currency)
+        _append_option(child, "--return-horizon-days", args.return_horizon_days)
         _append_option(child, "--out", args.out)
         return _run_child(
             public_command=args.command,
@@ -1179,9 +1318,31 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             ],
         )
 
+    if args.command == "reconcile-actions":
+        child = ["--start-date", args.start_date, "--end-date", args.end_date]
+        for sym in args.symbol:
+            child.extend(["--symbol", sym])
+        for pkt in args.etf_packet:
+            child.extend(["--etf-packet", pkt])
+        _append_option(child, "--out", args.out)
+        return _run_child(
+            public_command=args.command,
+            script_name="corporate_action_reconciler.py",
+            child_arguments=child,
+            completion_scope="corporate_action_reconciliation",
+            limitations=[
+                "CN stocks are reconciled against CNINFO/akshare; non-CN stocks without an "
+                "official packet remain provider-only pending cross-check",
+            ],
+        )
+
     if args.command == "review-pack":
         child = ["--lane", args.lane, "--run-dir", args.run_dir]
-        for flag, value in (("--out", args.out), ("--lanes-file", args.lanes_file)):
+        for flag, value in (
+            ("--out", args.out),
+            ("--lanes-file", args.lanes_file),
+            ("--host", args.host),
+        ):
             _append_option(child, flag, value)
         return _run_child(
             public_command=args.command,
@@ -1278,6 +1439,7 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             ("--source-locator", args.source_locator),
             ("--conditions-file", args.conditions_file),
             ("--note", args.note), ("--as-of", args.as_of),
+            ("--lookahead-days", args.lookahead_days),
         ):
             _append_option(child, flag, value)
         if args.force:
@@ -1425,12 +1587,204 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         )
 
     if args.command == "research":
+        if getattr(args, "symbol", None):
+            child = ["probe", "--symbol", args.symbol, "--timeout", str(args.timeout)]
+            for flag, value in (
+                ("--market", args.market),
+                ("--asset-type", args.asset_type),
+                ("--cik", args.cik),
+                ("--sec-user-agent", args.sec_user_agent),
+                ("--cache-dir", args.cache_dir),
+            ):
+                _append_option(child, flag, value)
+            if args.allow_foreign_issuer:
+                child.append("--allow-foreign-issuer")
+            return _run_child(
+                public_command=args.command,
+                script_name="pia_intents.py",
+                child_arguments=child,
+                completion_scope="partial_symbol_identity_and_quote_probe",
+                limitations=[
+                    "partial identity and disclosure probe only; not full company valuation or research",
+                ],
+            )
+        if not args.brief_json:
+            envelope = make_envelope(
+                command=args.command,
+                status=STATUS_FAILED,
+                detail_status="cli_usage_error",
+                errors=["pass brief_json to validate a research brief, or --symbol to run a partial probe"],
+            )
+            return envelope, exit_code_for(STATUS_FAILED)
         return _run_child(
             public_command=args.command,
             script_name="research_brief_gate.py",
             child_arguments=[args.brief_json],
             completion_scope="research_brief_validation",
             limitations=["company research execution is not part of this thin route"],
+        )
+
+    if args.command == "probe":
+        child = ["probe", "--symbol", args.symbol, "--timeout", str(args.timeout)]
+        for flag, value in (
+            ("--market", args.market),
+            ("--asset-type", args.asset_type),
+            ("--currency", args.currency),
+            ("--cik", args.cik),
+            ("--sec-user-agent", args.sec_user_agent),
+            ("--cache-dir", args.cache_dir),
+        ):
+            _append_option(child, flag, value)
+        if args.allow_foreign_issuer:
+            child.append("--allow-foreign-issuer")
+        return _run_child(
+            public_command=args.command,
+            script_name="pia_intents.py",
+            child_arguments=child,
+            completion_scope="partial_symbol_identity_and_quote_probe",
+            limitations=[
+                "partial identity and disclosure probe only; not full company valuation or research",
+            ],
+        )
+
+    if args.command == "company-pack":
+        child = [
+            "company-pack",
+            "--symbol", args.symbol,
+            "--as-of", args.as_of,
+            "--task-dir", args.task_dir,
+        ]
+        for flag, value in (
+            ("--market", args.market),
+            ("--asset-type", args.asset_type),
+            ("--currency", args.currency),
+            ("--cache-dir", args.cache_dir),
+            ("--sec-user-agent", args.sec_user_agent),
+            ("--thesis-ledger", args.thesis_ledger),
+            ("--guidance-ledger", args.guidance_ledger),
+        ):
+            _append_option(child, flag, value)
+        return _run_child(
+            public_command=args.command,
+            script_name="pia_intents.py",
+            child_arguments=child,
+            completion_scope="public_company_research_context_pack",
+            limitations=[
+                "captures public filings, quote snapshots, and optional user ledgers only; never places orders",
+            ],
+        )
+
+    if args.command == "dashboard-commit":
+        child = [
+            "dashboard-commit",
+            args.dashboard_json,
+            "--dashboard-root", args.dashboard_root,
+        ]
+        for flag, value in (
+            ("--stock", args.stock),
+            ("--markdown-file", args.markdown_file),
+            ("--journal-path", args.journal_path),
+            ("--thesis-ledger", args.thesis_ledger),
+            ("--conditions-file", args.conditions_file),
+            ("--confirmed-at", args.confirmed_at),
+            ("--source-locator", args.source_locator),
+        ):
+            _append_option(child, flag, value)
+        for flag, enabled in (
+            ("--compact-markdown", args.compact_markdown),
+            ("--allow-legacy-contract", args.allow_legacy_contract),
+            ("--append-journal", args.append_journal),
+        ):
+            if enabled:
+                child.append(flag)
+        return _run_child(
+            public_command=args.command,
+            script_name="pia_intents.py",
+            child_arguments=child,
+            completion_scope="dashboard_strict_gate_and_archive",
+            limitations=[
+                "archives research-only Dashboard artifacts after strict schema and math gates; never places orders",
+            ],
+        )
+
+    if args.command == "active-pipeline":
+        child = [
+            "active-pipeline",
+            "--package", args.package,
+            "--promotion-policy", args.promotion_policy,
+            "--scan-policy", args.scan_policy,
+            "--construction-policy", args.construction_policy,
+            "--proposal-policy", args.proposal_policy,
+            "--task-dir", args.task_dir,
+        ]
+        if args.force:
+            child.append("--force")
+        return _run_child(
+            public_command=args.command,
+            script_name="pia_intents.py",
+            child_arguments=child,
+            completion_scope="four_stage_active_research_pipeline",
+            limitations=[
+                "candidate weights and rebalance gaps are non-executable research outputs; never places orders",
+            ],
+        )
+
+    if args.command == "positions":
+        child = ["positions", "--positions-file", args.positions_file]
+        if args.init:
+            child.append("--init")
+        for flag, value in (
+            ("--base-currency", args.base_currency),
+            ("--csv", args.csv),
+            ("--broker-format", args.broker_format),
+            ("--cash-cny", args.cash_cny),
+            ("--cash-usd", args.cash_usd),
+            ("--cash-hkd", args.cash_hkd),
+            ("--employer-sector", args.employer_sector),
+            ("--monthly-expense", args.monthly_expense),
+            ("--weights-file", args.weights_file),
+        ):
+            _append_option(child, flag, value)
+        for fx in args.fx_rate:
+            child.extend(["--fx-rate", fx])
+        if args.remove:
+            child.extend(["--remove", *args.remove])
+        return _run_child(
+            public_command=args.command,
+            script_name="pia_intents.py",
+            child_arguments=child,
+            completion_scope="portfolio_positions_sync_and_guardrails",
+            limitations=[
+                "updates local user-authorized positions JSON only; never connects to a broker or submits orders",
+            ],
+        )
+
+    if args.command == "review":
+        child = ["review", args.kind]
+        for flag, value in (
+            ("--trigger-ledger", args.trigger_ledger),
+            ("--thesis-ledger", args.thesis_ledger),
+            ("--guidance-ledger", args.guidance_ledger),
+            ("--symbol", args.symbol),
+            ("--as-of", args.as_of),
+            ("--lookahead-days", args.lookahead_days),
+            ("--journal-path", args.journal_path),
+            ("--output-path", args.output_path),
+            ("--lane", args.lane),
+            ("--run-dir", args.run_dir),
+            ("--out", args.out),
+            ("--lanes-file", args.lanes_file),
+            ("--host", args.host),
+        ):
+            _append_option(child, flag, value)
+        return _run_child(
+            public_command=args.command,
+            script_name="pia_intents.py",
+            child_arguments=child,
+            completion_scope=f"unified_review_{args.kind}",
+            limitations=[
+                "review outputs are read-only audit/calibration receipts and never authorize orders",
+            ],
         )
 
     if args.command == "screen":

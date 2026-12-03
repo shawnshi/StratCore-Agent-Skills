@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "tool-smart-latex",
-  "generated_at": "2026-09-24T09:41:51+08:00",
+  "generated_at": "2026-11-25T09:46:33+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "100a3e194e059f93d8327349942011846848702c7f04183b7b9a13da0815a0dc",
+  "skill_md_sha256": "e7d0c077a54f8d41f605ae74ec5ea70c784fa5dff60abcf15ffa062d4add0fb9",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "100a3e194e059f93d8327349942011846848702c7f04183b7b9a13da0815a0dc"
+      "sha256": "e7d0c077a54f8d41f605ae74ec5ea70c784fa5dff60abcf15ffa062d4add0fb9"
     }
   ],
   "top_level_directories": [
@@ -28,56 +28,60 @@
     {
       "name": "references",
       "file_count": 1
+    },
+    {
+      "name": "templates",
+      "file_count": 5
     }
   ],
   "resource_file_hashes": [
     {
       "path": "references/styles.md",
-      "sha256": "500e391623f2bec702d17f5faadcfb1779cc61b6a4cd0378d5be59e92491347a"
+      "sha256": "3ffbe25efd94900ab8ccdffd7381dbc4c631eb5381526a68fbe774d5afe571a3"
     },
     {
       "path": "scripts/div_boxes.lua",
-      "sha256": "64f3508ccf6a11d14b7d85c8f16e57ebd22df80e1eef2efb8b58d23be4bfbea5"
+      "sha256": "6966bbec2b487dce4fc13bd2d0b0860889f6c2e3097cfc8f607d54ad9011db7d"
     },
     {
       "path": "scripts/process_idioms.py",
-      "sha256": "cba9c2241a774db76af810995a06d2a2d629c1a83feb1af26b533e378cc72611"
+      "sha256": "84344faf0a42969b3e2c864d62d9e4c642559d824de85be3f76fbddafac62fd0"
     },
     {
       "path": "scripts/smart_engine.py",
-      "sha256": "924e01b9a13621ae9653fa7d8a75bbc4368f093c498af573738db990eebedeb4"
+      "sha256": "45bea5c951b005dddea7e7ac96eb85f4cc322d0224470c9f73be4c01937b02d1"
     },
     {
       "path": "scripts/test_skill_contract.py",
-      "sha256": "35af65238267f93f56970863889015b68e360e7c895d84a44d406cb17cfbf68d"
+      "sha256": "ebec517cd9d48decc9c424936e503ba4a413672f8b2fa7eb9d699192d63de49e"
     },
     {
       "path": "scripts/test_smart_engine.py",
-      "sha256": "d7f2a85893ac0153825ca5af0b3ea6ce0388e3052785f50cbc92bfd14b16045c"
+      "sha256": "98e1f95baa92e7bbbd78d31c9f02da327e25e496b5b0c13307aa6cf1425090bb"
     },
     {
       "path": "scripts/twocol_table.lua",
-      "sha256": "e8f9bdd63ece80e062c8dc00e4b77f53fb55b7399cf7529a5eaab3dfc9f72957"
+      "sha256": "1ed901c9171022cb542d348779d7b6b2ee17e120a2977b203fd702eefc80525b"
     },
     {
       "path": "templates/academic.tex",
-      "sha256": "a9c489dcb899985a47240e15465b56c6ddd31b81980b402d404ac83bda22a6e5"
+      "sha256": "11d5ece4b03533f9174e242d3a97ff1c36c92583957d08519f05b9c73bd0b61d"
     },
     {
       "path": "templates/book.tex",
-      "sha256": "286c212ea304619074cdf5ecefc03e9612c6396df3dadc95f352c8043e8d121c"
+      "sha256": "e6fb0d5b393614cee8ec173fb4370354aed38f8ac48e3f6797f7037a39513db6"
     },
     {
       "path": "templates/cv.tex",
-      "sha256": "25f1d45d9b43437a12aff420525733b090dd999137b37539c4bb0389882edf26"
+      "sha256": "2b43b18c8bdc939a3c75c409a4abb0255dbe116c93866431bbab71fedcc00f1e"
     },
     {
       "path": "templates/tech_book.tex",
-      "sha256": "52c9b0d40209ae38781564f93e96aec3a7e5ebf8509f852b053c0446b83747ae"
+      "sha256": "34e89743290cdedc16a1bab36b0d4762444b3371c47e2f343e7968738aef345b"
     },
     {
       "path": "templates/tech_report.tex",
-      "sha256": "0bfd76447f60cb0d4b5325bd16647e521b6ca8f07c4af54f7012d1e3a9189374"
+      "sha256": "90c2342a5672d77397fa6be6d357ef1ac1a7dafd826ec2e8c86cad876dc5af61"
     }
   ],
   "declared_local_dependencies": [
@@ -85,19 +89,61 @@
       "path": "references/styles.md",
       "exists": true,
       "resolved_path": "tool-smart-latex/references/styles.md",
-      "sha256": "500e391623f2bec702d17f5faadcfb1779cc61b6a4cd0378d5be59e92491347a"
+      "sha256": "3ffbe25efd94900ab8ccdffd7381dbc4c631eb5381526a68fbe774d5afe571a3"
+    },
+    {
+      "path": "scripts/div_boxes.lua",
+      "exists": true,
+      "resolved_path": "tool-smart-latex/scripts/div_boxes.lua",
+      "sha256": "6966bbec2b487dce4fc13bd2d0b0860889f6c2e3097cfc8f607d54ad9011db7d"
     },
     {
       "path": "scripts/process_idioms.py",
       "exists": true,
       "resolved_path": "tool-smart-latex/scripts/process_idioms.py",
-      "sha256": "cba9c2241a774db76af810995a06d2a2d629c1a83feb1af26b533e378cc72611"
+      "sha256": "84344faf0a42969b3e2c864d62d9e4c642559d824de85be3f76fbddafac62fd0"
     },
     {
       "path": "scripts/smart_engine.py",
       "exists": true,
       "resolved_path": "tool-smart-latex/scripts/smart_engine.py",
-      "sha256": "924e01b9a13621ae9653fa7d8a75bbc4368f093c498af573738db990eebedeb4"
+      "sha256": "45bea5c951b005dddea7e7ac96eb85f4cc322d0224470c9f73be4c01937b02d1"
+    },
+    {
+      "path": "scripts/twocol_table.lua",
+      "exists": true,
+      "resolved_path": "tool-smart-latex/scripts/twocol_table.lua",
+      "sha256": "1ed901c9171022cb542d348779d7b6b2ee17e120a2977b203fd702eefc80525b"
+    },
+    {
+      "path": "templates/academic.tex",
+      "exists": true,
+      "resolved_path": "tool-smart-latex/templates/academic.tex",
+      "sha256": "11d5ece4b03533f9174e242d3a97ff1c36c92583957d08519f05b9c73bd0b61d"
+    },
+    {
+      "path": "templates/book.tex",
+      "exists": true,
+      "resolved_path": "tool-smart-latex/templates/book.tex",
+      "sha256": "e6fb0d5b393614cee8ec173fb4370354aed38f8ac48e3f6797f7037a39513db6"
+    },
+    {
+      "path": "templates/cv.tex",
+      "exists": true,
+      "resolved_path": "tool-smart-latex/templates/cv.tex",
+      "sha256": "2b43b18c8bdc939a3c75c409a4abb0255dbe116c93866431bbab71fedcc00f1e"
+    },
+    {
+      "path": "templates/tech_book.tex",
+      "exists": true,
+      "resolved_path": "tool-smart-latex/templates/tech_book.tex",
+      "sha256": "34e89743290cdedc16a1bab36b0d4762444b3371c47e2f343e7968738aef345b"
+    },
+    {
+      "path": "templates/tech_report.tex",
+      "exists": true,
+      "resolved_path": "tool-smart-latex/templates/tech_report.tex",
+      "sha256": "90c2342a5672d77397fa6be6d357ef1ac1a7dafd826ec2e8c86cad876dc5af61"
     }
   ],
   "missing_declared_dependencies": []

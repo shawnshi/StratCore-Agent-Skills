@@ -64,7 +64,10 @@
     "thesis",
     "average_daily_value",
     "days_to_liquidate",
-    "allocation_bucket"
+    "allocation_bucket",
+    "underlying_issuer_id",
+    "lot_size",
+    "sector_tag"
   ],
   "ignored_derived_position_fields": ["current_weight"],
   "user_authorized_constraint_fields": ["target_weight", "max_weight"],

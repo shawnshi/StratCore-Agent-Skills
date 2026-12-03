@@ -14,9 +14,12 @@ import platform
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
+import zlib
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
@@ -25,7 +28,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 GENERATOR = SCRIPT_DIR / "generate-from-template.py"
 VALIDATOR = SCRIPT_DIR / "validate-svg.py"
 DRAWIO_EXPORTER = SCRIPT_DIR / "export_drawio.py"
-FORMATS = ("svg", "json", "png", "drawio")
+FORMATS = ("svg", "json", "png", "pdf", "drawio")
+PROFILES = ("standalone", "web-slide", "journal-single", "journal-double")
 MAX_INPUT_BYTES = 2 * 1024 * 1024
 MAX_JSON_DEPTH = 64
 MAX_NODES = 500
@@ -328,7 +332,159 @@ def _has_cjk_font(text: str) -> tuple[bool, str]:
     return (True, f"file:{existing}") if existing else (False, "missing")
 
 
-def _export_png(svg_path: Path, png_path: Path, *, width: int | None, source_text: str) -> str:
+def _find_chromium() -> str | None:
+    for cmd in ("google-chrome", "chromium", "chromium-browser", "chrome", "msedge"):
+        found = shutil.which(cmd)
+        if found:
+            return found
+    if platform.system().lower() == "windows":
+        win_candidates = (
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        )
+        for cand in win_candidates:
+            if os.path.exists(cand):
+                return cand
+    elif platform.system().lower() == "darwin":
+        mac_candidates = (
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        )
+        for cand in mac_candidates:
+            if os.path.exists(cand):
+                return cand
+    return None
+
+
+def _svg_physical_mm(svg_path: Path) -> tuple[float, float]:
+    root = ET.parse(svg_path).getroot()
+    w_attr = (root.get("width") or "").strip()
+    h_attr = (root.get("height") or "").strip()
+    if w_attr.endswith("mm") and h_attr.endswith("mm"):
+        return float(w_attr[:-2]), float(h_attr[:-2])
+    vb = (root.get("viewBox") or "0 0 960 600").replace(",", " ").split()
+    vw = float(vb[2]) if len(vb) == 4 else 960.0
+    vh = float(vb[3]) if len(vb) == 4 else 600.0
+    return round(vw * 25.4 / 96.0, 3), round(vh * 25.4 / 96.0, 3)
+
+
+def _inject_png_phys_dpi(png_path: Path, dpi: int) -> None:
+    raw = png_path.read_bytes()
+    if len(raw) < 33 or raw[:8] != b"\x89PNG\r\n\x1a\n":
+        return
+    ppm = int(round(dpi / 0.0254))
+    phys_data = struct.pack(">IIB", ppm, ppm, 1)
+    phys_crc = struct.pack(">I", zlib.crc32(b"pHYs" + phys_data) & 0xFFFFFFFF)
+    phys_chunk = struct.pack(">I", 9) + b"pHYs" + phys_data + phys_crc
+
+    # Rebuild chunks, replacing any existing pHYs and inserting right after IHDR
+    out = bytearray(raw[:8])
+    offset = 8
+    inserted = False
+    while offset + 8 <= len(raw):
+        length = int.from_bytes(raw[offset : offset + 4], "big")
+        ctype = raw[offset + 4 : offset + 8]
+        chunk_end = offset + 12 + length
+        if chunk_end > len(raw):
+            return
+        if ctype != b"pHYs":
+            out.extend(raw[offset:chunk_end])
+            if ctype == b"IHDR" and not inserted:
+                out.extend(phys_chunk)
+                inserted = True
+        offset = chunk_end
+    png_path.write_bytes(bytes(out))
+
+
+def _verify_pdf_fonts(pdf_path: Path) -> dict[str, object]:
+    pdffonts = shutil.which("pdffonts")
+    if not pdffonts:
+        return {"status": "NOT_CHECKED", "reason": "pdffonts-unavailable"}
+    res = _run([pdffonts, str(pdf_path)], purpose="PDF font audit")
+    lines = [ln for ln in res.stdout.splitlines() if ln.strip()]
+    rows = lines[2:] if len(lines) >= 2 and lines[1].startswith("---") else []
+    type3 = 0
+    unembedded = 0
+    for row in rows:
+        cols = row.split()
+        if "Type 3" in row:
+            type3 += 1
+        # emb sub uni columns sit right before object ID (last two tokens)
+        if len(cols) >= 5 and cols[-5] == "no":
+            unembedded += 1
+    if type3 > 0 or unembedded > 0:
+        raise RenderError(
+            f"PDF font gate failed: type3_fonts={type3}, unembedded_fonts={unembedded}."
+        )
+    return {"status": "PASS", "fonts": len(rows), "type3_fonts": 0, "unembedded_fonts": 0}
+
+
+def _export_pdf(svg_path: Path, pdf_path: Path, *, source_text: str, staging_dir: Path) -> tuple[str, dict[str, object]]:
+    font_ok, font_source = _has_cjk_font(source_text)
+    if not font_ok:
+        raise RenderError(
+            "PDF export blocked: the diagram contains CJK text but no CJK-capable system font was found."
+        )
+    rsvg = shutil.which("rsvg-convert")
+    inkscape = shutil.which("inkscape")
+    chromium = _find_chromium()
+    if rsvg:
+        _run([rsvg, "--format", "pdf", str(svg_path), "--output", str(pdf_path)], purpose="PDF export with rsvg-convert")
+        engine = "rsvg-convert"
+    elif inkscape:
+        _run([inkscape, str(svg_path), f"--export-filename={pdf_path}"], purpose="PDF export with Inkscape")
+        engine = "inkscape"
+    elif chromium:
+        w_mm, h_mm = _svg_physical_mm(svg_path)
+        svg_text = svg_path.read_text(encoding="utf-8")
+        html_wrapper = staging_dir / "_pdf_stage.html"
+        html_wrapper.write_text(
+            f"<!doctype html><html><head><meta charset='utf-8'>"
+            f"<style>@page {{ size: {w_mm}mm {h_mm}mm; margin: 0; }} "
+            f"html, body {{ margin: 0; padding: 0; width: {w_mm}mm; height: {h_mm}mm; overflow: hidden; background: #ffffff; }} "
+            f"svg {{ display: block; width: {w_mm}mm !important; height: {h_mm}mm !important; }}</style>"
+            f"</head><body>{svg_text}</body></html>",
+            encoding="utf-8",
+        )
+        _run(
+            [
+                chromium,
+                "--headless",
+                "--disable-gpu",
+                "--no-pdf-header-footer",
+                f"--print-to-pdf={pdf_path}",
+                html_wrapper.as_uri(),
+            ],
+            purpose="PDF export with Headless Chromium",
+        )
+        engine = f"chromium:{Path(chromium).name}"
+    else:
+        raise RenderError(
+            "PDF export requested, but none of rsvg-convert, Inkscape, or Chrome/Edge is available."
+        )
+
+    try:
+        with pdf_path.open("rb") as handle:
+            sig = handle.read(5)
+    except OSError as exc:
+        raise RenderError(f"PDF exporter did not create a readable file: {exc}") from exc
+    if sig != b"%PDF-":
+        raise RenderError("PDF exporter returned a file without a valid %PDF- signature.")
+    font_qa = _verify_pdf_fonts(pdf_path)
+    return f"{engine};cjk-font={font_source}", font_qa
+
+
+def _export_png(
+    svg_path: Path,
+    png_path: Path,
+    *,
+    width: int | None,
+    dpi: int,
+    source_text: str,
+    staging_dir: Path,
+) -> str:
     font_ok, font_source = _has_cjk_font(source_text)
     if not font_ok:
         raise RenderError(
@@ -337,23 +493,38 @@ def _export_png(svg_path: Path, png_path: Path, *, width: int | None, source_tex
             "The SVG can still be delivered."
         )
 
+    w_mm, _ = _svg_physical_mm(svg_path)
+    target_px = width or max(64, int(round((w_mm / 25.4) * dpi)))
+    eff_dpi = int(round(target_px / max(w_mm / 25.4, 1e-6)))
+
     converter = shutil.which("rsvg-convert")
     if converter:
-        command = [converter]
-        if width:
-            command.extend(["--width", str(width)])
-        command.extend([str(svg_path), "--output", str(png_path)])
+        command = [converter, "--width", str(target_px), str(svg_path), "--output", str(png_path)]
         _run(command, purpose="PNG export with rsvg-convert")
         engine = "rsvg-convert"
-    else:
-        converter = shutil.which("inkscape")
-        if not converter:
-            raise RenderError("PNG export requested, but neither rsvg-convert nor Inkscape is available.")
-        command = [converter, str(svg_path), f"--export-filename={png_path}"]
-        if width:
-            command.append(f"--export-width={width}")
+    elif shutil.which("inkscape"):
+        ink = str(shutil.which("inkscape"))
+        command = [ink, str(svg_path), f"--export-filename={png_path}", f"--export-width={target_px}"]
         _run(command, purpose="PNG export with Inkscape")
         engine = "inkscape"
+    elif _find_chromium() and shutil.which("pdftoppm"):
+        temp_pdf = staging_dir / "_raster_source.pdf"
+        _export_pdf(svg_path, temp_pdf, source_text=source_text, staging_dir=staging_dir)
+        out_prefix = staging_dir / "_raster_page"
+        cmd = [str(shutil.which("pdftoppm")), "-png", "-r", str(eff_dpi), "-singlefile"]
+        if width:
+            cmd.extend(["-scale-to-x", str(width), "-scale-to-y", "-1"])
+        cmd.extend([str(temp_pdf), str(out_prefix)])
+        _run(cmd, purpose="PNG rasterization with pdftoppm")
+        generated_png = out_prefix.with_suffix(".png")
+        if not generated_png.exists():
+            raise RenderError("pdftoppm did not produce expected PNG output.")
+        os.replace(generated_png, png_path)
+        engine = "chromium+pdftoppm"
+    else:
+        raise RenderError(
+            "PNG export requested, but neither rsvg-convert, Inkscape, nor (Chromium + pdftoppm) is available."
+        )
 
     try:
         with png_path.open("rb") as handle:
@@ -362,7 +533,8 @@ def _export_png(svg_path: Path, png_path: Path, *, width: int | None, source_tex
         raise RenderError(f"PNG exporter did not create a readable file: {exc}") from exc
     if signature != b"\x89PNG\r\n\x1a\n":
         raise RenderError("PNG exporter returned a file without a valid PNG signature.")
-    return f"{engine};cjk-font={font_source}"
+    _inject_png_phys_dpi(png_path, eff_dpi)
+    return f"{engine};dpi={eff_dpi};cjk-font={font_source}"
 
 
 def _parse_formats(raw: str) -> list[str]:
@@ -461,7 +633,7 @@ def _atomic_publish(staged: Mapping[str, Path], destinations: Mapping[str, Path]
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Generate validated SVG/JSON/PNG diagram artifacts atomically.")
+    parser = argparse.ArgumentParser(description="Generate validated SVG/JSON/PNG/PDF/draw.io diagram artifacts atomically.")
     parser.add_argument("--type", required=True, dest="template_type", help="diagram/template type")
     parser.add_argument("--input", required=True, type=Path, help="source JSON file")
     parser.add_argument("--output", required=True, help="output base, file path, or existing directory")
@@ -470,10 +642,17 @@ def build_parser() -> argparse.ArgumentParser:
         type=_parse_formats,
         default=["svg", "json"],
         metavar="LIST",
-        help="comma-separated svg,json,png,drawio (default: svg,json)",
+        help="comma-separated svg,json,png,pdf,drawio (default: svg,json)",
     )
     parser.add_argument("--style", type=int, choices=range(1, 8), help="override input style (1-7)")
+    parser.add_argument(
+        "--profile",
+        choices=PROFILES,
+        help="output target profile: standalone (default), web-slide (MWG 1.0 CSS vars), journal-single (89mm), journal-double (183mm)",
+    )
+    parser.add_argument("--panel-label", help="optional figure panel label (e.g. 'a', 'b')")
     parser.add_argument("--png-width", type=int, help="optional PNG width in pixels")
+    parser.add_argument("--dpi", type=int, help="raster DPI for PNG export (default: 600 for journal-*, 300 otherwise)")
     validation = parser.add_mutually_exclusive_group()
     validation.add_argument("--validate", action="store_true", dest="validate", help="validate SVG (default)")
     validation.add_argument("--no-validate", action="store_false", dest="validate", help="skip final SVG validation")
@@ -486,6 +665,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.png_width is not None and args.png_width <= 0:
         print("Error: --png-width must be positive.", file=sys.stderr)
         return 2
+    if args.dpi is not None and args.dpi <= 0:
+        print("Error: --dpi must be positive.", file=sys.stderr)
+        return 2
 
     try:
         input_path = args.input.expanduser().resolve()
@@ -495,11 +677,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         _validate_publish_targets(destinations)
 
         source = _load_json(input_path)
+        if args.profile is not None:
+            source["profile"] = args.profile
+        if args.panel_label is not None:
+            source["panel_label"] = args.panel_label
         # Validate raw controls before semantic adapters or layout can replace
         # an invalid value with a plausible-looking default.
         _prevalidate_raw_input(args.template_type, source)
         if args.style is not None:
             source["style"] = args.style
+        effective_profile = str(source.get("profile", "standalone")).strip().lower()
+        effective_dpi = args.dpi or (600 if effective_profile.startswith("journal") else 300)
+
         normalized, normalization_warnings = normalize_diagram(args.template_type, source)
         _assert_nodes_positioned(normalized)
         canonical_type = str(normalized["template_type"])
@@ -529,6 +718,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                 staged["svg"] = staged_svg
             if "json" in args.formats:
                 staged["json"] = staged_json
+            pdf_engine: str | None = None
+            pdf_font_qa: dict[str, object] | None = None
+            if "pdf" in args.formats:
+                staged_pdf = staging_dir / f"{base.name}.pdf"
+                pdf_engine, pdf_font_qa = _export_pdf(
+                    staged_svg,
+                    staged_pdf,
+                    source_text=normalized_text,
+                    staging_dir=staging_dir,
+                )
+                staged["pdf"] = staged_pdf
             png_engine: str | None = None
             if "png" in args.formats:
                 staged_png = staging_dir / f"{base.name}.png"
@@ -536,7 +736,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                     staged_svg,
                     staged_png,
                     width=args.png_width,
+                    dpi=effective_dpi,
                     source_text=normalized_text,
+                    staging_dir=staging_dir,
                 )
                 staged["png"] = staged_png
             if "drawio" in args.formats:
@@ -554,6 +756,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         payload: dict[str, object] = {
             "ok": True,
             "type": canonical_type,
+            "profile": effective_profile,
             "artifacts": {file_format: str(path) for file_format, path in destinations.items()},
             "validated": bool(args.validate),
             "warnings": normalization_warnings,
@@ -568,6 +771,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 validation_report.pop("file", None)
                 validation_report["scope"] = "staged-svg-not-published"
             payload["validation"] = validation_report
+        if pdf_engine:
+            payload["pdf_engine"] = pdf_engine
+        if pdf_font_qa:
+            payload["pdf_font_qa"] = pdf_font_qa
         if png_engine:
             payload["png_engine"] = png_engine
         print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))

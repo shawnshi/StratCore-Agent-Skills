@@ -1,4 +1,4 @@
-\documentclass[$if(cjk)$scheme=chinese,$else$scheme=plain,$endif$twocolumn, 10pt, a4paper]{ctexart}
+\documentclass[$if(cjk)$scheme=chinese,zihao=5,$else$scheme=plain,10pt,$endif$twocolumn, a4paper]{ctexart}
 
 % ---------------------------------------------------------
 % 1. Layout & Fonts
@@ -7,8 +7,9 @@
 \geometry{
     top=2cm, 
     bottom=2cm, 
-    left=1.5cm, 
-    right=1.5cm
+    left=1.8cm, 
+    right=1.8cm,
+    columnsep=0.8cm
 }
 \usepackage{amsmath, amssymb, amsfonts}
 \usepackage{newtxtext, newtxmath} % Standard academic fonts (Times-like)
@@ -26,14 +27,17 @@
 \usepackage{array}
 \usepackage{calc}
 \usepackage{abstract}
+\usepackage{newunicodechar}
 $if(cjk)$$else$
 \usepackage[document]{ragged2e} % English body text is left-aligned
 $endif$
 
 % ---------------------------------------------------------
-% 2. Bibliography (Chinese Standard)
+% 2. Bibliography (GB/T 7714 only when BibTeX is used in Chinese mode)
 % ---------------------------------------------------------
-\usepackage[super,square,sort&compress]{gbt7714} 
+$if(csl-refs)$$else$$if(cjk)$
+\usepackage[super,square,sort&compress]{gbt7714}
+$endif$$endif$
 
 % ---------------------------------------------------------
 % 3. Styling
@@ -45,6 +49,12 @@ $endif$
 % ---------------------------------------------------------
 % 4. Pandoc compatibility
 % ---------------------------------------------------------
+\newunicodechar{≈}{$$\approx$$}
+\newunicodechar{≤}{$$\le$$}
+\newunicodechar{≥}{$$\ge$$}
+\newunicodechar{±}{$$\pm$$}
+\newunicodechar{×}{$$\times$$}
+\newunicodechar{→}{$$\to$$}
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \providecommand{\passthrough}[1]{#1}
@@ -61,6 +71,18 @@ $endif$
   \else\usebox{\pandoc@box}%
   \fi}
 \def\fps@figure{htbp}
+\@ifundefined{pandocfootnotemark}{%
+  \protected\def\pandocfootnotemark#1{\footnotemark{}%
+    \expandafter\xdef\csname pandoc@fn@#1\endcsname{%
+      \noexpand\pandoc@fnrestore
+      {\unexpanded\expandafter{\@thefnmark}}%
+      {\ifdefined\Hy@footnote@currentHref
+         \unexpanded\expandafter{\Hy@footnote@currentHref}\fi}}}%
+  \def\pandoc@fnrestore#1#2{%
+    \gdef\@thefnmark{#1}%
+    \ifdefined\Hy@footnote@currentHref\gdef\Hy@footnote@currentHref{#2}\fi}%
+  \newcommand\pandocfootnotetext[1]{%
+    \csname pandoc@fn@#1\endcsname\@footnotetext}}{}
 % --citeproc citation commands and reference list
 \@ifundefined{citeproc}{%
   \NewDocumentCommand\citeproctext{}{}
@@ -101,15 +123,17 @@ $else$
 $endif$
 $if(linespread)$
 \linespread{$linespread$}\selectfont
+$elseif(cjk)$
+\linespread{1.36}\selectfont
 $endif$
 $if(highlighting-macros)$
 $highlighting-macros$
 $endif$
 
 % ---------------------------------------------------------
-% 5. Hyperref (loaded last, no red link boxes)
+% 5. Hyperref (loaded last, no link border boxes)
 % ---------------------------------------------------------
-\usepackage[hidelinks, colorlinks=true, linkcolor=black, urlcolor=black, citecolor=black]{hyperref}
+\usepackage[colorlinks=true, pdfborder={0 0 0}, linkcolor=black, urlcolor=black, citecolor=black]{hyperref}
 
 $if(title)$
 \title{\textbf{\Large $title$}}

@@ -20,7 +20,7 @@ description: 生成基线优先、跨技术与医疗数字化并带历史去重�
 - **日期与窗口**：默认 3 日窗口（`report_date-2` 至 `report_date`，`Asia/Shanghai`）。`published_at` 必须为窗口内已知 `YYYY-MM-DD` 日期（支持正文提取、已登记 RSS `pool-declared/1` 或 URL 路径 `url-path/1`）；`event_date` 不得晚于 `published_at`。
 - **洞察深度（L3/L4）**：每条入选事件须具备 `fact -> connection -> deduction -> actionability` 完整推演链。L3/L4、重大资讯或近期决策影响条目需绑定 `claim_grounding`（支持设 `evidence_ref: "auto"` 由 `semantic_agent.py` 自动从已核验正文定位字符偏移与 SHA-256）。
 
-## 自动化四阶段执行流（推荐结合 Pi `codemode` 批处理）
+## 自动化四阶段执行流（双宿主并发编排：Antigravity `run_workflow` / Pi `codemode`）
 
 详细分阶段协议见 `references/workflow_protocols.md`（按阶段按需参阅 `baseline` 节、`supplement` 节、`semantic-review` 节、`red-team` 节、`archive` 节与 `runtime` 节）。
 
@@ -34,12 +34,12 @@ python -X utf8 scripts/run_daily.py prepare --report-date <YYYY-MM-DD> --timezon
 
 ### Stage 2: 补检车道核验与主动检索（`supplement` 节）
 
-使用 Pi `codemode` 批量编排各缺口车道（`technology-supply`、`healthcare-digital-supply`、`policy-competition`、`risk-counterevidence`）：
+按当前运行宿主批量并发编排各缺口车道（`technology-supply`、`healthcare-digital-supply`、`policy-competition`、`risk-counterevidence`）——Antigravity 下使用 `run_workflow`（Python `parallel(...)` 调度子代理或 `call_tool("search_web", ...)` + `run_command`），Pi 下使用 `codemode`：
 
 1. **启动车道**：`supplement_agent.py broker-checkpoint --parent --request <supplement_request.json> --gap-id <gap_id>`
 2. **核验绑定候选与检索发现**：
-   - URL 核验：`broker_helper.py reserve-fetch` $\rightarrow$ `fetch_content(mode="readable")` $\rightarrow$ `broker_helper.py record-fetch`
-   - 主动检索：`broker_helper.py reserve-query --provider <p>` $\rightarrow$ `web_search` $\rightarrow$ `broker_helper.py record-query --provider <p> --query-response <txt>`
+   - URL 核验：`broker_helper.py reserve-fetch` $\rightarrow$ 原文抓取核验（Pi `fetch_content(mode="readable")` / Antigravity `search_web` 或受控读取）$\rightarrow$ `broker_helper.py record-fetch`
+   - 主动检索：`broker_helper.py reserve-query --provider <p>` $\rightarrow$ 公开检索（Antigravity `search_web` / Pi `web_search`）$\rightarrow$ `broker_helper.py record-query --provider <p> --query-response <txt>`
 3. **封存与收口**：
    - `supplement_agent.py broker-seal --parent --request <supplement_request.json> --gap-id <gap_id>`
    - `supplement_agent.py finalize --request <supplement_request.json> --gap-id <gap_id> --parent`

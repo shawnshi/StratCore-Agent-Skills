@@ -47,8 +47,17 @@ def evaluate(data: Any, *, now: datetime | None = None, holiday_calendar_file: P
             exchange = instrument["exchange"]
             current_day = now.astimezone(SHANGHAI).date()
             official_sources = [source for source in table["sources"] if isinstance(source, dict) and source.get("kind") == "official_exchange_closure_notice" and source.get("market") == exchange]
-            if not official_sources or str(current_day.year) not in table["markets"].get(exchange, {}):
-                raise CalendarError("matching official exchange/year closure notice is required")
+            if not official_sources:
+                raise CalendarError("matching official exchange closure notice is required")
+            if str(current_day.year) not in table["markets"].get(exchange, {}):
+                return {
+                    "status": "insufficient_evidence",
+                    "detail_status": "holiday_calendar_year_unverified",
+                    "actionability": "not_actionable",
+                    "symbol": instrument["symbol"],
+                    "trading_date": current_day.isoformat(),
+                    "errors": [f"holiday calendar has no official {exchange} coverage for {current_day.year}"],
+                }
             if is_closed(table, exchange, current_day):
                 return {"status": "market_closed", "detail_status": "verified_exchange_calendar_closed", "actionability": "not_actionable", "symbol": instrument["symbol"], "trading_date": current_day.isoformat(), "calendar_source_locators": [source["locator"] for source in official_sources], "limitations": ["Regular exchange closure only; this does not verify exceptional suspensions or instrument-level trading status."]}
         except (CalendarError, OSError, ValueError) as exc:

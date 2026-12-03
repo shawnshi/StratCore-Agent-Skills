@@ -135,9 +135,9 @@ def run_active_scan(
             )
         expected = float(signal["expected_excess_return_annualized"])
         error = float(signal["expected_return_standard_error"])
-        robust_expected = math.copysign(
-            max(abs(expected) - uncertainty_multiplier * error, 0.0), expected
-        )
+        # Long-only robust expectation: apply a pessimistic uncertainty penalty in both signs
+        # so high-error negative signals are never artificially lifted toward zero.
+        robust_expected = expected - uncertainty_multiplier * error
         rows.append(
             {
                 "symbol": symbol,

@@ -353,8 +353,20 @@ def extract_yf_metrics(
     ocf_to_net_income_series = _ratio_series(operating_cashflow, net_income)
     net_margin_series = _ratio_series(net_income, revenue)
     dilution = None
-    if len(shares) > 1 and shares.iloc[-1] > 0:
-        dilution = float((shares.iloc[0] - shares.iloc[-1]) / shares.iloc[-1])
+    if len(shares) > 1:
+        try:
+            ordered_idx = sorted(shares.index, key=lambda val: pd.Timestamp(val))
+            shares_asc = shares.loc[ordered_idx]
+        except (TypeError, ValueError):
+            shares_asc = shares.iloc[::-1]
+        if float(shares_asc.iloc[0]) > 0:
+            dilution = float((shares_asc.iloc[-1] - shares_asc.iloc[0]) / shares_asc.iloc[0])
+    common_ocf_ni = operating_cashflow.index.intersection(net_income.index)
+    ocf_to_ni_cumulative = None
+    if not common_ocf_ni.empty:
+        ni_sum = float(net_income[common_ocf_ni].sum())
+        if ni_sum > 0:
+            ocf_to_ni_cumulative = float(operating_cashflow[common_ocf_ni].sum()) / ni_sum
     metrics = {
         "roe_avg": float(roe_series.mean()) if not roe_series.empty else None,
         "fcf_sum": float(free_cashflow.sum()) if not free_cashflow.empty else None,
@@ -374,6 +386,7 @@ def extract_yf_metrics(
             if not ocf_to_net_income_series.empty
             else None
         ),
+        "ocf_to_net_income_cumulative": ocf_to_ni_cumulative,
         "net_margin_avg": float(net_margin_series.mean()) if not net_margin_series.empty else None,
         "dilution": dilution,
     }

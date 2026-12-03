@@ -19,12 +19,13 @@ class CapabilityError(ValueError):
     pass
 
 
-def linux_path(value):
+def linux_path(value, *, allowed_drives=('c',)):
     text = str(value)
     if text.startswith(('\\\\','//')) or re.fullmatch(r'[A-Za-z]:[\\/][A-Za-z0-9_ .\\/:-]+', text) is None:
         raise ValueError('only local absolute drive paths with safe path characters accepted')
     drive = text[0].lower()
-    if drive != 'c' or any(part in ('.','..','') for part in re.split(r'[\\/]', text[3:])) or ':' in text[2:]:
+    permitted = {str(item).lower() for item in allowed_drives}
+    if drive not in permitted or any(part in ('.','..','') for part in re.split(r'[\\/]', text[3:])) or ':' in text[2:]:
         raise ValueError('unsafe or unsupported drive/path')
     return '/mnt/' + drive + '/' + text[3:].replace('\\','/')
 
@@ -91,6 +92,8 @@ def main(argv=None):
         p.add_argument('--'+name, required=True)
     p.add_argument('--decisions-file')
     p.add_argument('--require-authenticated-review', action='store_true')
+    p.add_argument('--allow-local-drives', action='store_true',
+                   help='Allow fixed local Windows drive letters beyond C: (e.g. D:\\MEMORY).')
     p.add_argument('--guest-launch', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--guest-run', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--parent-netns', help=argparse.SUPPRESS)
@@ -121,11 +124,12 @@ def main(argv=None):
             for path in (a.input_file,a.evidence_root,a.task_dir,a.decisions_file):
                 if path:
                     no_links(Path(path).absolute())
+            drives = tuple('cdefghijklmnopqrstuvwxyz') if a.allow_local_drives else ('c',)
             converted = []
             for index, arg in enumerate(args):
-                converted.append(linux_path(arg) if index and args[index-1] in ('--input-file','--evidence-root','--task-dir','--decisions-file') else arg)
+                converted.append(linux_path(arg, allowed_drives=drives) if index and args[index-1] in ('--input-file','--evidence-root','--task-dir','--decisions-file') else arg)
             command = ['wsl.exe','--exec','/usr/bin/env','-i','PATH=/usr/bin:/bin','LANG=C.UTF-8',
-                       '/usr/bin/python3','-I','-S','-B',linux_path(str(Path(__file__).resolve())), '--guest-launch',*converted]
+                       '/usr/bin/python3','-I','-S','-B',linux_path(str(Path(__file__).resolve()), allowed_drives=drives), '--guest-launch',*converted]
             result = captured(command, GUEST_SECONDS+18)
     except (ValueError, OSError, UnicodeError, TypeError) as exc:
         detail = ('required_capability_unavailable' if isinstance(exc, (CapabilityError, OSError)) or str(exc).startswith('required_capability_unavailable') else 'isolated_loop_invalid_input_or_result')

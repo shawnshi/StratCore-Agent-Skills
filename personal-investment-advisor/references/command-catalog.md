@@ -5,13 +5,49 @@
 
 ---
 
-## 一、 Daily Sync 与日常运行编排
+## 一、 六大高层意图门面（首选日常入口）
+
+1. **跨市场快速探针（`probe`）**
+   ```powershell
+   python -X utf8 scripts/pia.py probe --symbol <SYM> [--market US|CN|HK] [--asset-type stock|etf|fund] [--cik <CIK>] [--allow-foreign-issuer] [--cache-dir <dir>]
+   ```
+   - 自动校验证券代码语法与市场币种映射；美股普通股直连 Yahoo + Nasdaq + SEC EDGAR（含 `20-F/40-F/6-K` 外资发行人），A 股（沪深京 `/ B 股`）、港股与 ETF/基金返回实时/缓存快照。兼容旧写法 `pia.py research --symbol <SYM>`。
+2. **个股投研数据包一键组装（`company-pack`）**
+   ```powershell
+   python -X utf8 scripts/pia.py company-pack --symbol <SYM> --as-of <YYYY-MM-DD> --task-dir <dir> [--market US|CN|HK] [--thesis-ledger <file>] [--guidance-ledger <file>]
+   ```
+   - 一次拉取并校验行情快照、SEC EDGAR 点时财务（含 `us-gaap`/`ifrs-full`、营收、CapEx、SBC 调整后自由现金流及年报期末对齐净资产）及已生效的 Thesis 条件与管理层指引兑现记录。
+3. **看板双门校验与紧凑归档（`dashboard-commit`）**
+   ```powershell
+   python -X utf8 scripts/pia.py dashboard-commit <dashboard.json> --dashboard-root <dir> [--markdown-file <md>] [--compact-markdown] [--append-journal] [--journal-path <jsonl>] [--thesis-ledger <file> --conditions-file <cond.json> --confirmed-at <YYYY-MM-DD> --source-locator <uri>]
+   ```
+   - 串联 `dashboard_gate --strict-current-contract` $\rightarrow$ `dashboard_math_gate` $\rightarrow$ `save_dashboard` 原子归档；开启 `--compact-markdown` 或传入 `--markdown-file` 时通过 `<!-- pia-dashboard-json-sha256: ... -->` 哈希锚定，免除 `dashboard.md` 内重复拷贝整份 JSON 的上下文税。
+4. **主动研究四阶段一键管线（`active-pipeline`）**
+   ```powershell
+   python -X utf8 scripts/pia.py active-pipeline --package <pkg.json> --promotion-policy <p1.json> --scan-policy <p2.json> --construction-policy <p3.json> --proposal-policy <p4.json> --task-dir <dir> [--force]
+   ```
+   - 在 `<task_dir>/active_pipeline/` 下串行产出 `01_validation.json`、`02_scan.json`、`03_construction.json` 与 `04_rebalance_proposal.json`，任一环节未达 `complete` 立即终止。
+5. **持仓同步与个人配置护栏（`positions`）**
+   ```powershell
+   python -X utf8 scripts/pia.py positions --positions-file <positions.json> [--init] [--base-currency CNY|USD|HKD] [--csv <broker.csv>] [--cash-cny <n>] [--cash-usd <n>] [--cash-hkd <n>] [--remove <SYM...>] [--employer-sector <tag>] [--monthly-expense <n>]
+   ```
+   - 支持空仓初始化、中英文券商导出 CSV 对账、三币种现金更新，并自动核算发行人穿透集中度（单发行人 ≤ 30%、前三大 ≤ 65%）、应急现金跑道月数及雇主行业重叠度（≤ 15%）。
+6. **统一复核、到期前瞻与校准（`review`）**
+   ```powershell
+   python -X utf8 scripts/pia.py review due [--thesis-ledger <file>] [--trigger-ledger <jsonl>] [--guidance-ledger <jsonl>] [--as-of <YYYY-MM-DD>] [--lookahead-days 14]
+   python -X utf8 scripts/pia.py review calibrate [--journal-path <jsonl>] --output-path <report.md>
+   python -X utf8 scripts/pia.py review pack --lane <numbers-auditor|evidence-auditor|contract-reviewer> --run-dir <run_dir> [--host antigravity|pi] [--out <brief.md>]
+   ```
+
+---
+
+## 二、 Daily Sync 与日常运行编排
 
 1. **一键日常同步（`daily-run`）**
    ```powershell
-   python -X utf8 scripts/pia.py daily-run --positions-file <positions.json> --task-dir <run_dir> [--analysis-scope all|held_only] [--dashboard-root <dir>] [--risk-bounds-policy <file>] [--thesis-evidence-file <file>] [--holiday-calendar-file <table>] [--skip-watchlist] [--reuse-artifacts] [--force] [--record] [--render-report]
+   python -X utf8 scripts/pia.py daily-run --positions-file <positions.json> --task-dir <run_dir> [--analysis-scope all|held_only] [--dashboard-root <dir>] [--risk-bounds-policy <file>] [--thesis-evidence-file <file> --conditions-file <file> --evidence-root <dir>] [--holiday-calendar-file references/market_holidays_2026_2027_multi.json] [--auto-risk-history] [--risk-return-horizon-days 5] [--skip-watchlist] [--reuse-artifacts] [--force] [--record] [--render-report]
    ```
-   - 固定单一评估时点，串行执行：未购观察清单分析（当 `all` 且含零股）$\rightarrow$ `refresh`（隔离 FX 刷新）$\rightarrow$ `quotes`（主源 Yahoo + 标注二级源 fallback）$\rightarrow$ `daily_sync` $\rightarrow$ `weights`（支持主源与二级源无缝权重重算）$\rightarrow$ `watchlist` 边界核验 $\rightarrow$ 可选 `scenario` / `risk-diagnostic` / `actionability-gate` / `readiness` $\rightarrow$ 可选 `--render-report` 自动生成 `out/report.md`。
+   - 固定单一评估时点，内置单批次热驻留子进程池加速行情拉取，支持 Yahoo 主源及腾讯二级源（A 股、港股及 `USDCNY`/`HKDCNY` 汇率）无缝回退。
 2. **一手披露证据采集（`collect-evidence`）**
    ```powershell
    python -X utf8 scripts/pia.py collect-evidence --task-dir <run_dir> --symbols <SYM...> --window-start <ISO> --window-end <ISO> [--scope-source <macro|sector|regulatory>=<url>@<published_at>] [--symbol-source <SYM>=<url>@<published_at>[@<tier>]]
@@ -23,32 +59,12 @@
 
 ---
 
-## 二、 个股/ETF 深度投研与数据采集
+## 三、 原子级投研、风险与台账子命令（供精细编排或调试调用）
 
-1. **实时身份与披露探针（`research`）**
-   ```powershell
-   python -X utf8 scripts/pia.py research --symbol <SYM> [--cik <CIK>] [--allow-foreign-issuer]
-   ```
-   - 支持美股普通股（`10-K/10-Q/8-K`）及开启 `--allow-foreign-issuer` 后的中概/外资发行人（`20-F/40-F/6-K`）。
-2. **SEC EDGAR 点时财务快照（`edgar-fundamentals`）**
-   ```powershell
-   python -X utf8 scripts/pia.py edgar-fundamentals <SYM...> --as-of <YYYY-MM-DD> [--artifact-dir <dir>]
-   ```
-3. **P1/P2 结构化财务投影与诊断流**（详见 [p1p2-research-workflow.md](p1p2-research-workflow.md)）
-   - `pia.py fact-prepare --input-file <in.json> --evidence-root <root> --task-dir <dir>`
-   - `pia.py fundamental-diagnostic --input-file <in.json> --evidence-root <root>`
-   - `pia.py expectation-feedback --input-file <in.json> --evidence-root <root>`
-   - `pia.py research-workflow --input-file <spec.json> --evidence-root <root> --task-dir <dir>`
-4. **多市场行情与 ETF 工具**
-   - 通用行情与基本面：`python -X utf8 scripts/yf.py <SYM...> --cache-dir <dir> --json`
-   - ETF 历史完整性包：`pia.py etf-packet --evidence-file <ev.json> --task-dir <dir>`
-   - Dashboard 校验与保存：`dashboard_gate.py`、`dashboard_math_gate.py`、`save_dashboard.py`
-
----
-
-## 三、 主动研究四阶段交接链（Active Research / Rank & Yank）
-
-`alpha-validate`、`alpha-scan`、`portfolio-construct`、`rebalance-proposal` 均支持 `--output <file>` 写出原始 `result` 对象。以下标准 Python 交接脚本可在已授权任务目录中串行执行四阶段并在未达标时自动停止：
+- **结构化 Brief 与财务投影流**：`pia.py research <brief.json>`、`pia.py edgar-fundamentals <SYM...> --as-of <YYYY-MM-DD>`、`pia.py screen --tickers <SYM...> --profile <name>`、`pia.py fact-prepare`、`pia.py fundamental-diagnostic`、`pia.py expectation-feedback`、`pia.py research-workflow`、`pia.py etf-packet`
+- **事件/证伪条件回路**：`pia.py research-loop`、`pia.py isolated-research-loop [--allow-local-drives]`、`pia.py thesis-ledger {init,append,show,list,due}`（支持 `watch_entities` 产业链关联实体与 `next_catalyst_date`）
+- **管理层指引与口径漂移台账**：`python -X utf8 scripts/management_claim_tracker.py <claims.json> [--append-ledger <guidance.jsonl>]` 或 `--ledger-summary <guidance.jsonl> [--stock <SYM>]`
+- **主动研究单步入口**：`pia.py alpha-validate`、`pia.py alpha-scan`、`pia.py portfolio-construct`、`pia.py rebalance-proposal`。如需细粒度子进程逐步交接（与 `active-pipeline` 等价），可使用如下受检 Python 交接模板：
 
 ```python
 import json
@@ -86,13 +102,4 @@ stage(["portfolio-construct", "scan.json", "--policy-file", "construction-policy
 stage(["rebalance-proposal", "construction.json", "--policy-file", "proposal-policy.json"],
       "proposal.json")
 ```
-
----
-
-## 四、 持仓审计、风险诊断与台账管理
-
-- **部分组合风险与汇率腿诊断**：`pia.py risk-diagnostic --weights-file <weights.json> --history <SYM=file.json>... [--fx-history <PAIR=file.json>]`
-- **A 股股本变动（稀释/增厚）评估**：`pia.py dilution --symbol <SYM> --as-of-date <YYYY-MM-DD> [--out <file.json>]`
-- **情景压力测试**：`pia.py scenario --portfolio <file> --assumptions <file> [--output <out.json>]`
-- **判断复盘与校准**：`pia.py calibrate --journal-path <jsonl> --output-path <out.md>`
-- **台账与门禁辅助**：`pia.py build {scenario,inverse-vol,thesis-pack,dataset-manifest}`、`pia.py trigger-ledger {append,list,due,close}`、`pia.py thesis-ledger {init,append,show,list}`、`pia.py calendar {build,closed}`、`pia.py labels {vocab,check}`、`pia.py review-pack`。
+- **风险、压力测试与日历维护**：`pia.py risk-diagnostic --weights-file <w.json> --history <SYM=f.json>... [--fx-history <PAIR=f.json>] [--base-currency CNY] [--return-horizon-days 5]`、`pia.py scenario`、`pia.py dilution`、`pia.py calendar {build,closed,augment-cn-exchange}`、`pia.py validate {research-brief,dashboard,dashboard-math,history}`。

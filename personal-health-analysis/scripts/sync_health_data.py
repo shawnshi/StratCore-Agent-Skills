@@ -15,6 +15,7 @@ import re
 import sqlite3
 import stat
 import subprocess
+import sys
 import time
 import tempfile
 from contextlib import ExitStack, contextmanager
@@ -1602,6 +1603,61 @@ def _sync_resource_lock(config_dir: Path) -> Iterator[None]:
         os.close(descriptor)
 
 
+def _run_extended_metrics_sync(
+    start: date,
+    end: date,
+    *,
+    timeout_seconds: float,
+    runner=subprocess.run,
+) -> dict[str, object]:
+    """Chain sync_extended_metrics.py for the same date window after core sync."""
+    ext_script = Path(__file__).resolve().with_name("sync_extended_metrics.py")
+    if not ext_script.is_file():
+        return {"ok": False, "status": "extended_script_missing"}
+    command = [
+        sys.executable,
+        "-B",
+        str(ext_script),
+        "--start",
+        start.isoformat(),
+        "--end",
+        end.isoformat(),
+        "--allow-network",
+        "--allow-sync",
+    ]
+    try:
+        completed = runner(
+            command,
+            cwd=ext_script.parent,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=max(1.0, timeout_seconds),
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "status": "extended_sync_timeout"}
+    except OSError as exc:
+        return {"ok": False, "status": "extended_sync_error", "error_type": type(exc).__name__}
+
+    stdout_text = (completed.stdout or "").strip()
+    if stdout_text:
+        try:
+            parsed = json.loads(stdout_text)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+    return {
+        "ok": completed.returncode == 0,
+        "status": "sync_completed" if completed.returncode == 0 else "extended_sync_failed",
+        "returncode": completed.returncode,
+    }
+
+
 def execute_sync(
     start: date,
     end: date,
@@ -1615,6 +1671,7 @@ def execute_sync(
     timeout_seconds: int = MAX_SYNC_TIMEOUT_SECONDS,
     runner=None,
     post_sync_verifier=None,
+    extended_metrics_runner=None,
 ) -> tuple[int, dict]:
     requested_window = {"start": start.isoformat(), "end": end.isoformat()}
     if timeout_seconds <= 0:
@@ -1877,12 +1934,37 @@ def execute_sync(
                         **verification,
                     }
                 else:
+                    if extended_metrics_runner is not None or runner is subprocess.run:
+                        try:
+                            ext_budget = remaining_budget()
+                            ext_runner = (
+                                subprocess.run
+                                if extended_metrics_runner is None
+                                else extended_metrics_runner
+                            )
+                            extended_metrics_result = _run_extended_metrics_sync(
+                                start,
+                                end,
+                                timeout_seconds=ext_budget,
+                                runner=ext_runner,
+                            )
+                        except subprocess.TimeoutExpired:
+                            extended_metrics_result = {
+                                "ok": False,
+                                "status": "extended_sync_timeout",
+                            }
+                    else:
+                        extended_metrics_result = {
+                            "ok": True,
+                            "status": "skipped_in_mocked_runner",
+                        }
                     exit_code = EXIT_OK
                     payload = {
                         "ok": True,
                         "status": "sync_completed",
                         "stages": [stage for stage, _ in stages],
                         "summary_analysis": "not_requested",
+                        "extended_metrics": extended_metrics_result,
                         **verification,
                     }
     except subprocess.TimeoutExpired:

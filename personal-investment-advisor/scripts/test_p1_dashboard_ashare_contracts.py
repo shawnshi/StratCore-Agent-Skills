@@ -137,13 +137,15 @@ class AShareFetcherContractTests(unittest.TestCase):
             )
             raise ConnectionError("RemoteDisconnected")
 
+        import akshare as _ak_mod
+        _hist_attr = "stock_zh_a_hist" if hasattr(_ak_mod, "stock_zh_a_hist") else "stock_zh_a_hist_em"
         with (
             patch.dict(
                 os.environ,
                 {"http_proxy": "sentinel-http", "https_proxy": "sentinel-https"},
                 clear=False,
             ),
-            patch("akshare.stock_zh_a_hist", side_effect=fail_history),
+            patch.object(_ak_mod, _hist_attr, side_effect=fail_history),
             self.assertRaises(ConnectionError),
         ):
             akshare_fetcher._provider_frame(

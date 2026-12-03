@@ -18,6 +18,7 @@ import json
 import math
 import re
 import sys
+import unicodedata
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -105,6 +106,11 @@ DANGEROUS_CSS_RE = re.compile(
 )
 EXTERNAL_SCHEME_RE = re.compile(r"(?:^|[\s'\"(])(?:https?|ftp|file|data|javascript|vbscript):|^//", re.IGNORECASE)
 PATH_TOKEN_RE = re.compile(r"[AaCcHhLlMmQqSsTtVvZz]|[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?")
+STYLE_CLASS_FONT_RE = re.compile(
+    r"\.([A-Za-z0-9_-]+)\s*\{[^}]*?font-size\s*:\s*([0-9]+(?:\.[0-9]+)?)px",
+    re.IGNORECASE | re.DOTALL,
+)
+RAW_COLOR_RE = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla)\s*\(", re.IGNORECASE)
 
 
 def _local_name(name: str) -> str:
@@ -274,7 +280,56 @@ def _path_points(raw: str) -> list[tuple[float, float]]:
     return points
 
 
-def _element_bounds(element: ET.Element) -> tuple[float, float, float, float] | None:
+def _estimate_text_px(text: str, font_size: float) -> float:
+    width = 0.0
+    for ch in text:
+        if unicodedata.combining(ch):
+            continue
+        if ch.isspace():
+            factor = 0.34
+        else:
+            ea = unicodedata.east_asian_width(ch)
+            if ea in {"W", "F"}:
+                factor = 1.0
+            elif ea == "A":
+                factor = 0.78
+            elif ch in "MW@#%&":
+                factor = 0.80
+            elif ch in "ilI1|!.,:;'`":
+                factor = 0.34
+            elif ch.isupper():
+                factor = 0.65
+            else:
+                factor = 0.56
+        width += factor * font_size
+    return width
+
+
+def _parse_font_px(raw: str | None) -> float | None:
+    if not raw:
+        return None
+    cleaned = raw.strip().lower()
+    if cleaned.endswith("px"):
+        cleaned = cleaned[:-2].strip()
+    return _finite_float(cleaned)
+
+
+def _extract_style_font_sizes(root: ET.Element) -> dict[str, float]:
+    sizes: dict[str, float] = {}
+    for elem in root.iter():
+        if _local_name(elem.tag) == "style":
+            css = "".join(elem.itertext())
+            for match in STYLE_CLASS_FONT_RE.finditer(css):
+                val = _finite_float(match.group(2))
+                if val is not None and val > 0:
+                    sizes[match.group(1)] = val
+    return sizes
+
+
+def _element_bounds(
+    element: ET.Element,
+    style_font_sizes: Mapping[str, float] | None = None,
+) -> tuple[float, float, float, float] | None:
     tag = _local_name(element.tag)
     get = element.get
     if tag == "rect":
@@ -305,7 +360,39 @@ def _element_bounds(element: ET.Element) -> tuple[float, float, float, float] | 
         points = _point_pairs(get("points", ""))
     elif tag == "path":
         points = _path_points(get("d", ""))
-    elif tag in {"text", "tspan"}:
+    elif tag == "text":
+        x = _finite_float((get("x") or "").split()[0] if get("x") else None)
+        y = _finite_float((get("y") or "").split()[0] if get("y") else None)
+        if x is None or y is None:
+            return None
+        font_size = _parse_font_px(get("font-size"))
+        if font_size is None and style_font_sizes:
+            for cls in (get("class") or "").split():
+                if cls in style_font_sizes:
+                    font_size = style_font_sizes[cls]
+                    break
+        if font_size is None:
+            return (x, y, x, y)
+        tspan_children = [
+            child for child in list(element)
+            if _local_name(child.tag) == "tspan" and child.get("baseline-shift") is None
+        ]
+        if tspan_children:
+            lines_text = ["".join(child.itertext()) for child in tspan_children]
+        else:
+            lines_text = ["".join(element.itertext())]
+        max_w = max((_estimate_text_px(line, font_size) for line in lines_text), default=0.0)
+        anchor = (get("text-anchor") or "start").strip().lower()
+        if anchor == "middle":
+            left, right = x - max_w / 2.0, x + max_w / 2.0
+        elif anchor == "end":
+            left, right = x - max_w, x
+        else:
+            left, right = x, x + max_w
+        top = y - font_size * 0.80
+        bottom = y + max(0, len(lines_text) - 1) * (font_size * 1.15) + font_size * 0.22
+        return (left, top, right, bottom)
+    elif tag == "tspan":
         x = _finite_float((get("x") or "").split()[0] if get("x") else None)
         y = _finite_float((get("y") or "").split()[0] if get("y") else None)
         return (x, y, x, y) if x is not None and y is not None else None
@@ -508,6 +595,34 @@ def validate_svg(path: str | Path, *, bounds_tolerance: float = 1.0) -> dict[str
         for issue in report.errors
     )
 
+    style_font_sizes = _extract_style_font_sizes(root)
+    require_css_vars = (root.get("data-color-mode") or "").strip().lower() == "css-vars"
+    raw_color_violations = 0
+    if require_css_vars:
+        for element, _ancestors in elements:
+            tag = _local_name(element.tag)
+            if tag == "style":
+                css_text = "".join(element.itertext())
+                if RAW_COLOR_RE.search(css_text):
+                    raw_color_violations += 1
+                    report.add_error(
+                        "hardcoded_color_in_css_vars_mode",
+                        "Style block contains raw hex/rgb/hsl color under data-color-mode=css-vars.",
+                        **_element_context(element),
+                    )
+            for attr_name in ("fill", "stroke", "stop-color", "flood-color"):
+                attr_val = element.get(attr_name)
+                if attr_val and RAW_COLOR_RE.search(attr_val):
+                    raw_color_violations += 1
+                    report.add_error(
+                        "hardcoded_color_in_css_vars_mode",
+                        f"Attribute '{attr_name}' contains raw color '{attr_val}' under data-color-mode=css-vars.",
+                        attribute=attr_name,
+                        value=attr_val,
+                        **_element_context(element),
+                    )
+        report.checks["css_vars_only"] = raw_color_violations == 0
+
     checked_bounds = 0
     out_of_bounds = 0
     unsupported_transforms = 0
@@ -523,7 +638,7 @@ def validate_svg(path: str | Path, *, bounds_tolerance: float = 1.0) -> dict[str
             if element.get("transform"):
                 unsupported_transforms += 1
                 continue
-            bounds = _element_bounds(element)
+            bounds = _element_bounds(element, style_font_sizes)
             if bounds is None:
                 continue
             checked_bounds += 1

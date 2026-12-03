@@ -254,17 +254,22 @@ def _validate_position_identity(
         )
 
     if market == "CN":
-        if normalized_symbol and not normalized_symbol.endswith((".SS", ".SZ")):
-            errors.append(f"{prefix}.symbol must use .SS or .SZ for market CN")
-        if normalized_currency and normalized_currency != "CNY":
-            errors.append(f"{prefix}.currency must be CNY for market CN")
+        if normalized_symbol and not normalized_symbol.endswith((".SS", ".SZ", ".BJ")):
+            errors.append(f"{prefix}.symbol must use .SS or .SZ for market CN (or .BJ)")
+        b_share_ccy = (
+            "USD" if re.match(r"^900\d{3}\.SS$", normalized_symbol)
+            else "HKD" if re.match(r"^200\d{3}\.SZ$", normalized_symbol)
+            else "CNY"
+        )
+        if normalized_currency and normalized_currency != b_share_ccy:
+            errors.append(f"{prefix}.currency must be {b_share_ccy} for market CN")
     elif market == "HK":
         if normalized_symbol and not normalized_symbol.endswith(".HK"):
             errors.append(f"{prefix}.symbol must use .HK for market HK")
-        if normalized_currency and normalized_currency != "HKD":
-            errors.append(f"{prefix}.currency must be HKD for market HK")
+        if normalized_currency and normalized_currency not in {"HKD", "CNY", "USD"}:
+            errors.append(f"{prefix}.currency must be HKD (or CNY/USD counter) for market HK")
     elif market == "US":
-        if normalized_symbol.endswith((".SS", ".SZ", ".HK")):
+        if normalized_symbol.endswith((".SS", ".SZ", ".BJ", ".HK")):
             errors.append(f"{prefix}.symbol suffix conflicts with market US")
         if normalized_currency and normalized_currency != "USD":
             errors.append(f"{prefix}.currency must be USD for market US")

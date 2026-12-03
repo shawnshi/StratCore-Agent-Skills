@@ -19,9 +19,13 @@ NOT_DUE_CONCLUSION = "condition_not_due"
 NOT_DUE_STATUS = "no_condition_due_yet"
 ALLOWED_SOURCE_TIERS = {
     "issuer",
+    "company_primary",
     "exchange",
     "regulator",
     "audited_filing",
+    "annual_audited_filing",
+    "quarterly_filing",
+    "current_report",
     "official_product_data",
 }
 REQUIRED_SCOPES = ("macro", "sector", "regulatory")
@@ -183,18 +187,23 @@ def evaluate_thesis_evidence(
 
     scope_coverage = payload.get("scope_coverage")
     scopes_complete = True
+    scopes_attested = True
     if not isinstance(scope_coverage, dict):
         errors.append("scope_coverage_must_be_an_object")
         scopes_complete = False
+        scopes_attested = False
         scope_coverage = {}
     for scope in REQUIRED_SCOPES:
         entry = scope_coverage.get(scope)
         if not isinstance(entry, dict):
             errors.append(f"scope_coverage.{scope}_must_be_an_object")
             scopes_complete = False
+            scopes_attested = False
             continue
         if entry.get("status") != "complete":
             scopes_complete = False
+        if entry.get("semantic_review_attested") is not True:
+            scopes_attested = False
         validate_evidence_ids(entry.get("evidence_ids"), f"scope_coverage.{scope}.evidence_ids")
 
     assessments = payload.get("assessments")
@@ -289,9 +298,34 @@ def evaluate_thesis_evidence(
     elif (normalized_expected and len(bound["not_due_symbols"]) == len(set(normalized_expected))
           and not errors):
         result["fatal_event_status"] = NOT_DUE_STATUS
-    # This quantitative slice cannot prove semantic macro/sector/regulatory
-    # coverage. Even verified local non-hits must not become a global all-clear.
-    warnings.append("semantic_scope_coverage_not_verified")
+    all_conditions_non_hit = (
+        bool(bound["condition_results"])
+        and not bound["fatal_symbols"]
+        and not bound["not_due_symbols"]
+        and all(row.get("status") == "verified_non_hit" for row in bound["condition_results"])
+        and all(
+            assessment_by_symbol.get(sym, {}).get("conclusion") == "no_fatal_breach_verified"
+            for sym in set(normalized_expected)
+        )
+    )
+    if (
+        payload.get("schema_version") == "pia_thesis_red_team_v2"
+        and not errors
+        and scopes_complete
+        and scopes_attested
+        and assessments_complete
+        and all_conditions_non_hit
+    ):
+        result["status"] = "complete"
+        result["evidence_status"] = "ok"
+        result["fatal_event_status"] = "scoped_conditions_verified_no_breach"
+        result["residual_unknowns"] = [
+            "Publisher authenticity and unmodelled qualitative tail risks remain subject to human review."
+        ]
+    else:
+        # This quantitative slice cannot prove semantic macro/sector/regulatory
+        # coverage unless explicitly attested alongside bound quantitative non-hits.
+        warnings.append("semantic_scope_coverage_not_verified")
     if not scopes_complete or not assessments_complete:
         warnings.append("coverage_or_assessment_incomplete")
     return result

@@ -162,6 +162,23 @@ def _base(data: Mapping[str, object], consumed: Sequence[str]) -> Dict[str, obje
     return result
 
 
+def _est_width(text: object, font_size: float = 18.0) -> float:
+    total = 0.0
+    for ch in str(text or "").replace("\\n", "\n").splitlines()[0] if str(text or "") else "":
+        if ord(ch) > 0x2E80:
+            total += font_size * 1.0
+        elif ch.isupper():
+            total += font_size * 0.66
+        elif ch.isspace():
+            total += font_size * 0.34
+        else:
+            total += font_size * 0.58
+    lines = str(text or "").replace("\\n", "\n").splitlines() or [""]
+    if len(lines) <= 1:
+        return total
+    return max(_est_width(line, font_size) for line in lines)
+
+
 def _node_size(node: Mapping[str, object]) -> Tuple[float, float]:
     width = node.get("width", 180)
     height = node.get("height", 72)
@@ -224,7 +241,8 @@ def _layered_layout(
         heights = [_node_size(node)[1] for node in layer]
         total_width = sum(widths) + horizontal_gap * max(0, len(layer) - 1)
         required_width = total_width + 80
-        canvas_width = max(canvas_width, required_width)
+        if any("x" not in node or "y" not in node for node in layer):
+            canvas_width = max(canvas_width, required_width)
         cursor_x = max(40.0, (canvas_width - total_width) / 2)
         layer_height = max(heights, default=72)
         for node, width, height in zip(layer, widths, heights):
@@ -467,6 +485,9 @@ _FLOW_STEP_ALIASES = {
     "decision": "decision",
     "condition": "decision",
     "gateway": "decision",
+    "exclusion": "exclusion",
+    "exclude": "exclusion",
+    "side-note": "exclusion",
 }
 
 
@@ -492,7 +513,7 @@ def _prepare_flowchart(data: Mapping[str, object]) -> Dict[str, object]:
         token = str(declared or "process").strip().lower().replace("_", "-")
         step_type = _FLOW_STEP_ALIASES.get(token)
         if step_type is None:
-            _fail(f"{path}.type", "must be start, end, process, or decision")
+            _fail(f"{path}.type", "must be start, end, process, decision, or exclusion")
         default_label = "Start" if step_type == "start" else "End" if step_type == "end" else None
         node = copy.deepcopy(dict(item))
         for key in ("type", "node_type"):
@@ -501,17 +522,22 @@ def _prepare_flowchart(data: Mapping[str, object]) -> Dict[str, object]:
         node["label"] = _label(item, path, default=default_label)
         node["semantic_type"] = step_type
         node["type_label"] = step_type.upper()
+        est_w = _est_width(node["label"], 18.0)
         if step_type in {"start", "end"}:
             node["kind"] = "terminator"
-            node.setdefault("width", 132)
+            node.setdefault("width", max(132, min(240, round(est_w / 0.74 + 36))))
             node.setdefault("height", 48)
         elif step_type == "decision":
             node["kind"] = "diamond"
-            node.setdefault("width", 170)
-            node.setdefault("height", 104)
+            node.setdefault("width", max(176, min(280, round(est_w / 0.62 + 42))))
+            node.setdefault("height", 108)
+        elif step_type == "exclusion":
+            node["kind"] = "rect"
+            node.setdefault("width", max(186, min(280, round(est_w + 42))))
+            node.setdefault("height", 68)
         else:
             node["kind"] = "process"
-            node.setdefault("width", 180)
+            node.setdefault("width", max(180, min(280, round(est_w + 44))))
             node.setdefault("height", 66)
         nodes.append(node)
         step_types[identifier] = step_type
@@ -523,6 +549,7 @@ def _prepare_flowchart(data: Mapping[str, object]) -> Dict[str, object]:
 
     arrows: List[Dict[str, object]] = []
     outgoing: Dict[str, int] = {identifier: 0 for identifier in seen}
+    exclusion_sources: Dict[str, str] = {}
     for index, raw in enumerate(flows):
         path = f"{flow_key}[{index}]"
         item = _mapping(raw, path)
@@ -533,7 +560,11 @@ def _prepare_flowchart(data: Mapping[str, object]) -> Dict[str, object]:
         arrow.pop("to", None)
         arrow["source"] = source
         arrow["target"] = target
-        arrow.setdefault("flow", "control")
+        arrow.setdefault("flow", "neutral" if step_types.get(target) == "exclusion" else "control")
+        if step_types.get(target) == "exclusion":
+            arrow.setdefault("source_port", "right")
+            arrow.setdefault("target_port", "left")
+            exclusion_sources.setdefault(target, source)
         arrow["semantic_type"] = "flow"
         arrows.append(arrow)
     for identifier, count in outgoing.items():
@@ -542,6 +573,39 @@ def _prepare_flowchart(data: Mapping[str, object]) -> Dict[str, object]:
                 f"{step_key}[{list(seen).index(identifier)}]",
                 "decision must have at least two outgoing flows",
             )
+    trunk_nodes = [node for node in nodes if step_types.get(str(node["id"])) != "exclusion"]
+    exclusion_nodes = [node for node in nodes if step_types.get(str(node["id"])) == "exclusion"]
+    if exclusion_nodes:
+        trunk_edges = [
+            (str(a["source"]), str(a["target"]))
+            for a in arrows
+            if step_types.get(str(a["target"])) != "exclusion"
+            and step_types.get(str(a["source"])) != "exclusion"
+        ]
+        base_width = float(result.get("width", 960))
+        trunk_canvas = max(320.0, min(base_width * 0.46, 440.0))
+        laid_width, laid_height = _layered_layout(trunk_nodes, trunk_edges, canvas_width=trunk_canvas)
+        trunk_map = {str(n["id"]): n for n in trunk_nodes}
+        max_trunk_right = max(
+            (float(n["x"]) + _node_size(n)[0] for n in trunk_nodes),
+            default=trunk_canvas / 2,
+        )
+        side_x = round(max_trunk_right + 136, 2)
+        occupied_y: List[Tuple[float, float]] = []
+        for ex_node in exclusion_nodes:
+            ex_id = str(ex_node["id"])
+            src_node = trunk_map.get(exclusion_sources.get(ex_id, ""))
+            ex_w, ex_h = _node_size(ex_node)
+            pref_y = float(src_node["y"]) + (_node_size(src_node)[1] - ex_h) / 2 if src_node else 140.0
+            while any(not (pref_y + ex_h + 18 <= top or bot + 18 <= pref_y) for top, bot in occupied_y):
+                pref_y += ex_h + 22
+            ex_node.setdefault("x", side_x)
+            ex_node.setdefault("y", round(pref_y, 2))
+            occupied_y.append((float(ex_node["y"]), float(ex_node["y"]) + ex_h))
+            laid_width = max(laid_width, float(ex_node["x"]) + ex_w + 56)
+            laid_height = max(laid_height, float(ex_node["y"]) + ex_h + 48)
+        result["width"] = max(float(result.get("width", 0)), laid_width)
+        result["height"] = max(float(result.get("height", 0)), laid_height)
     result["nodes"] = nodes
     result["arrows"] = arrows
     return _prepare_generic(result)

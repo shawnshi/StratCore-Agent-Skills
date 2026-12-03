@@ -25,7 +25,7 @@ from test_p2_build_inputs import policy_payload, positions_payload, weights_payl
 
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(dir=os.environ['PIA_TEST_TMP'])
+        self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get('PIA_TEST_TMP'))
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.task = self.root / 'run'

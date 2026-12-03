@@ -171,10 +171,144 @@ def _reap(process):
     process.close()
 
 
+def _batch_worker_loop(conn):
+    try:
+        while True:
+            try:
+                msg = conn.recv()
+            except EOFError:
+                break
+            if msg is None:
+                break
+            function, args, kwargs, directory, limit = msg
+            _child_call(function, args, kwargs, directory, limit)
+            conn.send('done')
+    finally:
+        conn.close()
+
+
+class _BatchWorkerPool:
+    def __init__(self):
+        self.process = None
+        self.parent_conn = None
+
+    def _ensure_alive(self):
+        if self.process is not None and self.process.is_alive():
+            return
+        self.close()
+        ctx = multiprocessing.get_context('spawn')
+        parent_conn, child_conn = ctx.Pipe(duplex=True)
+        proc = ctx.Process(target=_batch_worker_loop, args=(child_conn,))
+        try:
+            proc.start()
+        except Exception:
+            parent_conn.close()
+            child_conn.close()
+            proc.close()
+            raise
+        child_conn.close()
+        self.process = proc
+        self.parent_conn = parent_conn
+
+    def call(self, function, args, kwargs, directory, limit, deadline):
+        try:
+            self._ensure_alive()
+        except Exception as exc:
+            return error_outcome(exc, phase='spawn')
+        try:
+            self.parent_conn.send((function, args, kwargs, directory, limit))
+            timeout = max(0.0, deadline - time.monotonic())
+            if not self.parent_conn.poll(timeout):
+                self.close()
+                return error_outcome(TimeoutError('provider_operation_deadline'), phase='deadline', status='timeout')
+            ack = self.parent_conn.recv()
+            if ack != 'done':
+                self.close()
+                return error_outcome(ChildProcessError('provider_batch_worker_unexpected_ack'), phase='ipc_read')
+        except EOFError:
+            exit_code = self.process.exitcode if self.process is not None else None
+            self.close()
+            if exit_code not in (None, 0):
+                return error_outcome(ChildProcessError(f'provider_child_exit:{exit_code}'), phase='ipc_read')
+            return error_outcome(EOFError('provider_payload_missing'), phase='ipc_read')
+        except Exception as exc:
+            self.close()
+            return error_outcome(exc, phase='ipc_read')
+        return None
+
+    def close(self):
+        if self.parent_conn is not None:
+            with contextlib.suppress(Exception):
+                self.parent_conn.send(None)
+            with contextlib.suppress(Exception):
+                self.parent_conn.close()
+            self.parent_conn = None
+        if self.process is not None:
+            proc = self.process
+            self.process = None
+            with contextlib.suppress(ValueError):
+                proc.join(timeout=0.2)
+            with contextlib.suppress(ValueError):
+                _reap(proc)
+
+
+_ACTIVE_BATCH_POOL: _BatchWorkerPool | None = None
+
+
+@contextlib.contextmanager
+def provider_batch_session():
+    """Reuse a single spawned worker across sequential provider calls in a batch."""
+    global _ACTIVE_BATCH_POOL
+    if _ACTIVE_BATCH_POOL is not None or multiprocessing.parent_process() is not None:
+        yield
+        return
+    pool = _BatchWorkerPool()
+    _ACTIVE_BATCH_POOL = pool
+    try:
+        yield
+    finally:
+        _ACTIVE_BATCH_POOL = None
+        pool.close()
+
+
+def _read_ipc_result(directory: str, limit: int) -> dict:
+    path = Path(directory) / 'result'
+    if not path.exists():
+        return error_outcome(EOFError('provider_payload_missing'), phase='ipc_read')
+    metadata = path.lstat()
+    parent_metadata = Path(directory).lstat()
+    if any(
+        stat.S_ISLNK(item.st_mode) or getattr(item, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        for item in (metadata, parent_metadata)
+    ) or not stat.S_ISREG(metadata.st_mode):
+        raise ValueError('provider_ipc_redirection')
+    if metadata.st_size > limit:
+        raise ValueError('provider_ipc_size_limit')
+    with path.open('rb') as stream:
+        payload = pickle.load(stream)
+        if stream.read(1):
+            raise ValueError('provider_ipc_trailing_bytes')
+    if not isinstance(payload, dict) or payload.get('status') not in {'ok', 'no_data', 'error', 'timeout'}:
+        raise ValueError('provider_ipc_invalid_envelope')
+    if payload['status'] in {'ok', 'no_data'} and 'data' not in payload:
+        raise ValueError('provider_ipc_missing_data')
+    if payload['status'] in {'error', 'timeout'} and not isinstance(payload.get('error_type'), str):
+        raise ValueError('provider_ipc_missing_error_type')
+    return payload
+
+
 def _one_attempt(function, args, kwargs, deadline, limit):
     # No caller-supplied IPC path or pickle API. Temp directory is exclusively
     # parent-created; never follow symlinks or Windows reparse points.
     with tempfile.TemporaryDirectory(prefix='pia-provider-') as directory:
+        if _ACTIVE_BATCH_POOL is not None and _child_call.__name__ == '_child_call':
+            err = _ACTIVE_BATCH_POOL.call(function, args, kwargs, directory, limit, deadline)
+            if err is not None:
+                return err
+            try:
+                return _read_ipc_result(directory, limit)
+            except Exception as exc:
+                return error_outcome(exc, phase='ipc_read')
         context = multiprocessing.get_context('spawn')
         process = context.Process(target=_child_call, args=(function, args, kwargs, directory, limit))
         started = False
@@ -186,29 +320,7 @@ def _one_attempt(function, args, kwargs, deadline, limit):
                 return error_outcome(TimeoutError('provider_operation_deadline'), phase='deadline', status='timeout')
             if process.exitcode != 0:
                 return error_outcome(ChildProcessError(f'provider_child_exit:{process.exitcode}'), phase='ipc_read')
-            path = Path(directory) / 'result'
-            if not path.exists():
-                return error_outcome(EOFError('provider_payload_missing'), phase='ipc_read')
-            metadata = path.lstat()
-            parent_metadata = Path(directory).lstat()
-            if any(
-                stat.S_ISLNK(item.st_mode) or getattr(item, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
-                for item in (metadata, parent_metadata)
-            ) or not stat.S_ISREG(metadata.st_mode):
-                raise ValueError('provider_ipc_redirection')
-            if metadata.st_size > limit:
-                raise ValueError('provider_ipc_size_limit')
-            with path.open('rb') as stream:
-                payload = pickle.load(stream)
-                if stream.read(1):
-                    raise ValueError('provider_ipc_trailing_bytes')
-            if not isinstance(payload, dict) or payload.get('status') not in {'ok', 'no_data', 'error', 'timeout'}:
-                raise ValueError('provider_ipc_invalid_envelope')
-            if payload['status'] in {'ok', 'no_data'} and 'data' not in payload:
-                raise ValueError('provider_ipc_missing_data')
-            if payload['status'] in {'error', 'timeout'} and not isinstance(payload.get('error_type'), str):
-                raise ValueError('provider_ipc_missing_error_type')
-            return payload
+            return _read_ipc_result(directory, limit)
         except Exception as exc:
             return error_outcome(exc, phase='ipc_read' if started else 'spawn')
         finally:

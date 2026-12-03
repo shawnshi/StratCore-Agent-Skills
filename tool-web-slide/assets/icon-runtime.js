@@ -137,9 +137,13 @@
       const name = (node.getAttribute('data-lucide') || '').trim().toLowerCase();
       const svg = document.createElementNS(ns, 'svg');
       for (const attr of node.attributes) {
-        if (!['data-lucide','data-lucide-rendered'].includes(attr.name)) svg.setAttribute(attr.name, attr.value);
+        if (!['data-lucide','data-lucide-rendered'].includes(attr.name) && !/^on/i.test(attr.name)) {
+          svg.setAttribute(attr.name, attr.value);
+        }
       }
-      Object.entries(options.attrs || {}).forEach(([key,value]) => svg.setAttribute(key, value));
+      Object.entries(options.attrs || {}).forEach(([key,value]) => {
+        if (!/^on/i.test(key)) svg.setAttribute(key, value);
+      });
       svg.setAttribute('data-lucide', name);
       svg.dataset.lucideRendered = 'true';
       if (!N[name]) svg.dataset.lucideFallback = 'true';

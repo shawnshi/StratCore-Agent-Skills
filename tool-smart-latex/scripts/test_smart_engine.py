@@ -9,8 +9,10 @@ import importlib.util
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
+import zipfile
 import zlib
 from pathlib import Path
 from unittest.mock import patch
@@ -23,6 +25,9 @@ SPEC.loader.exec_module(smart_engine)
 
 TEMPLATES = SCRIPT_PATH.parent.parent / "templates"
 STYLES = ["academic", "book", "tech_book", "tech_report", "cv"]
+RESOLVED_PANDOC = smart_engine.resolve_executable("pandoc")
+HAS_PANDOC = bool(shutil.which("pandoc")) or Path(RESOLVED_PANDOC).is_file()
+HAS_XELATEX = bool(shutil.which("xelatex"))
 
 
 def write_png(path, width=16, height=16, rgba=(200, 30, 30, 255)):
@@ -87,8 +92,8 @@ class CommandConstructionTests(unittest.TestCase):
         self.assertFalse([a for a in command_for("academic") if a.startswith("--citeproc")])
         command = command_for("academic", bibliography="refs.bib", csl="gb.csl")
         self.assertIn("--citeproc", command)
-        self.assertIn("--bibliography=refs.bib", command)
-        self.assertIn("--csl=gb.csl", command)
+        self.assertIn(f"--bibliography={Path('refs.bib').resolve()}", command)
+        self.assertIn(f"--csl={Path('gb.csl').resolve()}", command)
 
     def test_two_column_table_filter_only_for_academic(self):
         self.assertTrue(any("twocol_table.lua" in a for a in command_for("academic")))
@@ -136,6 +141,21 @@ class LanguageDetectionTests(unittest.TestCase):
     def test_empty_input_defaults_to_english(self):
         self.assertEqual(smart_engine.detect_language(""), "en")
 
+    def test_chinese_docx_extracts_xml_text_for_language_routing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            docx_path = Path(directory) / "report.docx"
+            with zipfile.ZipFile(docx_path, "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("[Content_Types].xml", "<Types></Types>")
+                archive.writestr(
+                    "word/document.xml",
+                    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                    "<w:body><w:p><w:r><w:t>"
+                    + ("医疗数智化战略评估报告。" * 30)
+                    + "</w:t></w:r></w:p></w:body></w:document>",
+                )
+            lang, _ = smart_engine.resolve_language(str(docx_path), "auto")
+            self.assertEqual(lang, "zh")
+
 
 class StyleDetectionTests(unittest.TestCase):
     def detect(self, text, name="doc.md"):
@@ -155,12 +175,28 @@ class StyleDetectionTests(unittest.TestCase):
         # One academic and one tech_report keyword: the priority list decides.
         self.assertEqual(self.detect("Abstract. api. " * 3), "academic")
 
-    def test_fence_bonus_applies_to_markdown_sources(self):
-        # No style keyword at all: the fence bonus alone decides, and it only
-        # applies to text-like sources.
-        body = "A neutral note about nothing in particular.\n\n```text\nx = 1\n```\n" * 3
-        self.assertEqual(self.detect(body, "doc.markdown"), "tech_book")
-        self.assertEqual(self.detect(body, "doc.docx"), "tech_report")
+    def test_fence_bonus_applies_to_markdown_sources_and_prefers_tech_report(self):
+        body = "A short story note.\n\n```text\nx = 1\n```\n" * 2
+        self.assertEqual(self.detect(body, "doc.markdown"), "tech_report")
+        with tempfile.TemporaryDirectory() as directory:
+            docx_path = Path(directory) / "story.docx"
+            with zipfile.ZipFile(docx_path, "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr(
+                    "word/document.xml",
+                    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                    "<w:t>A short story prologue. ```x```</w:t></w:document>",
+                )
+            self.assertEqual(smart_engine.detect_style(str(docx_path)), "book")
+
+    def test_chinese_keywords_route_academic_and_cv(self):
+        self.assertEqual(
+            self.detect("# 摘要\n本文提出新架构。\n# 引言\n# 研究方法\n# 结论\n# 参考文献\n"),
+            "academic",
+        )
+        self.assertEqual(
+            self.detect("# 个人简历\n## 教育经历\n## 工作经历\n## 专业技能\n"),
+            "cv",
+        )
 
 
 class CompileTests(unittest.TestCase):
@@ -299,6 +335,49 @@ class MainTests(unittest.TestCase):
                 smart_engine.main()
             self.assertEqual(result.exception.code, 1)
 
+    def test_tex_only_skips_compilation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.md"
+            source.write_text("synthetic", encoding="utf-8")
+            with (
+                patch.object(
+                    smart_engine.sys,
+                    "argv",
+                    ["engine", "--input", str(source), "--style", "tech_report", "--tex-only"],
+                ),
+                patch.object(smart_engine, "convert_and_compile") as convert,
+                patch.object(smart_engine, "compile_tex") as compile_mock,
+            ):
+                smart_engine.main()
+                convert.assert_called_once()
+                compile_mock.assert_not_called()
+
+    def test_compile_only_compiles_tex_and_rejects_markdown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            md_file = Path(directory) / "bad.md"
+            md_file.write_text("hi", encoding="utf-8")
+            with patch.object(
+                smart_engine.sys, "argv", ["engine", "--input", str(md_file), "--compile-only"]
+            ):
+                with self.assertRaises(SystemExit) as err:
+                    smart_engine.main()
+                self.assertEqual(err.exception.code, 1)
+
+            tex_file = Path(directory) / "ready.tex"
+            tex_file.write_text("\\documentclass{article}\\begin{document}x\\end{document}", encoding="utf-8")
+            out_dir = Path(directory) / "dist"
+            with (
+                patch.object(
+                    smart_engine.sys,
+                    "argv",
+                    ["engine", "--input", str(tex_file), "--output", str(out_dir), "--compile-only"],
+                ),
+                patch.object(smart_engine, "compile_tex", return_value=True) as compile_mock,
+            ):
+                smart_engine.main()
+                compile_mock.assert_called_once_with(out_dir.resolve() / "ready.tex")
+                self.assertTrue((out_dir / "ready.tex").exists())
+
 
 class TemplateContractTests(unittest.TestCase):
     def test_every_template_carries_the_pandoc_prelude(self):
@@ -307,6 +386,7 @@ class TemplateContractTests(unittest.TestCase):
             r"\providecommand{\passthrough}",
             r"\newcounter{none}",
             r"\providecommand*\pandocbounded",
+            "pandocfootnotemark",
             "CSLReferences",
             "secnumdepth",
         )
@@ -332,7 +412,7 @@ class TemplateContractTests(unittest.TestCase):
 
 
 class RealPandocTests(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc not installed")
+    @unittest.skipUnless(HAS_PANDOC, "Pandoc not installed")
     def test_real_pandoc_academic_abstract_independent_of_title(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "input.md"
@@ -362,7 +442,7 @@ class RealPandocTests(unittest.TestCase):
                     self.assertEqual("TitleSentinel" in text, has_title)
                     self.assertEqual("\\twocolumn[" in text, has_title or has_abstract)
 
-    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc not installed")
+    @unittest.skipUnless(HAS_PANDOC, "Pandoc not installed")
     def test_real_pandoc_preserves_metadata_body_and_output_media(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -420,17 +500,81 @@ class RealPandocTests(unittest.TestCase):
                         self.assertIn(sentinel, text)
                     self.assertNotIn("OriginalTitle", text)
 
+    @unittest.skipUnless(HAS_PANDOC, "Pandoc not installed")
+    def test_nested_fenced_divs_and_relative_bibliography_across_dirs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            src = root / "src"
+            out = root / "out"
+            src.mkdir()
+            out.mkdir()
+            bib = src / "refs.bib"
+            bib.write_text(
+                "@article{k2026, author={Shi, Shawn}, title={HIT Architecture}, year={2026}}\n",
+                encoding="utf-8",
+            )
+            md = src / "nested.md"
+            md.write_text(
+                "::: note\nOuter box [@k2026]\n\n::: tip\nInner box\n:::\n:::\n",
+                encoding="utf-8",
+            )
+            out_tex = out / "nested.tex"
+            old_cwd = Path.cwd()
+            try:
+                # Pass a relative bibliography path from src/ while outputting to out/
+                import os
+                os.chdir(src)
+                smart_engine.convert_and_compile(
+                    "nested.md",
+                    str(TEMPLATES / "tech_report.tex"),
+                    str(out_tex),
+                    "tech_report",
+                    None,
+                    None,
+                    cjk=False,
+                    bibliography="refs.bib",
+                )
+            finally:
+                os.chdir(old_cwd)
+            tex = out_tex.read_text(encoding="utf-8")
+            self.assertNotIn("SMARTLATEXBOX:", tex)
+            self.assertGreaterEqual(tex.count(r"\begin{tipBox}"), 2)
+            self.assertIn("HIT Architecture", tex)
+
+    @unittest.skipUnless(HAS_PANDOC, "Pandoc not installed")
+    def test_twocol_table_supports_colspan_and_deferred_footnotes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            md = root / "tbl.md"
+            md.write_text(
+                "+---------------+---------------+\n"
+                "| Merged Header                 |\n"
+                "+===============+===============+\n"
+                "| A             | B             |\n"
+                "+---------------+---------------+\n\n"
+                "| Col |\n|---|\n| Val[^1] |\n\n[^1]: Table footnote.\n",
+                encoding="utf-8",
+            )
+            out_tex = root / "tbl.tex"
+            smart_engine.convert_and_compile(
+                str(md), str(TEMPLATES / "academic.tex"), str(out_tex), "academic", None, None
+            )
+            tex = out_tex.read_text(encoding="utf-8")
+            self.assertIn(r"\multicolumn{2}", tex)
+            self.assertIn("Table footnote.", tex)
+
 
 class RealCompileTests(unittest.TestCase):
     """End-to-end checks that need a full LaTeX installation."""
 
     HARNESS = (
-        "---\ntitle: Harness\nauthor: A\n---\n\n# Section\n\nBody 中文正文 text.\n\n"
-        "| A | B |\n|:--|--:|\n| 1 | 2 |\n\n```python\nprint('x')\n```\n\n"
+        "---\ntitle: Harness\nauthor: A\n---\n\n# Section\n\nBody 中文正文 ≤ ≥ ≈ text.\n\n"
+        "| A | B |\n|:--|--:|\n| 1[^1] | 2 |\n\n[^1]: Note text.\n\n"
+        "```python\n# 中文注释\nprint('x')\n```\n\n"
         "Inline `code` and ![](pixel.png)\n"
     )
 
-    @unittest.skipUnless(shutil.which("pandoc") and shutil.which("xelatex"), "toolchain missing")
+    @unittest.skipUnless(HAS_PANDOC and HAS_XELATEX, "toolchain missing")
     def test_every_style_compiles_a_mixed_document(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -443,7 +587,7 @@ class RealCompileTests(unittest.TestCase):
                     out.mkdir()
                     result = subprocess.run(
                         [
-                            "python", str(SCRIPT_PATH),
+                            sys.executable, str(SCRIPT_PATH),
                             "--input", str(source), "--style", style, "--output", str(out),
                         ],
                         capture_output=True, text=True, encoding="utf-8",
@@ -492,6 +636,26 @@ class IdiomHelperTests(unittest.TestCase):
             self.assertEqual(parsed[0]["examples"], ["An example."])
             self.assertEqual(idioms.as_list_item("An example."), "\\item An example.")
             self.assertEqual(idioms.as_list_item("\\item An example."), "\\item An example.")
+
+    def test_generate_latex_escapes_special_chars_and_routes_cjk(self):
+        idioms = self.helper()
+        with tempfile.TemporaryDirectory() as directory:
+            out_tex = Path(directory) / "escaped.tex"
+            entries = [
+                {
+                    "id": "1",
+                    "term": "R&D #1_test",
+                    "definition": ["成本下降 50%，节约 $100。"],
+                    "examples": ["Profit & loss ~ 10%."],
+                }
+            ]
+            idioms.generate_latex(entries, out_tex, title="Idioms & Terms 100%", author="A_B")
+            rendered = out_tex.read_text(encoding="utf-8")
+            self.assertIn("scheme=chinese", rendered)
+            self.assertIn(r"R\&D \#1\_test", rendered)
+            self.assertIn(r"50\%", rendered)
+            self.assertIn(r"\$100", rendered)
+            self.assertIn(r"Idioms \& Terms 100\%", rendered)
 
 
 if __name__ == "__main__":

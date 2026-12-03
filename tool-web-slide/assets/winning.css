@@ -1,158 +1,251 @@
-/* Winning Clinical theme (v3.1 MWG `light-dark()` Obsidian Clinical Dark × Platinum Light + Connected Topologies)
+/* Winning Clinical theme (v3.3 DESIGN.md v2.10.0 Single-Track `light-dark()` Dual-Stage Edition)
    Contract: load after core.css and set data-theme="winning-clinical".
-   v3.1 Enhancements:
-   - Consolidates dual-stage tokens onto CSS Color 5 `light-dark()` keyed off root `color-scheme` (with @supports fallback).
-   - Preserves specular translucent highlight surfaces, hub-and-spoke multi-campus topology, and PDCA cyclic loop. */
+   v3.3 Enhancements:
+   - Aligns 1:1 with DESIGN.md v2.10.0 (`#121212` dark canvas, `#1E1E1E` surface, `#4DA3FF` dark brand primary,
+     `#1565C0` dark primary action, `#333333` dark card border, `#005EB8` light primary, `#F2F6FA` light canvas).
+   - Enforces WCAG 2.2 AA contrast (>= 4.5:1 text, >= 3.0:1 control borders) across both light and dark modes,
+     plus `@media (prefers-contrast: more)` border promotion and `@media (forced-colors: active)` resilience. */
 
 :root[data-theme="winning-clinical"],
 body[data-theme="winning-clinical"] {
   --primary-600: #005eb8;
-  --primary-700: #93c5fd;
+  --primary-700: #4da3ff;
   --primary-on: #ffffff;
   --secondary: #00b5e2;
-  --secondary-700: #22d3ee;
-  --secondary-on: #021019;
-  --warning: #fbbf24;
+  --secondary-border: #0086a8;
+  --secondary-700: #67e8f9;
+  --secondary-on: #081426;
+  --warning: #fcd34d;
   --warning-on: #1a232c;
-  --danger: #fb7185;
-  --danger-on: #ffffff;
+  --danger: #fda4af;
+  --danger-on: #1a232c;
 
-  --gray-100: rgba(15, 24, 42, 0.92);
-  --gray-200: rgba(21, 33, 56, 0.94);
-  --gray-300: rgba(148, 163, 184, 0.28);
-  --gray-500: #64748b;
-  --gray-600: #94a3b8;
-  --gray-900: #040812;
-  --primary-100: rgba(0, 181, 226, 0.16);
+  --gray-100: #1e1e1e;
+  --gray-200: #262626;
+  --gray-300: #333333;
+  --gray-500: #8a96a3;
+  --gray-600: #a0aab5;
+  --gray-900: #121212;
+  --primary-100: rgba(77, 163, 255, 0.16);
 
-  --bg-viewport: #02050B;
-  --bg-primary: #050A14;
-  --bg-secondary: #0A1222;
-  --surface: rgba(14, 22, 38, 0.94);
+  --bg-viewport: #0a0a0a;
+  --bg-primary: #121212;
+  --bg-secondary: #181818;
+  --surface: #1e1e1e;
   --paper: var(--bg-primary);
   --ink: var(--text-primary);
 
-  --svg-surface: #0B1324;
-  --svg-elevated: #121E36;
-  --svg-card: #0E182C;
+  --svg-surface: #1e1e1e;
+  --svg-elevated: #262626;
+  --svg-card: #1e1e1e;
 
-  --surface-card-c1: rgba(15, 24, 42, 0.94);
-  --surface-card-c2: rgba(9, 15, 28, 0.97);
-  --surface-elev-c1: rgba(21, 33, 58, 0.94);
-  --surface-elev-c2: rgba(13, 21, 38, 0.97);
-  --surface-hi-c1: rgba(0, 181, 226, 0.18);
-  --surface-hi-c2: rgba(0, 94, 184, 0.14);
-  --surface-hi-c3: rgba(10, 18, 34, 0.96);
-  --shadow-hi-glow: rgba(0, 181, 226, 0.22);
+  --surface-card-c1: #1e1e1e;
+  --surface-card-c2: #1e1e1e;
+  --surface-elev-c1: #252525;
+  --surface-elev-c2: #1e1e1e;
+  --surface-hi-c1: rgba(77, 163, 255, 0.16);
+  --surface-hi-c2: rgba(21, 101, 192, 0.12);
+  --surface-hi-c3: #1e1e1e;
+  --shadow-hi-glow: rgba(77, 163, 255, 0.20);
 
-  --accent: #22d3ee;
-  --accent-secondary: #93c5fd;
-  --accent-indigo: #a5b4fc;
-  --accent-amber: #fbbf24;
-  --accent-rose: #fb7185;
+  --accent: #4da3ff;
+  --accent-secondary: #67e8f9;
+  --accent-indigo: #adb4ff;
+  --accent-amber: #fcd34d;
+  --accent-rose: #fda4af;
 
-  --accent-soft: rgba(0, 181, 226, 0.17);
-  --accent-sec-soft: rgba(147, 197, 253, 0.15);
-  --accent-indigo-soft: rgba(165, 180, 252, 0.15);
-  --accent-amber-soft: rgba(251, 191, 36, 0.15);
-  --accent-rose-soft: rgba(251, 113, 133, 0.16);
+  --action-primary-bg: #1565c0;
+  --action-primary-hover: #1976d2;
+  --action-primary-active: #0d47a1;
+  --action-primary-text: #ffffff;
 
-  --text-primary: #f8fafc;
-  --text-secondary: #e2e8f0;
-  --text-muted: #94a3b8;
-  --text-helper: #94a3b8;
-  --text-on-color: #021019;
-  --btn-contrast: #021019;
+  --accent-soft: rgba(77, 163, 255, 0.16);
+  --accent-sec-soft: rgba(103, 232, 249, 0.14);
+  --accent-indigo-soft: rgba(173, 180, 255, 0.15);
+  --accent-amber-soft: rgba(252, 211, 77, 0.14);
+  --accent-rose-soft: rgba(253, 164, 175, 0.15);
 
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --border-highlight: rgba(34, 211, 238, 0.74);
-  --glow-highlight: rgba(0, 181, 226, 0.12);
-  --glow-secondary: rgba(0, 94, 184, 0.14);
+  --text-primary: #e0e0e0;
+  --text-secondary: #c4ccd4;
+  --text-muted: #a0aab5;
+  --text-helper: #a0aab5;
+  --text-on-color: #081426;
+  --btn-contrast: #081426;
+
+  --border-subtle: #333333;
+  --card-border: #333333;
+  --border-control: #8a96a3;
+  --border-strong: #8a96a3;
+  --border-highlight: #4da3ff;
+  --glow-highlight: rgba(77, 163, 255, 0.10);
+  --glow-secondary: rgba(21, 101, 192, 0.10);
+
+  --status-success-bg: #0d2e22;
+  --status-success-ink: #6ee7b7;
+  --status-warning-bg: #332200;
+  --status-warning-ink: #fcd34d;
+  --status-error-bg: #3b1219;
+  --status-error-ink: #fda4af;
+  --status-info-bg: #0c2d38;
+  --status-info-ink: #67e8f9;
+  --l4-block-bg: #7f1d1d;
+  --l4-block-ink: #ffffff;
+  --l4-block-border: #fda4af;
 
   @supports (color: light-dark(white, black)) {
-    --primary-700: light-dark(#004b93, #93c5fd);
-    --secondary-700: light-dark(#0084a8, #22d3ee);
-    --warning: light-dark(#b45309, #fbbf24);
-    --danger: light-dark(#be123c, #fb7185);
+    --primary-700: light-dark(#004b93, #4da3ff);
+    --primary-on: light-dark(#ffffff, #ffffff);
+    --secondary-border: light-dark(#0086a8, #4da3ff);
+    --secondary-700: light-dark(#006a85, #67e8f9);
+    --secondary-on: light-dark(#ffffff, #081426);
+    --warning: light-dark(#805500, #fcd34d);
+    --warning-on: light-dark(#1a232c, #121212);
+    --danger: light-dark(#b42318, #fda4af);
+    --danger-on: light-dark(#ffffff, #121212);
 
-    --gray-100: light-dark(#eef3f9, rgba(15, 24, 42, 0.92));
-    --gray-200: light-dark(#e2eaf4, rgba(21, 33, 56, 0.94));
-    --gray-300: light-dark(#cbd5e1, rgba(148, 163, 184, 0.28));
-    --gray-600: light-dark(#475569, #94a3b8);
-    --gray-900: light-dark(#0f172a, #040812);
-    --primary-100: light-dark(rgba(0, 94, 184, 0.11), rgba(0, 181, 226, 0.16));
+    --gray-100: light-dark(#f2f6fa, #1e1e1e);
+    --gray-200: light-dark(#e6edf5, #262626);
+    --gray-300: light-dark(#d1d9e0, #333333);
+    --gray-500: light-dark(#5c6b7a, #8a96a3);
+    --gray-600: light-dark(#5c6b7a, #a0aab5);
+    --gray-900: light-dark(#1a232c, #121212);
+    --primary-100: light-dark(#e3f2fd, rgba(77, 163, 255, 0.16));
 
-    --bg-viewport: light-dark(#DCE4EE, #02050B);
-    --bg-primary: light-dark(#F1F5F9, #050A14);
-    --bg-secondary: light-dark(#E6EDF5, #0A1222);
-    --surface: light-dark(#ffffff, rgba(14, 22, 38, 0.94));
+    --bg-viewport: light-dark(#dce4ee, #0a0a0a);
+    --bg-primary: light-dark(#f2f6fa, #121212);
+    --bg-secondary: light-dark(#e6edf5, #181818);
+    --surface: light-dark(#ffffff, #1e1e1e);
 
-    --svg-surface: light-dark(#FFFFFF, #0B1324);
-    --svg-elevated: light-dark(#EEF3F9, #121E36);
-    --svg-card: light-dark(#F8FAFC, #0E182C);
+    --svg-surface: light-dark(#ffffff, #1e1e1e);
+    --svg-elevated: light-dark(#f2f6fa, #262626);
+    --svg-card: light-dark(#ffffff, #1e1e1e);
 
-    --surface-card-c1: light-dark(#FFFFFF, rgba(15, 24, 42, 0.94));
-    --surface-card-c2: light-dark(#FFFFFF, rgba(9, 15, 28, 0.97));
-    --surface-elev-c1: light-dark(#F8FAFC, rgba(21, 33, 58, 0.94));
-    --surface-elev-c2: light-dark(#ECF2F9, rgba(13, 21, 38, 0.97));
-    --surface-hi-c1: light-dark(rgba(0, 94, 184, 0.12), rgba(0, 181, 226, 0.18));
-    --surface-hi-c2: light-dark(rgba(0, 181, 226, 0.08), rgba(0, 94, 184, 0.14));
-    --surface-hi-c3: light-dark(#FFFFFF, rgba(10, 18, 34, 0.96));
-    --shadow-hi-glow: light-dark(rgba(0, 94, 184, 0.16), rgba(0, 181, 226, 0.22));
+    --surface-card-c1: light-dark(#ffffff, #1e1e1e);
+    --surface-card-c2: light-dark(#ffffff, #1e1e1e);
+    --surface-elev-c1: light-dark(#ffffff, #252525);
+    --surface-elev-c2: light-dark(#f2f6fa, #1e1e1e);
+    --surface-hi-c1: light-dark(rgba(0, 94, 184, 0.10), rgba(77, 163, 255, 0.16));
+    --surface-hi-c2: light-dark(rgba(0, 134, 168, 0.06), rgba(21, 101, 192, 0.12));
+    --surface-hi-c3: light-dark(#ffffff, #1e1e1e);
+    --shadow-hi-glow: light-dark(rgba(0, 94, 184, 0.14), rgba(77, 163, 255, 0.20));
 
-    --accent: light-dark(#005eb8, #22d3ee);
-    --accent-secondary: light-dark(#0084a8, #93c5fd);
-    --accent-indigo: light-dark(#4338ca, #a5b4fc);
-    --accent-amber: light-dark(#b45309, #fbbf24);
-    --accent-rose: light-dark(#be123c, #fb7185);
+    --accent: light-dark(#005eb8, #4da3ff);
+    --accent-secondary: light-dark(#006a85, #67e8f9);
+    --accent-indigo: light-dark(#2c2870, #adb4ff);
+    --accent-amber: light-dark(#805500, #fcd34d);
+    --accent-rose: light-dark(#b42318, #fda4af);
 
-    --accent-soft: light-dark(rgba(0, 94, 184, 0.11), rgba(0, 181, 226, 0.17));
-    --accent-sec-soft: light-dark(rgba(0, 132, 168, 0.11), rgba(147, 197, 253, 0.15));
-    --accent-indigo-soft: light-dark(rgba(67, 56, 202, 0.09), rgba(165, 180, 252, 0.15));
-    --accent-amber-soft: light-dark(rgba(180, 83, 9, 0.10), rgba(251, 191, 36, 0.15));
-    --accent-rose-soft: light-dark(rgba(190, 18, 60, 0.10), rgba(251, 113, 133, 0.16));
+    --action-primary-bg: light-dark(#005eb8, #1565c0);
+    --action-primary-hover: light-dark(#004b93, #1976d2);
+    --action-primary-active: light-dark(#003a75, #0d47a1);
+    --action-primary-text: light-dark(#ffffff, #ffffff);
 
-    --text-primary: light-dark(#0f172a, #f8fafc);
-    --text-secondary: light-dark(#1e293b, #e2e8f0);
-    --text-muted: light-dark(#475569, #94a3b8);
-    --text-helper: light-dark(#475569, #94a3b8);
-    --text-on-color: light-dark(#ffffff, #021019);
-    --btn-contrast: light-dark(#ffffff, #021019);
+    --accent-soft: light-dark(#e3f2fd, rgba(77, 163, 255, 0.16));
+    --accent-sec-soft: light-dark(#e6f6fa, rgba(103, 232, 249, 0.14));
+    --accent-indigo-soft: light-dark(rgba(44, 40, 112, 0.09), rgba(173, 180, 255, 0.15));
+    --accent-amber-soft: light-dark(#fff4e5, rgba(252, 211, 77, 0.14));
+    --accent-rose-soft: light-dark(#fdecec, rgba(253, 164, 175, 0.15));
 
-    --border-subtle: light-dark(rgba(15, 23, 42, 0.14), rgba(255, 255, 255, 0.09));
-    --border-strong: light-dark(rgba(15, 23, 42, 0.28), rgba(148, 163, 184, 0.28));
-    --border-highlight: light-dark(rgba(0, 94, 184, 0.68), rgba(34, 211, 238, 0.74));
-    --glow-highlight: light-dark(rgba(0, 94, 184, 0.08), rgba(0, 181, 226, 0.12));
-    --glow-secondary: light-dark(rgba(0, 181, 226, 0.07), rgba(0, 94, 184, 0.14));
+    --text-primary: light-dark(#1a232c, #e0e0e0);
+    --text-secondary: light-dark(#334155, #c4ccd4);
+    --text-muted: light-dark(#5c6b7a, #a0aab5);
+    --text-helper: light-dark(#5c6b7a, #a0aab5);
+    --text-on-color: light-dark(#ffffff, #081426);
+    --btn-contrast: light-dark(#ffffff, #081426);
+
+    --border-subtle: light-dark(#d1d9e0, #333333);
+    --card-border: light-dark(transparent, #333333);
+    --border-control: light-dark(#5c6b7a, #8a96a3);
+    --border-strong: light-dark(#5c6b7a, #8a96a3);
+    --border-highlight: light-dark(#0086a8, #4da3ff);
+    --glow-highlight: light-dark(rgba(0, 94, 184, 0.07), rgba(77, 163, 255, 0.10));
+    --glow-secondary: light-dark(rgba(0, 134, 168, 0.05), rgba(21, 101, 192, 0.10));
+
+    --status-success-bg: light-dark(#e7f6ef, #0d2e22);
+    --status-success-ink: light-dark(#006b45, #6ee7b7);
+    --status-warning-bg: light-dark(#fff4e5, #332200);
+    --status-warning-ink: light-dark(#805500, #fcd34d);
+    --status-error-bg: light-dark(#fdecec, #3b1219);
+    --status-error-ink: light-dark(#b42318, #fda4af);
+    --status-info-bg: light-dark(#e6f6fa, #0c2d38);
+    --status-info-ink: light-dark(#006a85, #67e8f9);
+    --l4-block-bg: light-dark(#a22016, #7f1d1d);
+    --l4-block-ink: light-dark(#ffffff, #ffffff);
+    --l4-block-border: light-dark(#7a160e, #fda4af);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root[data-theme="winning-clinical"],
+  body[data-theme="winning-clinical"] {
+    --border-subtle: var(--border-control);
+    --card-border: var(--border-control);
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-theme="winning-clinical"],
+  body[data-theme="winning-clinical"] {
+    --border-subtle: CanvasText;
+    --card-border: CanvasText;
   }
 }
 
 @supports not (color: light-dark(white, black)) {
   body[data-theme="winning-clinical"].light-theme,
   body[data-theme="winning-clinical"][data-theme-mode="light"] {
-    --bg-viewport: #DCE4EE;
-    --bg-primary: #F1F5F9;
-    --bg-secondary: #E6EDF5;
-    --svg-surface: #FFFFFF;
-    --svg-elevated: #EEF3F9;
-    --svg-card: #F8FAFC;
-    --surface-card-bg: #FFFFFF;
-    --surface-elevated-bg: linear-gradient(155deg, #F8FAFC 0%, #ECF2F9 100%);
-    --surface-highlight-bg: linear-gradient(150deg, rgba(0, 94, 184, 0.12) 0%, rgba(0, 181, 226, 0.08) 52%, #FFFFFF 100%);
+    --bg-viewport: #dce4ee;
+    --bg-primary: #f2f6fa;
+    --bg-secondary: #e6edf5;
+    --surface: #ffffff;
+    --svg-surface: #ffffff;
+    --svg-elevated: #f2f6fa;
+    --svg-card: #ffffff;
+    --surface-card-bg: #ffffff;
+    --surface-elevated-bg: linear-gradient(155deg, #ffffff 0%, #f2f6fa 100%);
+    --surface-highlight-bg: linear-gradient(150deg, rgba(0, 94, 184, 0.10) 0%, rgba(0, 134, 168, 0.06) 52%, #ffffff 100%);
     --accent: #005eb8;
-    --accent-secondary: #0084a8;
-    --accent-indigo: #4338ca;
-    --accent-amber: #b45309;
-    --accent-rose: #be123c;
-    --text-primary: #0f172a;
-    --text-secondary: #1e293b;
-    --text-muted: #475569;
+    --accent-secondary: #006a85;
+    --accent-indigo: #2c2870;
+    --accent-amber: #805500;
+    --accent-rose: #b42318;
+    --action-primary-bg: #005eb8;
+    --action-primary-hover: #004b93;
+    --action-primary-active: #003a75;
+    --action-primary-text: #ffffff;
+    --accent-soft: #e3f2fd;
+    --accent-sec-soft: #e6f6fa;
+    --accent-indigo-soft: rgba(44, 40, 112, 0.09);
+    --accent-amber-soft: #fff4e5;
+    --accent-rose-soft: #fdecec;
+    --gray-500: #5c6b7a;
+    --gray-600: #5c6b7a;
+    --text-primary: #1a232c;
+    --text-secondary: #334155;
+    --text-muted: #5c6b7a;
+    --text-helper: #5c6b7a;
+    --text-on-color: #ffffff;
     --btn-contrast: #ffffff;
-    --border-subtle: rgba(15, 23, 42, 0.14);
-    --border-strong: rgba(15, 23, 42, 0.28);
-    --border-highlight: rgba(0, 94, 184, 0.68);
+    --border-subtle: #d1d9e0;
+    --card-border: transparent;
+    --border-control: #5c6b7a;
+    --border-strong: #5c6b7a;
+    --border-highlight: #0086a8;
   }
+}
+
+body[data-theme="winning-clinical"] .surface-card {
+  border-color: var(--card-border);
+}
+body[data-theme="winning-clinical"] .c-sign-btn {
+  background: var(--action-primary-bg);
+  color: var(--action-primary-text);
+}
+body[data-theme="winning-clinical"] .c-sign-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--action-primary-hover);
+}
+body[data-theme="winning-clinical"] .c-sign-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--action-primary-active);
 }
 
 body[data-theme="winning-clinical"] .slide { background: transparent; }

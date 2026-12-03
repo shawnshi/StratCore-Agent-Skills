@@ -62,7 +62,8 @@ function Pandoc(doc)
     return doc
   end
   local mapping = parse_mapping(doc.meta)
-  return doc:walk({
+  local resolver
+  resolver = {
     RawBlock = function(block)
       local index = block.text:match("^" .. MARKER .. "(%d+)$")
       if not index then
@@ -72,13 +73,16 @@ function Pandoc(doc)
       if not div then
         return nil
       end
+      local resolved_content = pandoc.Pandoc(div.content):walk(resolver).blocks
       for _, class in ipairs(div.classes) do
         local env = mapping[class]
         if env then
-          return box_latex(env, div.content)
+          return box_latex(env, resolved_content)
         end
       end
+      div.content = resolved_content
       return div
     end,
-  })
+  }
+  return doc:walk(resolver)
 end

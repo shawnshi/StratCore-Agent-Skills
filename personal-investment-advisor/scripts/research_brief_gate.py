@@ -214,10 +214,28 @@ def validate_research_brief(
         currency = instrument.get("currency")
         if not _non_empty_string(currency) or not re.fullmatch(r"[A-Z]{3}", currency):
             errors.append("instrument.currency must be a three-letter uppercase currency code")
-        expected_currency = schema.get("market_currency", {}).get(instrument.get("market"))
-        if expected_currency and currency != expected_currency:
+        market_name = instrument.get("market")
+        symbol_text = str(instrument.get("symbol") or "").strip().upper()
+        allowed_currencies = schema.get("market_allowed_currencies", {}).get(market_name)
+        expected_currency = schema.get("market_currency", {}).get(market_name)
+        if market_name == "CN":
+            cn_allowed = {"CNY"}
+            if re.fullmatch(r"900\d{3}(?:\.SS)?", symbol_text):
+                cn_allowed = {"USD"}
+            elif re.fullmatch(r"200\d{3}(?:\.SZ)?", symbol_text):
+                cn_allowed = {"HKD"}
+            if currency not in cn_allowed:
+                errors.append(
+                    f"instrument.currency must be {next(iter(cn_allowed))} for market CN"
+                )
+        elif allowed_currencies and len(allowed_currencies) > 1:
+            if currency not in allowed_currencies:
+                errors.append(
+                    f"instrument.currency must be one of {allowed_currencies} for market {market_name}"
+                )
+        elif expected_currency and currency != expected_currency:
             errors.append(
-                f"instrument.currency must be {expected_currency} for market {instrument.get('market')}"
+                f"instrument.currency must be {expected_currency} for market {market_name}"
             )
         if "industry_type" in instrument:
             if not _non_empty_string(instrument.get("industry_type")):

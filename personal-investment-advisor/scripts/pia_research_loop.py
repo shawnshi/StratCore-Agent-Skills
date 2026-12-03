@@ -275,7 +275,12 @@ def run(input_file, evidence_root, task_dir, decisions_file=None, require_authen
         else:
             if condition['version'] != link['condition_version']:
                 raise LoopError('link references stale condition version')
-            if any(events[eid]['symbol'] != condition['symbol'] for eid in link['event_ids']):
+            allowed_symbols = {condition['symbol']}
+            for entity in condition.get('watch_entities') or []:
+                entity_symbol = entity if isinstance(entity, str) else entity.get('symbol')
+                if isinstance(entity_symbol, str) and entity_symbol.strip():
+                    allowed_symbols.add(entity_symbol.strip())
+            if any(events[eid]['symbol'] not in allowed_symbols for eid in link['event_ids']):
                 raise LoopError('link symbol identity conflict')
             not_due = condition['due'] != '持续' and as_of.date() < dt.date.fromisoformat(condition['due'])
             row['assessment'] = 'not_due' if not_due else 'insufficient_evidence'

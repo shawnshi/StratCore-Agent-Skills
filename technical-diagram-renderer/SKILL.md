@@ -1,42 +1,57 @@
 ---
 name: technical-diagram-renderer
-description: 将系统关系或流程描述规范化为JSON，渲染经结构与安全校验的静态SVG架构图/数据流图，按需单向导出基础.drawio文件。
+description: 将系统关系或科研/流程描述规范化为JSON，按独立架构图、MWG 1.0网页PPT双场组件或Nature/IEEE顶刊物理栏宽三轨配置，渲染经真实文本包围盒与安全门禁校验的SVG/PDF/高分PNG及单向.drawio文件。
 ---
 
 # Technical Diagram Renderer
 
-把业务事实转换为可复用 JSON 和静态 SVG；用户需要后续编辑时，可从同一份规范化拓扑单向导出基础 draw.io/mxGraph 文件。
+将已确认的系统拓扑、数据流或科研流程规范化为可追溯 JSON，并按目标媒介输出生产级静态 SVG、嵌入字体的矢量 PDF、精确物理 DPI 位图或基础可编辑 `.drawio` 文件。
 
 ## 工作流
 
-1. 确认受众、图的目的、必须保留的节点和已证实关系。只有缺失信息会改变拓扑时才提最小问题；假设必须标为假设，不能画成既定事实。
-2. 选择输入模式并读取 [输入契约](references/input-schema.md)：
-   - `architecture`、`data-flow` 等通用节点图使用 `nodes`、`arrows`，适合概念架构和关系表达。
-   - `flowchart`、`sequence`、`state-machine`、`er-diagram`、`use-case`、`timeline` 可使用各自的语义对象，由脚本规范化后渲染。
+1. 确认受众、媒介轨道（`--profile`）、图的目的、必须保留的节点和已证实关系。只有缺失信息会改变拓扑或交付轨道时才提最小问题；假设必须标为假设，不能画成既定事实。
+2. 选择目标媒介轨道（`--profile`）：
+   - `standalone`（默认）：通用独立技术图，支持 Style 1–7 经 WCAG 对比度校准的主题色板与自适应画布。
+   - `web-slide`：面向网页演示文稿（对齐 MWG 1.0 / `DESIGN.md` / `tool-web-slide`），剥离不透明底板与重复页头，全量输出 `var(--svg-card)` / `var(--text-primary)` / `var(--accent)` 等双场光学语义变量（支持 `light-dark()` 零闪烁切换），实例级哈希作用域隔离 `#tdr-<uid>`，锁死最小字号 `>=14px`（`1920x1080` 舞台等效 `>=15px`）、汉字字重 `<=700` 与圆角正交弯头。
+   - `journal-single` / `journal-double`：面向顶刊论文投稿（单栏 `89 mm` / 双栏 `183 mm` 物理宽度锁），采用 `6–8 pt` 无衬线字阶、`0.75 pt` 均匀线宽、双色盲正交色板（Protan/Deutan 可辨 + 虚实线双重编码）、面板标号（`--panel-label a`）、`_{下标}` / `^{上标}` 排版及 CONSORT/PRISMA `exclusion` 侧向排除框。
+3. 选择输入模式并读取 [输入契约](references/input-schema.md)：
+   - `architecture`、`data-flow` 等通用节点图使用 `nodes`、`arrows`（或各自语义集合），支持同侧多边自动端口分槽与严格法线桩避障路由。
+   - `flowchart`（含 `exclusion` 旁路框）、`sequence`、`state-machine`、`er-diagram`、`use-case`、`timeline` 使用各自语义对象，由脚本规范化后渲染。
    - 语义适配只覆盖输入契约声明的元素，不等同于完整 UML/BPMN/Chen/Crow's Foot 实现。
-3. 从 1–7 号样式中选择风格。先读 [样式与图型矩阵](references/style-diagram-matrix.md)，仅在需要精确视觉控制时再读对应样式文件、[布局规范](references/svg-layout-best-practices.md)；需要图标时再读 [图标规范](references/icons.md)。Style 8 仅为设计参考，生成器不接受该值，不应向用户推荐为可选样式。
-4. 优先把输入保存为 JSON 文件，再通过统一入口完成语义规范化、自动布局、渲染、验证和原子发布：
+4. 在 `standalone` 轨道下从 1–7 号样式中选择风格（`web-slide` 与 `journal-*` 自动接管专属光学/出版令牌）。先读 [样式与图型矩阵](references/style-diagram-matrix.md)，仅在需要精确视觉控制时再读对应样式文件、[布局规范](references/svg-layout-best-practices.md) 与 [图标规范](references/icons.md)。Style 8 仅为设计参考，生成器不接受该值。
+5. 将输入保存为 UTF-8 JSON 文件，通过统一入口完成语义规范化、自动布局、渲染、真实文本包围盒验证和原子发布：
 
    ```bash
-   python3 scripts/render-diagram.py \
-     --type <diagram-type> \
-     --input <input.json> \
-     --output <output-base> \
+   # 网页 PPT 双场内联组件
+   python scripts/render-diagram.py \
+     --type architecture \
+     --profile web-slide \
+     --input input.json \
+     --output output/slide-arch \
      --formats svg,json \
+     --validate
+
+   # 顶刊单栏 89mm 矢量 PDF + 600 DPI 位图
+   python scripts/render-diagram.py \
+     --type flowchart \
+     --profile journal-single \
+     --panel-label a \
+     --input study-flow.json \
+     --output output/fig1a \
+     --formats svg,pdf,png,json \
+     --dpi 600 \
      --validate
    ```
 
-   统一入口限制输入为 2 MiB、嵌套深度 64 层、单集合 2000 项；规范化后最多 500 个节点、2000 条关系。生成、验证或转换子进程各限时 60 秒，字体探测限时 10 秒；超限或超时拒绝发布，不静默截断。超出规模时先缩小范围或使用专业工具。异常与可处理的中断触发发布回滚；进程强杀、断电及回滚本身失败不具备跨文件事务保证。
+   统一入口限制输入为 2 MiB、嵌套深度 64 层、单集合 2000 项；规范化后最多 500 个节点、2000 条关系。生成、验证或转换子进程各限时 60 秒，字体探测限时 10 秒；超限或超时拒绝发布，不静默截断。异常与可处理的中断触发发布回滚。
 
-   不把未经信任的 JSON 直接拼接进 shell 命令，也不使用 `--no-validate` 交付成品。`generate-from-template.py` 是内部低层生成器，普通任务不要绕过统一入口。脚本或 Python 3.10+ 不可用时，明确报告并交付已完成的 JSON，不声称 SVG 已生成。
-5. 按 [输出 QA](references/output-qa.md) 核验退出状态、XML/安全检查、关系方向、裁切、文字和图例。校验失败时修正输入后重新生成，不手工掩盖错误。
-6. 默认交付 SVG、作为事实来源的 JSON 和简短 QA 结果。用户明确要求 draw.io 时，把 `--formats` 改为 `svg,json,drawio`；只有用户要求且本地转换器可用时才额外生成 PNG。
+   不把未经信任的 JSON 直接拼接进 shell 命令，也不使用 `--no-validate` 交付成品。`generate-from-template.py` 是内部低层生成器，普通任务不要绕过统一入口。
+6. 按 [输出 QA](references/output-qa.md) 核验退出状态、2D 文本包围盒零裁切、PDF 字体子集嵌入（零 Type 3 字体）、PNG `pHYs` 物理 DPI、关系方向、文字可读性与图例虚实线同步，并对成品执行真实渲染视觉复核。校验失败时修正输入后重新生成，不手工掩盖错误。
+7. 默认交付 SVG、作为事实来源的规范化 JSON 和简短 QA 结果；论文投稿场景按需交付 `svg,pdf,png,json`；用户明确要求后续手工改图时追加 `drawio`。
 
 ## 能力边界
 
-- 适合小到中型静态技术图；复杂网络、竣工图、正式安全拓扑和标准符合性图需要专业工具及人工审查。
-- 模板主要定义画布基线，最终节点、关系和样式由结构化输入与渲染器生成。
-- `.drawio` 是规范化 JSON 到基础 mxGraph 的单向导出，不导入或回写现有 draw.io 文件，也不保证双向 round-trip。复杂节点、主题视觉和专用语义可能降级为基础形状，交付前必须在 diagrams.net/draw.io 中人工检查。
-- 不输出 Visio、Mermaid 或交互图，也不伪造这些格式。
-- 不使用名称、配色或说明暗示任何第三方品牌对样式提供官方认可。
-- 保留用户的术语、边界和不确定性；不得擅自补充系统、接口、责任或数据流。
+- 适合小到中型架构图、机制示意图、CONSORT/PRISMA 研究流程图与汇报舞台图；超大规模网络、竣工图、正式安全拓扑仍需专业 CAD/EDA 工具及人工审查。
+- `.drawio` 是规范化 JSON 到基础 mxGraph 的单向导出，不保证双向 round-trip，交付前须在 diagrams.net 中人工检查。
+- 不输出 Visio、Mermaid 或交互脚本图，不使用名称或配色暗示第三方品牌官方背书。
+- 保留用户的术语、边界和不确定性；不得擅自补充未证实的系统、接口、样本量或数据流。

@@ -201,13 +201,14 @@ def build_snapshot(
         derived["exchange_rate_metadata"][currency] = {
             "pair": record["pair"],
             "as_of": record["as_of"],
-            "source": "Yahoo Finance via yfinance (isolated FX refresh, this task)",
+            "source": record.get("source") or "Yahoo Finance via yfinance (isolated FX refresh, this task)",
             "source_locator": record["source_locator"],
             "retrieved_at": record["retrieved_at"],
             "content_sha256": record["content_sha256"],
             "price_convention": f"{base_currency}_per_{currency}",
             "observation_field": record.get("observation_field", "history[-1].Close"),
             "market_state": record.get("market_state"),
+            **({"tier": record["tier"]} if record.get("tier") else {}),
         }
     return derived
 
@@ -240,6 +241,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Explicit currency=yahoo-symbol override, repeatable (e.g. USD=CNY=X).",
     )
     parser.add_argument("--max-fx-age-hours", type=float, default=DEFAULT_MAX_FX_AGE_HOURS)
+    parser.add_argument("--no-fallback-fx", action="store_true",
+                        help="Disable secondary FX fallback when Yahoo FX transport fails.")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
 
@@ -319,7 +322,11 @@ def main(argv: list[str] | None = None) -> int:
         capture_bytes = capture_path.read_bytes()
         capture_source = str(capture_path)
 
-    cache_dir = Path(args.cache_dir).expanduser().resolve() if args.cache_dir else None
+    cache_dir = (
+        Path(args.cache_dir).expanduser().resolve()
+        if args.cache_dir
+        else (task_dir / "yfinance-cache")
+    )
     if cache_dir is not None:
         try:
             cache_dir.mkdir(parents=True, exist_ok=True)
@@ -340,14 +347,33 @@ def main(argv: list[str] | None = None) -> int:
         if not symbol:
             unresolved.append(f"{currency}: no FX pair can be derived")
             continue
+        used_secondary = None
         try:
             raw = capture_bytes if capture_bytes is not None else fetch_fx_capture(symbol, cache_dir)[0]
             observation = parse_fx_capture(raw, symbol)
             observed_at = datetime.datetime.fromisoformat(
                 observation.get("as_of") or f"{observation['observation_date']}T00:00:00+00:00")
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-            unresolved.append(f"{currency}: {type(exc).__name__}: {exc}")
-            continue
+            if capture_bytes is None and not args.no_fallback_fx:
+                try:
+                    import quote_fallback
+                    fb = quote_fallback.fetch_fx_fallback(currency, base_currency)
+                    raw = fb["raw_bytes"]
+                    observation = {
+                        "rate": fb["rate"],
+                        "observation_date": fb["observation_date"],
+                        "as_of": fb["as_of"],
+                        "observation_field": fb["observation_field"],
+                        "market_state": fb["market_state"],
+                    }
+                    observed_at = datetime.datetime.fromisoformat(fb["as_of"])
+                    used_secondary = fb
+                except Exception as fb_exc:
+                    unresolved.append(f"{currency}: primary=({type(exc).__name__}: {exc}); fallback=({type(fb_exc).__name__}: {fb_exc})")
+                    continue
+            else:
+                unresolved.append(f"{currency}: {type(exc).__name__}: {exc}")
+                continue
         age_seconds = (now - observed_at).total_seconds()
         # Allow up to 60s of clock skew between local machine and remote exchange servers
         if age_seconds < -60.0:
@@ -372,6 +398,7 @@ def main(argv: list[str] | None = None) -> int:
             "content_sha256": sha256_bytes(raw),
             "source_locator": f"dataset://pia/tasks/{task_dir.name}/raw/fx_{currency}_{base_currency}.json",
             "retrieved_at": now.isoformat(),
+            **({"source": used_secondary["source"], "tier": "secondary"} if used_secondary else {}),
         }
         captures[currency] = raw
 

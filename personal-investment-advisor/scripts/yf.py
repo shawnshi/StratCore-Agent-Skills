@@ -116,7 +116,13 @@ def configure_yfinance_cache(
     global _YFINANCE_CACHE_DIR
     selected = cache_dir or os.environ.get("PIA_YFINANCE_CACHE_DIR")
     if not selected and task_local_default:
-        selected = str(Path.cwd() / "tmp" / "pia-yfinance-cache")
+        import tempfile
+        cwd_resolved = Path.cwd().resolve()
+        skill_root = Path(__file__).resolve().parent.parent
+        if cwd_resolved == skill_root or skill_root in cwd_resolved.parents:
+            selected = str(Path(tempfile.gettempdir()) / "pia-yfinance-cache")
+        else:
+            selected = str(cwd_resolved / "tmp" / "pia-yfinance-cache")
     if not selected:
         return None
     resolved = Path(selected).expanduser().resolve()
@@ -370,7 +376,10 @@ def fetch_daily_sync_batch(
     # Confirm a provider-wide outage on two symbols even in serial cache-safe mode.
     circuit_threshold = min(2, len(unique_symbols))
 
-    with ThreadPoolExecutor(max_workers=workers) as executor:
+    from provider_runtime import provider_batch_session
+    import contextlib as _ctx_lib
+    batch_ctx = provider_batch_session() if workers == 1 else _ctx_lib.nullcontext()
+    with batch_ctx, ThreadPoolExecutor(max_workers=workers) as executor:
         in_flight = {}
 
         def submit_one() -> None:
@@ -492,7 +501,25 @@ FALLBACK_TRIGGER_OUTCOMES = ("error", "skipped_circuit_open")
 
 FALLBACK_POLICY = "secondary_source_only_after_primary_transport_failure"
 
-_SECONDARY_TIMEZONE = {"CNY": "Asia/Shanghai", "USD": "America/New_York"}
+_SECONDARY_TIMEZONE = {
+    "CNY": "Asia/Shanghai",
+    "HKD": "Asia/Hong_Kong",
+    "USD": "America/New_York",
+}
+
+_SECONDARY_MARKET_TIMEZONE = {
+    "CN": "Asia/Shanghai",
+    "SSE": "Asia/Shanghai",
+    "SZSE": "Asia/Shanghai",
+    "BJSE": "Asia/Shanghai",
+    "HK": "Asia/Hong_Kong",
+    "HKEX": "Asia/Hong_Kong",
+    "SEHK": "Asia/Hong_Kong",
+    "US": "America/New_York",
+    "NASDAQ": "America/New_York",
+    "NYSE": "America/New_York",
+    "AMEX": "America/New_York",
+}
 
 
 def _secondary_info(symbol: str, record: dict[str, Any]) -> dict[str, Any]:
@@ -502,6 +529,13 @@ def _secondary_info(symbol: str, record: dict[str, Any]) -> dict[str, Any]:
     ``None`` so the quote contract reports it as unverifiable rather than as a
     verified identity.
     """
+    market_key = str(record.get("market") or "").strip().upper()
+    exchange_key = str(record.get("exchange") or "").strip().upper()
+    tz_name = (
+        _SECONDARY_MARKET_TIMEZONE.get(market_key)
+        or _SECONDARY_MARKET_TIMEZONE.get(exchange_key)
+        or _SECONDARY_TIMEZONE.get(str(record.get("currency")))
+    )
     return {
         "symbol": symbol,
         "shortName": record.get("instrument_name") or symbol,
@@ -510,7 +544,7 @@ def _secondary_info(symbol: str, record: dict[str, Any]) -> dict[str, Any]:
         "previousClose": record.get("previous_close"),
         "currency": record.get("currency"),
         "exchange": record.get("exchange"),
-        "exchangeTimezoneName": _SECONDARY_TIMEZONE.get(str(record.get("currency")), None),
+        "exchangeTimezoneName": tz_name,
         "marketState": record.get("market_state"),
         "regularMarketTime": record.get("observed_epoch"),
         "quoteType": None,
@@ -1187,14 +1221,17 @@ def _holiday_extension(
     """Return (report, extension seconds) for the verified-closure widening."""
 
     market = str((expected_position or {}).get("market") or "").strip().upper()
-    if market not in {"CN", "US"}:
+    if market not in {"CN", "US", "HK"}:
+        return {"applied": False, "reason": "market_not_covered"}, 0
+    markets_map = table.get("markets") if isinstance(table.get("markets"), dict) else {}
+    if market == "HK" and "HK" not in markets_map:
         return {"applied": False, "reason": "market_not_covered"}, 0
     calendar_market = market
     if market == "CN":
         symbol = str((expected_position or {}).get("symbol") or "").upper()
         exchange = str(info.get("exchange") or "").upper()
         sources = table.get("sources") if isinstance(table.get("sources"), list) else []
-        if symbol.endswith(".SS") and exchange in {"SHH", "SHG"}:
+        if symbol.endswith(".SS") and exchange in {"SHH", "SHG", "SSE"}:
             calendar_market = "SSE"
         elif symbol.endswith(".SZ") and exchange in {"SHZ", "SZSE"}:
             calendar_market = "SZSE"
@@ -1207,7 +1244,7 @@ def _holiday_extension(
                     and str(entry.get("locator") or "").startswith(prefix)
                     and isinstance(entry.get("content_sha256"), str)
                     and re.fullmatch(r"[0-9a-f]{64}", entry["content_sha256"])]
-        if len(official) != 1:
+        if len(official) < 1:
             return {"applied": False, "reason": "cn_exchange_closure_source_unverified"}, 0
     timezone_name = str(info.get("exchangeTimezoneName") or "").strip()
     quote_epoch = select_quote_observation(info, legacy_regular=legacy_regular)["epoch"]

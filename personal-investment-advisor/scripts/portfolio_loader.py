@@ -241,25 +241,30 @@ def validate_portfolio_payload(payload: Dict[str, Any]) -> list[str]:
                 f"positions[{index}] cash identity requires symbol CASH/CASH_*, market CASH, and asset_type cash together"
             )
         if market == "CN":
-            if not symbol.endswith((".SS", ".SZ")):
+            if not symbol.endswith((".SS", ".SZ", ".BJ")):
                 errors.append(
-                    f"positions[{index}].symbol must use .SS or .SZ for market CN"
+                    f"positions[{index}].symbol must use .SS or .SZ for market CN (or .BJ)"
                 )
-            if currency != "CNY":
+            b_share_ccy = (
+                "USD" if re.match(r"^900\d{3}\.SS$", symbol)
+                else "HKD" if re.match(r"^200\d{3}\.SZ$", symbol)
+                else "CNY"
+            )
+            if currency != b_share_ccy:
                 errors.append(
-                    f"positions[{index}].currency must be CNY for market CN"
+                    f"positions[{index}].currency must be {b_share_ccy} for market CN ({symbol})"
                 )
         elif market == "HK":
             if not symbol.endswith(".HK"):
                 errors.append(
                     f"positions[{index}].symbol must use .HK for market HK"
                 )
-            if currency != "HKD":
+            if currency not in {"HKD", "CNY", "USD"}:
                 errors.append(
-                    f"positions[{index}].currency must be HKD for market HK"
+                    f"positions[{index}].currency must be HKD (or CNY/USD counter) for market HK"
                 )
         elif market == "US":
-            if symbol.endswith((".SS", ".SZ", ".HK")):
+            if symbol.endswith((".SS", ".SZ", ".BJ", ".HK")):
                 errors.append(
                     f"positions[{index}].symbol suffix conflicts with market US"
                 )
@@ -966,6 +971,118 @@ def build_portfolio_package(
         "portfolio_fit": fit,
     })
     return package
+
+
+def evaluate_allocation_guardrails(
+    positions_payload: Dict[str, Any],
+    weights_payload: Dict[str, Any],
+    *,
+    monthly_expense_base: float | None = None,
+    employer_sector_tag: str | None = None,
+    max_single_issuer_weight: float = 0.30,
+    max_top3_issuer_weight: float = 0.65,
+    max_employer_sector_weight: float = 0.15,
+    min_runway_months: float = 18.0,
+) -> Dict[str, Any]:
+    """Deterministic portfolio guardrails with cross-listing issuer penetration (A+H / ADR+HK)."""
+    pos_by_sym = {
+        normalize_symbol(p.get("symbol") or ""): p
+        for p in (positions_payload.get("positions") or [])
+        if isinstance(p, dict) and p.get("symbol")
+    }
+    has_active_stocks = any(
+        isinstance(p, dict)
+        and float(p.get("quantity") or 0) > 0
+        and str(p.get("asset_type") or "").lower() == "stock"
+        for p in (positions_payload.get("positions") or [])
+    )
+    rows = [
+        r for r in (weights_payload.get("current_weights") or [])
+        if isinstance(r, dict) and r.get("symbol")
+    ]
+    total_value = sum(float(r.get("market_value_base") or 0.0) for r in rows)
+    issuer_weights: Dict[str, float] = {}
+    issuer_members: Dict[str, List[str]] = {}
+    liquid_reserve_value = 0.0
+    employer_sector_value = 0.0
+
+    for r in rows:
+        sym = normalize_symbol(r["symbol"])
+        val = float(r.get("market_value_base") or 0.0)
+        raw_wt = r.get("current_weight")
+        if raw_wt is not None:
+            wt = float(raw_wt)
+        elif total_value > 0:
+            wt = val / total_value
+        else:
+            wt = 0.0
+        pos = pos_by_sym.get(sym, {})
+        asset_type = str(pos.get("asset_type") or r.get("asset_type") or "").lower()
+        bucket = str(pos.get("allocation_bucket") or "").lower()
+        if sym.startswith("CASH") or asset_type == "cash" or bucket in {"cash_reserve", "money_market", "short_bond"}:
+            liquid_reserve_value += val
+        if employer_sector_tag and str(pos.get("sector_tag") or "").lower() == employer_sector_tag.lower():
+            employer_sector_value += val
+        if asset_type == "stock" and wt > 0:
+            issuer_id = str(pos.get("underlying_issuer_id") or sym).strip().upper()
+            issuer_weights[issuer_id] = issuer_weights.get(issuer_id, 0.0) + wt
+            issuer_members.setdefault(issuer_id, []).append(sym)
+
+    ranked_issuers = sorted(issuer_weights.items(), key=lambda kv: kv[1], reverse=True)
+    max_issuer = ranked_issuers[0] if ranked_issuers else (None, 0.0)
+    top3_sum = sum(w for _, w in ranked_issuers[:3])
+    breaches: List[str] = []
+    valuation_missing = has_active_stocks and not issuer_weights
+    if valuation_missing:
+        breaches.append("valuation_missing_for_active_stock_positions")
+    if max_issuer[1] > max_single_issuer_weight + 1e-9:
+        breaches.append(f"single_issuer_cap_breached:{max_issuer[0]}={max_issuer[1]:.4f}")
+    if top3_sum > max_top3_issuer_weight + 1e-9:
+        breaches.append(f"top3_issuer_cap_breached:{top3_sum:.4f}")
+
+    runway_months = None
+    if monthly_expense_base is not None and monthly_expense_base > 0:
+        runway_months = round(liquid_reserve_value / float(monthly_expense_base), 2)
+        if runway_months < min_runway_months:
+            breaches.append(f"liquidity_runway_below_target:{runway_months:.2f}m<{min_runway_months:.1f}m")
+
+    employer_sector_weight = (employer_sector_value / total_value) if (employer_sector_tag and total_value > 0) else None
+    if employer_sector_weight is not None and employer_sector_weight > max_employer_sector_weight + 1e-9:
+        breaches.append(f"employer_sector_overlap_breached:{employer_sector_weight:.4f}")
+
+    guardrail_status = (
+        "valuation_required_for_concentration_guardrails"
+        if valuation_missing
+        else ("within_guardrails" if not breaches else "guardrail_breach_detected")
+    )
+    return {
+        "status": guardrail_status,
+        "single_issuer_max": {
+            "issuer_id": max_issuer[0],
+            "symbols": issuer_members.get(max_issuer[0], []) if max_issuer[0] else [],
+            "weight": round(max_issuer[1], 6),
+            "limit": max_single_issuer_weight,
+            "compliant": max_issuer[1] <= max_single_issuer_weight + 1e-9,
+        },
+        "top3_issuers": {
+            "issuers": [{"issuer_id": k, "symbols": issuer_members[k], "weight": round(w, 6)} for k, w in ranked_issuers[:3]],
+            "combined_weight": round(top3_sum, 6),
+            "limit": max_top3_issuer_weight,
+            "compliant": top3_sum <= max_top3_issuer_weight + 1e-9,
+        },
+        "liquidity_runway": {
+            "liquid_reserve_base": round(liquid_reserve_value, 2),
+            "monthly_expense_base": monthly_expense_base,
+            "runway_months": runway_months,
+            "min_target_months": min_runway_months,
+        },
+        "employer_sector_exposure": {
+            "sector_tag": employer_sector_tag,
+            "weight": round(employer_sector_weight, 6) if employer_sector_weight is not None else None,
+            "limit": max_employer_sector_weight,
+        },
+        "breaches": breaches,
+    }
 
 
 if __name__ == "__main__":

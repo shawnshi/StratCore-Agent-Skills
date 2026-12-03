@@ -24,6 +24,7 @@ import datetime
 import hashlib
 import io
 import json
+import re
 import subprocess
 import sys
 import functools
@@ -190,7 +191,17 @@ def run_quotes(positions_file: Path, cache_dir: Path, symbols: list[str],
         payload = json.loads(completed.stdout.decode("utf-8"))
     except (UnicodeError, ValueError):
         payload = None
-    if completed.returncode != 0 or not isinstance(payload, dict):
+    audit = payload.get("portfolio_batch_audit") if isinstance(payload, dict) else None
+    delayed_advisory_ok = (
+        DECISION_SCOPE in {"research_only", "advisory"}
+        and completed.returncode == 1
+        and isinstance(audit, dict)
+        and bool(audit.get("coverage_complete"))
+        and not audit.get("quote_failed_symbols")
+        and not audit.get("result_error_symbols")
+        and bool(audit.get("stale_quote_symbols"))
+    )
+    if (completed.returncode != 0 and not delayed_advisory_ok) or not isinstance(payload, dict):
         stderr = completed.stderr.decode("utf-8", "replace").strip()[:300]
         return (completed.returncode or 3), {
             "status": "failed",
@@ -198,8 +209,19 @@ def run_quotes(positions_file: Path, cache_dir: Path, symbols: list[str],
             "errors": [stderr or "quote batch did not return a JSON object"],
         }, None
     atomic_bytes(quotes_path, completed.stdout)
-    audit = payload.get("portfolio_batch_audit") or {}
+    audit = audit or {}
     complete = bool(audit.get("complete")) and bool(audit.get("coverage_complete"))
+    if delayed_advisory_ok:
+        return 0, {
+            "status": "complete",
+            "detail_status": "quote_batch_captured_delayed_advisory",
+            "coverage_complete": True,
+            "matched": audit.get("portfolio_matched_count"),
+            "expected": len(audit.get("expected_active_symbols") or []),
+            "stale_quote_symbols": list(audit.get("stale_quote_symbols") or []),
+            "errors": [],
+            "warnings": ["delayed_quotes_advisory_only_not_for_execution"],
+        }, quotes_path
     return (0 if complete else 1), {
         "status": "complete" if complete else "insufficient_data",
         "detail_status": "quote_batch_captured" if complete else "quote_batch_incomplete",
@@ -635,7 +657,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="symbol=path history for the optional risk diagnostic stage")
     parser.add_argument("--risk-fx-history", action="append", default=[],
                         help="PAIR=path fx history (e.g. USDCNY=…) for foreign-currency cash")
+    parser.add_argument("--auto-risk-history", action="store_true",
+                        help="Automatically fetch 1y price and FX histories into inputs/risk_histories/ for risk-diagnostic.")
     parser.add_argument("--risk-base-currency")
+    parser.add_argument("--risk-return-horizon-days", type=int,
+                        help="Return horizon in trading days for risk-diagnostic (e.g. 5 for weekly returns across timezones).")
     parser.add_argument("--risk-diagnostic-out")
     parser.add_argument(
         "--decision-scope",
@@ -745,7 +771,7 @@ def main(argv: list[str] | None = None) -> int:
         plan.append("watchlist")
     if coverage_probes:
         plan.append("coverage-probe")
-    if risk_histories:
+    if risk_histories or args.auto_risk_history:
         plan.append("risk-diagnostic")
     if args.thesis_evidence_file:
         plan.append("daily_sync_with_thesis")
@@ -996,9 +1022,25 @@ def main(argv: list[str] | None = None) -> int:
     replay_code, replay_payload = code, payload
     replay_path = task_dir / "out" / "daily_sync.json"
     atomic_text(replay_path, json.dumps(payload, ensure_ascii=False, indent=2))
-    quotes_complete = (payload.get("completeness") or {}).get("complete") is True
+    comp = payload.get("completeness") or {}
+    quotes_complete = comp.get("complete") is True
+    advisory_delayed_quotes_ok = (
+        DECISION_SCOPE in {"research_only", "advisory"}
+        and comp.get("coverage_complete") is True
+        and not comp.get("missing_symbols")
+        and not comp.get("duplicate_symbols")
+        and not comp.get("extra_symbols")
+        and any(
+            s.get("stage") == "quotes"
+            and (
+                s.get("detail_status") == "quote_batch_captured_delayed_advisory"
+                or s.get("reused") is True
+            )
+            for s in stages
+        )
+    )
     record("daily_sync", code, payload, [str(replay_path)])
-    if not quotes_complete or stages[-1]["status"] not in {"complete", "incomplete"}:
+    if (not quotes_complete and not advisory_delayed_quotes_ok) or stages[-1]["status"] not in {"complete", "incomplete"}:
         summary = finalize_run_summary(
             {"status": "insufficient_evidence", "detail_status": "replay_stage_incomplete",
              "decision_scope": DECISION_SCOPE, "evaluation_epoch": evaluation_epoch},
@@ -1018,6 +1060,8 @@ def main(argv: list[str] | None = None) -> int:
     weights_argv = ["--filepath", str(snapshot_path), "--quotes-file", str(replay_path)]
     if holiday_calendar is not None:
         weights_argv.extend(["--holiday-calendar-file", str(holiday_calendar)])
+    if advisory_delayed_quotes_ok:
+        weights_argv.append("--allow-delayed-advisory")
     code, payload = run_module(rebalance_weights.main, weights_argv)
     # Every row the user reads carries the code *and* the name from the same
     # authorized positions file, so tables never separate the two.
@@ -1132,8 +1176,11 @@ def main(argv: list[str] | None = None) -> int:
             # This limit was recomputed by the weight consumer from the verified
             # calendar and bound source quote; never trust a producer-declared age.
             age_limit = ((row.get("quote") or {}).get("freshness_policy") or {}).get("applied_max_age_seconds")
-            freshness_argv = (["--max-age-seconds", str(age_limit)]
-                              if holiday_calendar is not None and age_limit is not None else [])
+            if advisory_delayed_quotes_ok:
+                freshness_argv = ["--max-age-seconds", "86400"]
+            else:
+                freshness_argv = (["--max-age-seconds", str(age_limit)]
+                                  if holiday_calendar is not None and age_limit is not None else [])
             code, boundary = run_module(
                 watchlist_gate.main,
                 [entry["json_path"], "--quote-snapshot", str(runtime_path)]
@@ -1282,6 +1329,61 @@ def main(argv: list[str] | None = None) -> int:
     # Same placement rule as the coverage probe: it depends on nothing downstream and
     # must never delay the weight calculation.  Unlike the probe, this stage can fail
     # closed (no usable histories), which is recorded as an incomplete stage.
+    if args.auto_risk_history and not risk_histories:
+        import yf as yf_module  # noqa: E402
+        from provider_runtime import provider_batch_session  # noqa: E402
+        hist_dir = task_dir / "inputs" / "risk_histories"
+        hist_dir.mkdir(parents=True, exist_ok=True)
+        base_ccy = str(
+            args.risk_base_currency
+            or positions.get("base_currency")
+            or ((positions.get("portfolio_meta") or {}).get("base_currency"))
+            or "CNY"
+        ).strip().upper()
+        needed_fx: set[str] = set()
+        for pos in positions.get("positions") or []:
+            if not isinstance(pos, dict) or float(pos.get("quantity") or 0) <= 0:
+                continue
+            ccy = str(pos.get("currency") or "").strip().upper()
+            if ccy and ccy != base_ccy:
+                needed_fx.add(ccy)
+        pos_meta_by_sym = {
+            str(p.get("symbol") or "").strip().upper(): p
+            for p in (positions.get("positions") or [])
+            if isinstance(p, dict)
+        }
+        with provider_batch_session():
+            for sym in symbols:
+                safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", sym)
+                out_hist = hist_dir / f"{safe_name}.json"
+                p_meta = pos_meta_by_sym.get(sym.strip().upper(), {})
+                yf_argv = [sym, "--period", "1y", "--interval", "1d",
+                           "--cache-dir", str(cache_dir), "--json"]
+                if p_meta.get("market"):
+                    yf_argv.extend(["--market", str(p_meta["market"])])
+                if p_meta.get("asset_type"):
+                    yf_argv.extend(["--asset-type", str(p_meta["asset_type"])])
+                yf_code, data = run_module(yf_module.main, yf_argv)
+                if isinstance(data, list) and data:
+                    data = data[0]
+                if yf_code == 0 and isinstance(data, dict) and data.get("history"):
+                    atomic_text(out_hist, json.dumps(data, ensure_ascii=False, indent=2))
+                    risk_histories.append({"symbol": sym, "path": str(out_hist)})
+            if not risk_fx_histories:
+                for ccy in sorted(needed_fx):
+                    pair = f"{ccy}{base_ccy}"
+                    out_fx = hist_dir / f"fx_{pair}.json"
+                    fx_code, fx_data = run_module(
+                        yf_module.main,
+                        [f"{pair}=X", "--period", "1y", "--interval", "1d",
+                         "--cache-dir", str(cache_dir), "--json"],
+                    )
+                    if isinstance(fx_data, list) and fx_data:
+                        fx_data = fx_data[0]
+                    if fx_code == 0 and isinstance(fx_data, dict) and fx_data.get("history"):
+                        atomic_text(out_fx, json.dumps(fx_data, ensure_ascii=False, indent=2))
+                        risk_fx_histories.append({"pair": pair, "path": str(out_fx)})
+
     if risk_histories:
         diag_out = (Path(args.risk_diagnostic_out).expanduser().resolve()
                     if args.risk_diagnostic_out else task_dir / "out" / "risk_diagnostic.json")
@@ -1292,6 +1394,8 @@ def main(argv: list[str] | None = None) -> int:
             child.extend(["--fx-history", f"{history['pair']}={history['path']}"])
         if args.risk_base_currency:
             child.extend(["--base-currency", args.risk_base_currency])
+        if args.risk_return_horizon_days is not None:
+            child.extend(["--return-horizon-days", str(args.risk_return_horizon_days)])
         code, payload = run_module(pia_risk_diagnostic.main, child)
         coverage = payload.get("coverage") or {}
         contributions = payload.get("risk_contribution_within_subset") or {}
@@ -1396,7 +1500,7 @@ def main(argv: list[str] | None = None) -> int:
     requested_stages = {"watchlist"} if not args.skip_watchlist else set()
     if coverage_probes:
         requested_stages.add("coverage-probe")
-    if risk_histories:
+    if risk_histories or args.auto_risk_history:
         requested_stages.add("risk-diagnostic")
     if args.thesis_evidence_file:
         requested_stages.add("daily_sync_with_thesis")

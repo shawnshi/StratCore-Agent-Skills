@@ -25,6 +25,8 @@ from pathlib import Path
 SCHEMA_VERSION = "pia_fund_nav_point_v1"
 MANAGERS = {
     "fullgoal": "https://www.fullgoal.com.cn/fundDetail/{code}/index.html",
+    "chinaamc": "https://www.chinaamc.com/fund/{code}/index.shtml",
+    "efunds": "https://www.efunds.com.cn/fund/{code}.shtml",
 }
 NOT_FOUND_MARKERS = ("error_box_404", "您访问的页面不见了")
 NAV_PATTERN = re.compile(
@@ -58,15 +60,25 @@ def parse_nav_points(html: str) -> dict:
     }
 
 
-def fetch_page(url: str, *, timeout: int = 40) -> str:
-    completed = subprocess.run(
-        ["curl", "-sS", "-L", "--compressed", "--max-time", str(timeout),
-         "-A", "Mozilla/5.0", url],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout + 20,
-    )
-    if completed.returncode != 0 or not completed.stdout:
-        raise NavLedgerError("page_read_error")
-    return completed.stdout
+def fetch_page(url: str, *, timeout: int = 40, allow_env_proxy: bool = False) -> str:
+    from secure_transport import anonymous_session, request as secure_request
+    session = anonymous_session(allow_env_proxy=allow_env_proxy)
+    try:
+        resp = secure_request(
+            session, "GET", url,
+            headers={"User-Agent": "Mozilla/5.0"},
+            follow_same_host_https_redirects=True,
+            timeout=timeout,
+        )
+        if resp.status_code != 200 or not resp.content:
+            raise NavLedgerError("page_read_error")
+        return resp.content.decode("utf-8", errors="replace")
+    except NavLedgerError:
+        raise
+    except Exception as exc:
+        raise NavLedgerError("page_read_error") from exc
+    finally:
+        session.close()
 
 
 def build_point(code: str, manager: str, html: str, *, source_locator: str,

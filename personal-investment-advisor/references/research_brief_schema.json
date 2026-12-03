@@ -76,12 +76,14 @@
     "hypothesis_operator": [">=", ">", "<=", "<", "=="],
     "expected_gap_direction": ["above", "below", "equal"],
     "source_tier": [
+      "issuer",
       "company_primary",
       "regulator",
       "exchange",
       "annual_audited_filing",
       "quarterly_filing",
       "current_report",
+      "official_product_data",
       "audited_filing",
       "market_data",
       "secondary",
@@ -89,12 +91,14 @@
     ]
   },
   "primary_source_tiers": [
+    "issuer",
     "company_primary",
     "regulator",
     "exchange",
     "annual_audited_filing",
     "quarterly_filing",
-    "current_report"
+    "current_report",
+    "official_product_data"
   ],
   "legacy_archive_source_tiers": [
     "audited_filing"
@@ -103,6 +107,11 @@
     "CN": "CNY",
     "HK": "HKD",
     "US": "USD"
+  },
+  "market_allowed_currencies": {
+    "CN": ["CNY", "USD", "HKD"],
+    "HK": ["HKD", "CNY", "USD"],
+    "US": ["USD"]
   },
   "strong_types": {
     "non_empty_string_fields": [

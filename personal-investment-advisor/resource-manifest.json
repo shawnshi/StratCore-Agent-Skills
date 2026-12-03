@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "personal-investment-advisor",
-  "generated_at": "2026-11-14T07:48:29+08:00",
+  "generated_at": "2026-11-24T22:51:23+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "9dcf68c6b531bbf3093c61398599c060522c8c083df72283e5cb1522fc76ca17",
+  "skill_md_sha256": "f7976c1b372a9c5e5503a785b775e79258b19bd8a1dc34b63bf2c8a5bfa6ea67",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "9dcf68c6b531bbf3093c61398599c060522c8c083df72283e5cb1522fc76ca17"
+      "sha256": "f7976c1b372a9c5e5503a785b775e79258b19bd8a1dc34b63bf2c8a5bfa6ea67"
     }
   ],
   "top_level_directories": [
@@ -24,11 +24,11 @@
   "resource_directories": [
     {
       "name": "scripts",
-      "file_count": 160
+      "file_count": 162
     },
     {
       "name": "references",
-      "file_count": 47
+      "file_count": 48
     },
     {
       "name": "resources",
@@ -94,7 +94,7 @@
     },
     {
       "path": "references/command-catalog.md",
-      "sha256": "fd7d1c83f616c72f94ea98f36513d9a0acfed071ac665aeb9274c62f78ad7e0c"
+      "sha256": "25bbd4ee74a3593a473e854d82e8deed07faf595086b342c66b3b9c4e2ea2de7"
     },
     {
       "path": "references/company-research.md",
@@ -137,6 +137,10 @@
       "sha256": "d8a6687a3c208209daaf1e303fc291631e77b6d0a5f39d3057fe68556b3cbc24"
     },
     {
+      "path": "references/market_holidays_2026_2027_multi.json",
+      "sha256": "f71bc56becc10983756624c73c879aad6a5e1c194f739b1e5b121037784a4639"
+    },
+    {
       "path": "references/market_holidays_sse_2026.json",
       "sha256": "86ca9530f164a6453ac1cb2831b3f1bff0d433617cb6aa11eb97d61171c934bf"
     },
@@ -146,7 +150,7 @@
     },
     {
       "path": "references/method_profiles.json",
-      "sha256": "b87165cab64e1fe84e63eb610928828ead175ed8386b08091210019a67f84b0c"
+      "sha256": "c48989872f1a7d7fb10aabcaad39459a3af9c4ec511e9d95f13216cffe4308de"
     },
     {
       "path": "references/model-behavior-evaluation.md",
@@ -178,7 +182,7 @@
     },
     {
       "path": "references/portfolio_schema.json",
-      "sha256": "0a15b46019b7e6506b2f4271d282968e6acb55424856c6ef501b942729421ef4"
+      "sha256": "a68c0cef7b0a58e1cc0b43209dbd3d69a31dbe429a71f892cf908527ee6c7d19"
     },
     {
       "path": "references/rebalance_proposal_policy_schema.json",
@@ -202,7 +206,7 @@
     },
     {
       "path": "references/research_brief_schema.json",
-      "sha256": "0286c6d94aa9ab041418780f5a05b86dc3b796d31282ce5ebf2931c54efe76e1"
+      "sha256": "323f5a346c55b9902d9e712cfe7dcc6571bc159f0855acbcac26554b0db7484d"
     },
     {
       "path": "references/research_loop.example.json",
@@ -210,11 +214,11 @@
     },
     {
       "path": "references/research_loop_schema.json",
-      "sha256": "5fead90864ad541a56862618e9f384f933edd4d7cfd52a24e4a913a8949bb5fd"
+      "sha256": "1c787bb49fd7e7bb4d22150aa84c0d334a4f770dfab1c26632be4e8ff02c67c0"
     },
     {
       "path": "references/review_lanes.json",
-      "sha256": "cfc8149c55eb825e1188a6d16355fbafee1142a895ebd1dec9ee337e21eca727"
+      "sha256": "8a5f315844d7ca4d3e659895bf4a1d40a30e37fafe6e4a493c428dd660221e76"
     },
     {
       "path": "references/runtime-operation.md",
@@ -226,11 +230,11 @@
     },
     {
       "path": "references/thesis_red_team_schema.json",
-      "sha256": "3bde33f450f22dfd0302d8ab030abedbff6c42e4abcfa4f16a5b94f645ee52c0"
+      "sha256": "3e9573d9b8deb5a24f0f035317e2b13c312889f54f8f691d4c9f9e5b09dd710f"
     },
     {
       "path": "references/thesis_red_team_v2_schema.json",
-      "sha256": "a42890f750aaa1e96db6feef539cf0bac5f237553e3f3c37912c5ca3b6df36bc"
+      "sha256": "e5cafed4ecca0debd0d0ca2c6e0a005a59208652bd62088abafbcb37872f5e47"
     },
     {
       "path": "resources/.gitkeep",
@@ -238,11 +242,11 @@
     },
     {
       "path": "scripts/active_alpha_scan.py",
-      "sha256": "8d64e982d7235446c3ac09bec98264495d623a8b1d78db650d6b5fed65650f52"
+      "sha256": "4b2f0aa3e7811002b63fddc27b4eb09876f6b3629a2031a425c328601ba790e5"
     },
     {
       "path": "scripts/active_portfolio_constructor.py",
-      "sha256": "4bf0b73df5394309407f0e26b8c50eadb92c1b61b94b5025b736368a5b38ff12"
+      "sha256": "3c3120b56f3bb76de9a84fd0782d8959fcc0dccac7348b4dbe6f31784e512283"
     },
     {
       "path": "scripts/active_research_contract.py",
@@ -254,7 +258,7 @@
     },
     {
       "path": "scripts/akshare_fetcher.py",
-      "sha256": "c56a10fefd6f7b83ebba2cb5b6106a515237d4ae3d4dc77adad323558284fd1e"
+      "sha256": "38400153c300dd1f8644ff6334e3902959f48358711663568b70562dd324c58f"
     },
     {
       "path": "scripts/alpha_validation.py",
@@ -266,7 +270,7 @@
     },
     {
       "path": "scripts/broker_sync.py",
-      "sha256": "e48d167d73448cad673f8d808772787898514e214758cab3deed9082cd1e47ad"
+      "sha256": "afdf51ed87d9f5e67dc2b3e44baa22db3c76d834bde6dfd5f25ca2c12e970340"
     },
     {
       "path": "scripts/check_environment.py",
@@ -274,7 +278,7 @@
     },
     {
       "path": "scripts/cn_actionability_gate.py",
-      "sha256": "21bbbf37f21b99f1859ed1e0a0fb2c49bced7561b57aa67cd68c664c52e08a34"
+      "sha256": "6939d810b59aa22ddd6becba0b7ed10c9f98f482e2173e3b1e9d0fb735885243"
     },
     {
       "path": "scripts/cn_filing_facts.py",
@@ -290,7 +294,7 @@
     },
     {
       "path": "scripts/dashboard_catalog.py",
-      "sha256": "a707112270931e7e791a44fe83f7cb2914a6da36f5620d382b27a5942b05a02b"
+      "sha256": "4eb7d83990f15db07a76f40618c3b63c36649109e959acdffbb4d1454db2ef0e"
     },
     {
       "path": "scripts/dashboard_gate.py",
@@ -302,15 +306,15 @@
     },
     {
       "path": "scripts/decision_outcome_report.py",
-      "sha256": "7026c3f06b9297e263bdcbf46eacc5975396aa4f75c087c834ac5077992fd36b"
+      "sha256": "13a48c8e9e27f82fb945b60b098c954bce60381de9df56827b73fe3aefff74b6"
     },
     {
       "path": "scripts/evidence_channels.py",
-      "sha256": "219259c2ea45e53c582ace02a3ce650f8ae231adedf7594cb783e8be88a06987"
+      "sha256": "a8c91ddc1fd203824d3876042b88e23b7c91fa4be903a4a1e5dfaf2de0fc7511"
     },
     {
       "path": "scripts/fund_nav_ledger.py",
-      "sha256": "7c57c0c6cafb42d34a8f452af472b4c4048c7a52760ce186368ce4e19d919e50"
+      "sha256": "e352c045dfb0439284aa5312ccc25eaa6cd1d0afe9cdd70da5298e1165abf471"
     },
     {
       "path": "scripts/history_integrity_gate.py",
@@ -318,7 +322,7 @@
     },
     {
       "path": "scripts/instrument_gate.py",
-      "sha256": "737fa9a6d600b594dea66bff0cb127f8bef5d05549eda6e832a669c299b3216b"
+      "sha256": "5ca7566945a25165fc485bbb824b2b0a1dc37d93e3c057697dafe866be2b365a"
     },
     {
       "path": "scripts/instrument_labels.py",
@@ -334,7 +338,7 @@
     },
     {
       "path": "scripts/management_claim_tracker.py",
-      "sha256": "f3a13dcfa2b9d6c8bd836caf7ce0a7a54153462a2c941b110cafd82905ba37a9"
+      "sha256": "29655a7e7ff1972fdd3fd9de8c0c40beef368599f07c72aa8771aa4e83e6ab55"
     },
     {
       "path": "scripts/manual_boundary_audit.py",
@@ -342,11 +346,11 @@
     },
     {
       "path": "scripts/market_calendar.py",
-      "sha256": "06faebb6e6435973543d9940f059d14ede4ffa42c92eae9d62d27e2fc1203ddc"
+      "sha256": "c04b5f995fbc8386650aa7d605e4ef551b590fa51796cf0d6c3e992530bbfbe9"
     },
     {
       "path": "scripts/ordinary_equity_contract.py",
-      "sha256": "52d434d1b40a8fddaf1371cd05ec1992d2154dedfe6f7ef49676716aeeef9270"
+      "sha256": "bb024f258422446d304e601542051f6254bb36b11bd8d6282acc33f0700a0814"
     },
     {
       "path": "scripts/personal_risk_budget.py",
@@ -354,7 +358,7 @@
     },
     {
       "path": "scripts/pia.py",
-      "sha256": "cd044744f7153c0a3055c0cf266c40783cccdf0f4dc909d1fc87dd9623c25495"
+      "sha256": "081a483bca88df8310c1740b1db4819a5921d072ef20b203602fe551c8df792a"
     },
     {
       "path": "scripts/pia_build.py",
@@ -362,7 +366,7 @@
     },
     {
       "path": "scripts/pia_daily.py",
-      "sha256": "6e7b9c4d43f6c48e9418bd4354bedb4d78b6a5dad0ddeff1cdca1724b7e80256"
+      "sha256": "138690a332c4743f0c46b590a2b09f0541a8b6f3f48370958da448dd0c5d25e0"
     },
     {
       "path": "scripts/pia_dilution.py",
@@ -390,7 +394,7 @@
     },
     {
       "path": "scripts/pia_fact_prepare.py",
-      "sha256": "8adf534d36ac6853bce74e7426a6e2cbb6b2d88a1c9c49267d8e8710e5bb6428"
+      "sha256": "7af9ae7d9bd23811e282f3851eb3c32e354f8bca9a5e4bc4ad89a5a3829ee4f4"
     },
     {
       "path": "scripts/pia_fundamental_diagnostic.py",
@@ -405,8 +409,12 @@
       "sha256": "b0b072a572d4392a2fac2d9f985566e0af3198a5bdb6865a099822c91a97b6d2"
     },
     {
+      "path": "scripts/pia_intents.py",
+      "sha256": "bb76f5bc4c9d1a179cfb367be87e4391b80dfd58098f637467e143e7ecdeb419"
+    },
+    {
       "path": "scripts/pia_isolated_loop.py",
-      "sha256": "29508f1c958d164240131aef660072f347ac83a9643f1922715d53fba04a87d2"
+      "sha256": "8b41070ad7964304f5d16cd1fe167fb5f4eb53eec341213f0466f224c326591d"
     },
     {
       "path": "scripts/pia_labels.py",
@@ -418,7 +426,7 @@
     },
     {
       "path": "scripts/pia_refresh.py",
-      "sha256": "afcfc79896e2b02b5a1fa0b1eff3c2555339d0f1f3d06075e8207a276ce58005"
+      "sha256": "a863a6c0e70340774c6107619ab5885f7cce292ae623ba58ab1cb0d19a63248e"
     },
     {
       "path": "scripts/pia_report.py",
@@ -426,7 +434,7 @@
     },
     {
       "path": "scripts/pia_research_loop.py",
-      "sha256": "16eaa3e2662b25cf9ed93a65d4028e794f627dccef04388cb883e73e92ad2f2d"
+      "sha256": "7e6fa932d6267304e82539805949616e0f960eb26a623e77315b4184cd0dbbd4"
     },
     {
       "path": "scripts/pia_research_prepare.py",
@@ -438,15 +446,15 @@
     },
     {
       "path": "scripts/pia_review_pack.py",
-      "sha256": "141443aa810bcdd800f55329cbaea10c0c4e39b203fd00a4b9350d4fc46afbe7"
+      "sha256": "b6d0b43d8e6be4d28bb5039c73d41cac3cb6e5138c79ca88f4b4fa4bd3d4ea16"
     },
     {
       "path": "scripts/pia_risk_diagnostic.py",
-      "sha256": "3851a0420b4d9b47c0c1f0cc03d404783b851d4434763deaf4ff3c5416eef629"
+      "sha256": "0bcb4d77602d2cfa9a053bbba936ed6c91f970326c18b2963760650f2e79cddf"
     },
     {
       "path": "scripts/pia_thesis_ledger.py",
-      "sha256": "ff596d0a524cf8acd08e824cab4e9759a3aa93f63031beb291550811889c31ee"
+      "sha256": "bd8eaec883c3b520e976ceae3997f7c8e44467f87558ea459c7954283afd0572"
     },
     {
       "path": "scripts/pia_trigger_ledger.py",
@@ -454,11 +462,11 @@
     },
     {
       "path": "scripts/portfolio_loader.py",
-      "sha256": "d3d447aa282fc1e4758da63c9316173a7196b1a5782ba1af357c53d3573ae78f"
+      "sha256": "7db75919d8d4a53a26d0cfff33bcf3bd8bf4246f495844c374ce1becb1110185"
     },
     {
       "path": "scripts/portfolio_scenario_analyzer.py",
-      "sha256": "b5c028c1383914e374d2fd53ad5022126ca2b49aa614ee15215abfa5bd76f810"
+      "sha256": "abb3c935003615ec5fcab37b7e69de2a9c5a21528a4d1d4976e30fc3cdd2e5cc"
     },
     {
       "path": "scripts/position_limits.py",
@@ -466,15 +474,15 @@
     },
     {
       "path": "scripts/process_budget.py",
-      "sha256": "7418668bf4dc93d47a39d7dc947178e4a3aeb14614b1396b7963b1906ce846e1"
+      "sha256": "c6dd495c587f72efbb0a96cbf5087a733a2e575e4663f58b6ea04c499875a6ad"
     },
     {
       "path": "scripts/provider_runtime.py",
-      "sha256": "6a9486a61b041e6d2c4d39fdf6bc528e5c5d5eb5a2866773b0060a3f7c88d337"
+      "sha256": "c1c550dece1f0430ee2727e9606527b4c874421306dfba79134c2a9e37280018"
     },
     {
       "path": "scripts/quality_screener.py",
-      "sha256": "0b8e25cc0807a2ec9a742a6a4c20fd73533dff5808cbcee96ab8ccbea868960d"
+      "sha256": "f9bbde74a4956babf536b13faee334d759a4837f60d535995b68fc5680444006"
     },
     {
       "path": "scripts/quote_evidence_contract.py",
@@ -482,7 +490,7 @@
     },
     {
       "path": "scripts/quote_fallback.py",
-      "sha256": "bc13129c48b7003d1f5b7fea83fb6b311045b8af80073f92ad29fb22aad5c925"
+      "sha256": "e61f753e5a6f4de25c03938e9639c5ec68e36107e35a6c9d624b095490c1de54"
     },
     {
       "path": "scripts/rebalance_optimizer.py",
@@ -502,19 +510,19 @@
     },
     {
       "path": "scripts/research_brief_gate.py",
-      "sha256": "5ee9989fcc154e2c139f4553cd4e0d6af12592b22e508164e47068dbd706a67b"
+      "sha256": "199f77ea926b4ec45fc2e87a5c969126f4337900f0d16b37a27e75030686b6b7"
     },
     {
       "path": "scripts/save_dashboard.py",
-      "sha256": "5ba4d7c5114ca5fff285ad756a9481c844b46db7858804eb4b656e9c00533b4f"
+      "sha256": "881d6f1cea277529693ed3f17fad542b27f54fc0fbdaf9951d9bdd5199b98bdf"
     },
     {
       "path": "scripts/sec_edgar_fundamentals.py",
-      "sha256": "bd2ff81fb5d47dc35e52ce5d68716613147fd799c5f3e78222dfb0f8f9e39c29"
+      "sha256": "8e8173b6d62e8192dfc0111f55139894e9a2fb3fdad3d320e72cd56058c4a44e"
     },
     {
       "path": "scripts/secure_transport.py",
-      "sha256": "b17d059962878bc68505340826a42af6fb7c194427bae5d87774795590c3d1c0"
+      "sha256": "58e2f4b2c5ea4ad9a5eb761285ba4960fd8d8f64d8b6cfb555ebed0e6506d9a9"
     },
     {
       "path": "scripts/source_timing_contract.py",
@@ -526,7 +534,7 @@
     },
     {
       "path": "scripts/sync_outcomes.py",
-      "sha256": "d73007e262b89d1aa2fc132e1ba81788bc0848a46a4df694dd041c8bd0d77b88"
+      "sha256": "5cfc8049e3bc6e9e5e8f2de3a4c13807549f45747826063d1f43b75536ae9c54"
     },
     {
       "path": "scripts/test_cn_actionability_gate.py",
@@ -594,7 +602,7 @@
     },
     {
       "path": "scripts/test_p0_thesis_source_binding.py",
-      "sha256": "9d2d9f01bc85d23d8d970e339b986f4b12788af7db69f4e7a98e43adfac9d60a"
+      "sha256": "af7fc07625a4db1aff8ccf078bf81f3b2cf1ce75ff34ab424fea259d127d7d4e"
     },
     {
       "path": "scripts/test_p0_valuation_contract.py",
@@ -622,7 +630,7 @@
     },
     {
       "path": "scripts/test_p1_dashboard_ashare_contracts.py",
-      "sha256": "aa2f3a54c8fb9bc37842bf6d7b176ea94ced54d871afaa1df8311ac40ead7070"
+      "sha256": "640bc2c0f93749bfdee51d8ad5f75bbc8b2f9f202a948519486b528a53ed9547"
     },
     {
       "path": "scripts/test_p1_dashboard_source_freshness.py",
@@ -646,7 +654,7 @@
     },
     {
       "path": "scripts/test_p1_market_calendar.py",
-      "sha256": "dd7bca1d7940b8a40f08c00568f118e5293899d196585c5a56dd2689af8460c9"
+      "sha256": "a01289811078a367e54d7da959a80b9886674cbaaefd1831b9ea2db68c4e4e74"
     },
     {
       "path": "scripts/test_p1_persistence_integrity.py",
@@ -678,7 +686,7 @@
     },
     {
       "path": "scripts/test_p1_sec_edgar_fundamentals.py",
-      "sha256": "04c57cff2fc7e9de475b45c67e37329f40fa4b49c43fdf448879e06b9ffe99c5"
+      "sha256": "405fdd99f2db41b1bb2537cf20393d33c072b32e52b2da110769c5713d5a4b76"
     },
     {
       "path": "scripts/test_p1_share_change.py",
@@ -714,7 +722,7 @@
     },
     {
       "path": "scripts/test_p1p2_research_workflow.py",
-      "sha256": "38c7f087034b2fb7de2101ef1f6a1828ee64ba19470c58ca9fcbef59f19f240d"
+      "sha256": "0ae23af866f3022b06c8792cfb3f6a4812ecdfc3e3b26087b91e5d43dabe1cc0"
     },
     {
       "path": "scripts/test_p2_active_stage_output.py",
@@ -762,7 +770,7 @@
     },
     {
       "path": "scripts/test_p2_quote_fallback.py",
-      "sha256": "84606381ce43c0df80c9407df456623ff8b85a74b868dc94a62ef3366ce5fe72"
+      "sha256": "db5db5b9665fa21bd53186fdb3fc2006207c63d1c30bc4b42f960eb189afcfd7"
     },
     {
       "path": "scripts/test_p2_refresh_snapshot.py",
@@ -807,6 +815,10 @@
     {
       "path": "scripts/test_pia_audit_regressions.py",
       "sha256": "facbd604c783c64d507454a18a8772ae174d463c59eace58f60f234b8caaf81b"
+    },
+    {
+      "path": "scripts/test_pia_v2_refactor.py",
+      "sha256": "69ed3951d059023bf39652654e87be199bd66a8c6e1036abf2db5f4a82d8f6ce"
     },
     {
       "path": "scripts/test_provider_ipc_buffers.py",
@@ -858,7 +870,7 @@
     },
     {
       "path": "scripts/thesis_evidence_gate.py",
-      "sha256": "aec6b7b695705aa0d465146d12aba39781458b03735b82a70bc00b377efdd27e"
+      "sha256": "62f4db195695d41fb2b453663f7eb87fc3a0b4fcaf314dbea5635749c9617bad"
     },
     {
       "path": "scripts/thesis_source_binding.py",
@@ -874,7 +886,7 @@
     },
     {
       "path": "scripts/yf.py",
-      "sha256": "e334a55c2cd9951033cac897e40a181f832cd8df6187026a8104e04f0e1c46ac"
+      "sha256": "759b15c830851a0682783e6353ab14b9f3805369687491c06a3dca38c820d835"
     }
   ],
   "declared_local_dependencies": [
@@ -894,7 +906,7 @@
       "path": "references/command-catalog.md",
       "exists": true,
       "resolved_path": "personal-investment-advisor/references/command-catalog.md",
-      "sha256": "fd7d1c83f616c72f94ea98f36513d9a0acfed071ac665aeb9274c62f78ad7e0c"
+      "sha256": "25bbd4ee74a3593a473e854d82e8deed07faf595086b342c66b3b9c4e2ea2de7"
     },
     {
       "path": "references/company-research.md",
@@ -909,10 +921,10 @@
       "sha256": "01ab605b3578c559d0e379e57598a1268f2e9da881ee065c832b71a947a08428"
     },
     {
-      "path": "references/market_holidays_sse_szse_2026.json",
+      "path": "references/market_holidays_2026_2027_multi.json",
       "exists": true,
-      "resolved_path": "personal-investment-advisor/references/market_holidays_sse_szse_2026.json",
-      "sha256": "dfd27faeb0ed1b2514b19d4527ab35862f1e2a51baafa78ab268bbcc4cc9f737"
+      "resolved_path": "personal-investment-advisor/references/market_holidays_2026_2027_multi.json",
+      "sha256": "f71bc56becc10983756624c73c879aad6a5e1c194f739b1e5b121037784a4639"
     },
     {
       "path": "references/p1p2-research-workflow.md",
@@ -927,16 +939,16 @@
       "sha256": "0ed0bf66d30f12bf15feafc0d649c2e397f334ab12f40a580abb7189fb69fe22"
     },
     {
+      "path": "references/research-loop.md",
+      "exists": true,
+      "resolved_path": "personal-investment-advisor/references/research-loop.md",
+      "sha256": "33990d67647ee3d902f55b94bfa43924d6b57a9348d7766198459d5692fed785"
+    },
+    {
       "path": "scripts/pia.py",
       "exists": true,
       "resolved_path": "personal-investment-advisor/scripts/pia.py",
-      "sha256": "cd044744f7153c0a3055c0cf266c40783cccdf0f4dc909d1fc87dd9623c25495"
-    },
-    {
-      "path": "scripts/yf.py",
-      "exists": true,
-      "resolved_path": "personal-investment-advisor/scripts/yf.py",
-      "sha256": "e334a55c2cd9951033cac897e40a181f832cd8df6187026a8104e04f0e1c46ac"
+      "sha256": "081a483bca88df8310c1740b1db4819a5921d072ef20b203602fe551c8df792a"
     }
   ],
   "missing_declared_dependencies": []

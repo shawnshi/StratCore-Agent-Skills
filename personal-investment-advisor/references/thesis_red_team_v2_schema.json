@@ -57,7 +57,7 @@
       "required": ["evidence_id", "source_tier", "source_locator", "published_at", "retrieved_at", "content_sha256", "claim"],
       "properties": {
         "evidence_id": {"type": "string", "minLength": 1},
-        "source_tier": {"enum": ["issuer", "exchange", "regulator", "audited_filing", "official_product_data"]},
+        "source_tier": {"enum": ["issuer", "company_primary", "exchange", "regulator", "audited_filing", "annual_audited_filing", "quarterly_filing", "current_report", "official_product_data"]},
         "source_locator": {"type": "string", "format": "uri", "pattern": "^https?://"},
         "published_at": {"type": "string", "format": "date-time"},
         "retrieved_at": {"type": "string", "format": "date-time"},

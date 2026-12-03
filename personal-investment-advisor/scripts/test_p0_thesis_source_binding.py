@@ -257,14 +257,38 @@ class SourceBindingTests(unittest.TestCase):
 
     def test_symlink_escape(self):
         link = self.root / 'link.json'
+        local_rel = 'link.json'
         try:
             link.symlink_to(self.source_path)
         except OSError as exc:
-            # Windows commonly requires developer mode. Do not silently skip the
-            # escape gate; a junction escape is tested by the runner if needed.
-            self.fail('symlink gate unavailable: ' + str(exc))
-        self.pack['evidence_items'][3]['local_path'] = 'link.json'
+            if os.name == 'nt':
+                target_dir = self.root / 'real_dir'
+                target_dir.mkdir(exist_ok=True)
+                (target_dir / 'source.json').write_bytes(self.source_path.read_bytes())
+                junc_dir = self.root / 'junc_dir'
+                proc = subprocess.run(
+                    ['cmd', '/c', 'mklink', '/J', str(junc_dir), str(target_dir)],
+                    capture_output=True, text=True, check=False,
+                )
+                if proc.returncode != 0:
+                    self.fail('symlink and junction gates unavailable: ' + str(exc))
+                local_rel = 'junc_dir/source.json'
+            else:
+                self.fail('symlink gate unavailable: ' + str(exc))
+        self.pack['evidence_items'][3]['local_path'] = local_rel
         self.assert_no_hit(self.evaluate(), 'evidence_link_forbidden')
+
+    def test_attested_scope_and_bound_non_hits_close_v2_gate(self):
+        self.fact['value'] = 11
+        self.claim['conclusion'] = 'no_fatal_breach_verified'
+        self.write_source()
+        for scope in ('macro', 'sector', 'regulatory'):
+            self.pack['scope_coverage'][scope]['semantic_review_attested'] = True
+        report = self.evaluate()
+        self.assertEqual(report['status'], 'complete')
+        self.assertEqual(report['evidence_status'], 'ok')
+        self.assertEqual(report['fatal_event_status'], 'scoped_conditions_verified_no_breach')
+        self.assertIn('residual_unknowns', report)
 
     def test_condition_identity_and_versions(self):
         for key, value in [('condition_version', 2), ('condition_version', True),

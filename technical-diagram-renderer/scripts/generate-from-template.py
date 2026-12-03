@@ -13,6 +13,7 @@ tracks the showcase quality more closely than the previous generic renderer.
 from __future__ import annotations
 
 import copy
+import hashlib
 import importlib.util
 import json
 import math
@@ -20,6 +21,7 @@ import os
 import re
 import sys
 import tempfile
+import unicodedata
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from types import ModuleType
@@ -138,39 +140,39 @@ STYLE_PROFILES: Dict[int, Dict[str, object]] = {
         "shadow": True,
         "title_align": "center",
         "title_fill": "#111827",
-        "title_size": 30,
-        "subtitle_fill": "#6b7280",
+        "title_size": 28,
+        "subtitle_fill": "#4b5563",
         "subtitle_size": 14,
         "node_fill": "#ffffff",
-        "node_stroke": "#d1d5db",
+        "node_stroke": "#64748b",
         "node_radius": 10,
         "node_shadow": "url(#shadowSoft)",
         "section_fill": "none",
-        "section_stroke": "#dbe5f1",
+        "section_stroke": "#94a3b8",
         "section_dash": "6 5",
-        "section_label_fill": "#2563eb",
-        "section_sub_fill": "#94a3b8",
+        "section_label_fill": "#1d4ed8",
+        "section_sub_fill": "#475569",
         "title_divider": False,
         "section_upper": True,
-        "arrow_width": 2.4,
+        "arrow_width": 2.1,
         "arrow_colors": {
-            "control": "#7c3aed",
-            "write": "#10b981",
-            "read": "#2563eb",
-            "data": "#f97316",
-            "async": "#7c3aed",
-            "feedback": "#ef4444",
-            "neutral": "#6b7280",
+            "control": "#6d28d9",
+            "write": "#047857",
+            "read": "#1d4ed8",
+            "data": "#b45309",
+            "async": "#0f766e",
+            "feedback": "#b91c1c",
+            "neutral": "#4b5563",
         },
         "arrow_label_bg": "#ffffff",
-        "arrow_label_opacity": 0.94,
-        "arrow_label_fill": "#6b7280",
-        "type_label_fill": "#9ca3af",
-        "type_label_size": 12,
+        "arrow_label_opacity": 0.95,
+        "arrow_label_fill": "#374151",
+        "type_label_fill": "#4b5563",
+        "type_label_size": 11,
         "text_primary": "#111827",
-        "text_secondary": "#6b7280",
-        "text_muted": "#94a3b8",
-        "legend_fill": "#6b7280",
+        "text_secondary": "#4b5563",
+        "text_muted": "#4b5563",
+        "legend_fill": "#374151",
     },
     2: {
         "name": "Dark Terminal",
@@ -179,7 +181,7 @@ STYLE_PROFILES: Dict[int, Dict[str, object]] = {
         "shadow": False,
         "title_align": "center",
         "title_fill": "#e2e8f0",
-        "title_size": 30,
+        "title_size": 28,
         "subtitle_fill": "#94a3b8",
         "subtitle_size": 14,
         "node_fill": "#111827",
@@ -187,31 +189,31 @@ STYLE_PROFILES: Dict[int, Dict[str, object]] = {
         "node_radius": 10,
         "node_shadow": "",
         "section_fill": "rgba(15,23,42,0.28)",
-        "section_stroke": "#334155",
+        "section_stroke": "#475569",
         "section_dash": "7 6",
         "section_label_fill": "#38bdf8",
-        "section_sub_fill": "#64748b",
+        "section_sub_fill": "#94a3b8",
         "title_divider": False,
         "section_upper": True,
-        "arrow_width": 2.3,
+        "arrow_width": 2.1,
         "arrow_colors": {
-            "control": "#a855f7",
-            "write": "#22c55e",
+            "control": "#c084fc",
+            "write": "#34d399",
             "read": "#38bdf8",
             "data": "#fb7185",
-            "async": "#f59e0b",
-            "feedback": "#f97316",
+            "async": "#fbbf24",
+            "feedback": "#fb923c",
             "neutral": "#94a3b8",
         },
         "arrow_label_bg": "#0f172a",
         "arrow_label_opacity": 0.92,
-        "arrow_label_fill": "#cbd5e1",
-        "type_label_fill": "#64748b",
-        "type_label_size": 12,
+        "arrow_label_fill": "#e2e8f0",
+        "type_label_fill": "#94a3b8",
+        "type_label_size": 11,
         "text_primary": "#e2e8f0",
         "text_secondary": "#94a3b8",
-        "text_muted": "#64748b",
-        "legend_fill": "#94a3b8",
+        "text_muted": "#94a3b8",
+        "legend_fill": "#cbd5e1",
     },
     3: {
         "name": "Blueprint",
@@ -220,7 +222,7 @@ STYLE_PROFILES: Dict[int, Dict[str, object]] = {
         "shadow": False,
         "title_align": "center",
         "title_fill": "#e0f2fe",
-        "title_size": 30,
+        "title_size": 28,
         "subtitle_fill": "#7dd3fc",
         "subtitle_size": 14,
         "node_fill": "#0b3b5e",
@@ -228,16 +230,16 @@ STYLE_PROFILES: Dict[int, Dict[str, object]] = {
         "node_radius": 8,
         "node_shadow": "",
         "section_fill": "none",
-        "section_stroke": "#0ea5e9",
+        "section_stroke": "#38bdf8",
         "section_dash": "6 4",
         "section_label_fill": "#67e8f9",
         "section_sub_fill": "#7dd3fc",
         "title_divider": False,
         "section_upper": True,
-        "arrow_width": 2.1,
+        "arrow_width": 2.0,
         "arrow_colors": {
             "control": "#67e8f9",
-            "write": "#22d3ee",
+            "write": "#34d399",
             "read": "#38bdf8",
             "data": "#fde047",
             "async": "#c084fc",
@@ -245,7 +247,7 @@ STYLE_PROFILES: Dict[int, Dict[str, object]] = {
             "neutral": "#bae6fd",
         },
         "arrow_label_bg": "#082f49",
-        "arrow_label_opacity": 0.9,
+        "arrow_label_opacity": 0.92,
         "arrow_label_fill": "#e0f2fe",
         "type_label_fill": "#7dd3fc",
         "type_label_size": 11,
@@ -261,39 +263,39 @@ STYLE_PROFILES: Dict[int, Dict[str, object]] = {
         "shadow": False,
         "title_align": "left",
         "title_fill": "#111827",
-        "title_size": 18,
-        "subtitle_fill": "#9ca3af",
+        "title_size": 20,
+        "subtitle_fill": "#4b5563",
         "subtitle_size": 13,
         "node_fill": "#f9fafb",
-        "node_stroke": "#e5e7eb",
+        "node_stroke": "#64748b",
         "node_radius": 4,
         "node_shadow": "",
         "section_fill": "none",
-        "section_stroke": "#e5e7eb",
+        "section_stroke": "#94a3b8",
         "section_dash": "",
-        "section_label_fill": "#9ca3af",
-        "section_sub_fill": "#d1d5db",
+        "section_label_fill": "#4b5563",
+        "section_sub_fill": "#64748b",
         "title_divider": True,
         "section_upper": True,
         "arrow_width": 1.8,
         "arrow_colors": {
-            "control": "#3b82f6",
-            "write": "#3b82f6",
-            "read": "#3b82f6",
-            "data": "#3b82f6",
-            "async": "#9ca3af",
-            "feedback": "#9ca3af",
-            "neutral": "#d1d5db",
+            "control": "#1d4ed8",
+            "write": "#0f766e",
+            "read": "#1d4ed8",
+            "data": "#334155",
+            "async": "#4b5563",
+            "feedback": "#4b5563",
+            "neutral": "#64748b",
         },
         "arrow_label_bg": "#ffffff",
         "arrow_label_opacity": 0.96,
-        "arrow_label_fill": "#6b7280",
-        "type_label_fill": "#9ca3af",
+        "arrow_label_fill": "#374151",
+        "type_label_fill": "#4b5563",
         "type_label_size": 11,
         "text_primary": "#111827",
         "text_secondary": "#374151",
-        "text_muted": "#9ca3af",
-        "legend_fill": "#6b7280",
+        "text_muted": "#4b5563",
+        "legend_fill": "#374151",
     },
     5: {
         "name": "Glassmorphism",
@@ -302,35 +304,35 @@ STYLE_PROFILES: Dict[int, Dict[str, object]] = {
         "shadow": True,
         "title_align": "center",
         "title_fill": "#f8fafc",
-        "title_size": 30,
+        "title_size": 28,
         "subtitle_fill": "#cbd5e1",
         "subtitle_size": 14,
         "node_fill": "rgba(255,255,255,0.12)",
-        "node_stroke": "rgba(255,255,255,0.28)",
-        "node_radius": 18,
+        "node_stroke": "rgba(255,255,255,0.38)",
+        "node_radius": 16,
         "node_shadow": "url(#shadowGlass)",
         "section_fill": "rgba(255,255,255,0.05)",
-        "section_stroke": "rgba(255,255,255,0.18)",
+        "section_stroke": "rgba(255,255,255,0.24)",
         "section_dash": "7 6",
         "section_label_fill": "#e2e8f0",
         "section_sub_fill": "#94a3b8",
         "title_divider": False,
         "section_upper": True,
-        "arrow_width": 2.2,
+        "arrow_width": 2.1,
         "arrow_colors": {
             "control": "#c084fc",
             "write": "#34d399",
             "read": "#60a5fa",
             "data": "#fb923c",
             "async": "#f472b6",
-            "feedback": "#f59e0b",
+            "feedback": "#fbbf24",
             "neutral": "#cbd5e1",
         },
-        "arrow_label_bg": "rgba(15,23,42,0.7)",
+        "arrow_label_bg": "rgba(15,23,42,0.82)",
         "arrow_label_opacity": 1,
-        "arrow_label_fill": "#e2e8f0",
+        "arrow_label_fill": "#f1f5f9",
         "type_label_fill": "#cbd5e1",
-        "type_label_size": 12,
+        "type_label_size": 11,
         "text_primary": "#f8fafc",
         "text_secondary": "#cbd5e1",
         "text_muted": "#94a3b8",
@@ -344,38 +346,38 @@ STYLE_PROFILES: Dict[int, Dict[str, object]] = {
         "title_align": "left",
         "title_fill": "#141413",
         "title_size": 24,
-        "subtitle_fill": "#8f8a80",
+        "subtitle_fill": "#57534e",
         "subtitle_size": 13,
         "node_fill": "#fffcf7",
-        "node_stroke": "#d9d0c3",
+        "node_stroke": "#78716c",
         "node_radius": 10,
         "node_shadow": "",
         "section_fill": "none",
-        "section_stroke": "#ded8cf",
+        "section_stroke": "#a8a29e",
         "section_dash": "5 4",
-        "section_label_fill": "#8b7355",
-        "section_sub_fill": "#b4aba0",
+        "section_label_fill": "#78593a",
+        "section_sub_fill": "#57534e",
         "title_divider": True,
         "section_upper": True,
         "arrow_width": 2.0,
         "arrow_colors": {
-            "control": "#d97757",
-            "write": "#7b8b5c",
-            "read": "#8c6f5a",
-            "data": "#b45309",
-            "async": "#9a6fb0",
-            "feedback": "#d97757",
-            "neutral": "#8f8a80",
+            "control": "#b5492a",
+            "write": "#3f6212",
+            "read": "#0369a1",
+            "data": "#92400e",
+            "async": "#6b21a8",
+            "feedback": "#9f1239",
+            "neutral": "#57534e",
         },
         "arrow_label_bg": "#f8f6f3",
         "arrow_label_opacity": 0.96,
-        "arrow_label_fill": "#6b6257",
-        "type_label_fill": "#a29a8f",
+        "arrow_label_fill": "#44403c",
+        "type_label_fill": "#57534e",
         "type_label_size": 11,
         "text_primary": "#141413",
-        "text_secondary": "#6b6257",
-        "text_muted": "#a29a8f",
-        "legend_fill": "#6b6257",
+        "text_secondary": "#44403c",
+        "text_muted": "#57534e",
+        "legend_fill": "#44403c",
     },
     7: {
         "name": "Clean Green",
@@ -385,39 +387,56 @@ STYLE_PROFILES: Dict[int, Dict[str, object]] = {
         "title_align": "left",
         "title_fill": "#0f172a",
         "title_size": 24,
-        "subtitle_fill": "#64748b",
+        "subtitle_fill": "#475569",
         "subtitle_size": 13,
         "node_fill": "#ffffff",
-        "node_stroke": "#dce5e3",
-        "node_radius": 14,
+        "node_stroke": "#64748b",
+        "node_radius": 12,
         "node_shadow": "",
         "section_fill": "none",
-        "section_stroke": "#e2e8f0",
+        "section_stroke": "#94a3b8",
         "section_dash": "5 4",
-        "section_label_fill": "#10a37f",
-        "section_sub_fill": "#94a3b8",
+        "section_label_fill": "#047857",
+        "section_sub_fill": "#475569",
         "title_divider": True,
         "section_upper": True,
         "arrow_width": 2.0,
         "arrow_colors": {
-            "control": "#10a37f",
+            "control": "#047857",
             "write": "#0f766e",
-            "read": "#0891b2",
-            "data": "#f59e0b",
-            "async": "#64748b",
-            "feedback": "#10a37f",
-            "neutral": "#94a3b8",
+            "read": "#0369a1",
+            "data": "#b45309",
+            "async": "#4338ca",
+            "feedback": "#6d28d9",
+            "neutral": "#475569",
         },
         "arrow_label_bg": "#ffffff",
         "arrow_label_opacity": 0.96,
-        "arrow_label_fill": "#475569",
-        "type_label_fill": "#94a3b8",
+        "arrow_label_fill": "#334155",
+        "type_label_fill": "#475569",
         "type_label_size": 11,
         "text_primary": "#0f172a",
-        "text_secondary": "#475569",
-        "text_muted": "#94a3b8",
-        "legend_fill": "#475569",
+        "text_secondary": "#334155",
+        "text_muted": "#475569",
+        "legend_fill": "#334155",
     },
+}
+
+SUPPORTED_PROFILES: Set[str] = {
+    "standalone",
+    "web-slide",
+    "journal-single",
+    "journal-double",
+}
+
+JOURNAL_PHYSICAL_MM: Dict[str, float] = {
+    "journal-single": 89.0,
+    "journal-double": 183.0,
+}
+
+JOURNAL_CANVAS_PX: Dict[str, float] = {
+    "journal-single": 336.0,
+    "journal-double": 692.0,
 }
 
 
@@ -436,14 +455,16 @@ _INVALID_XML_RE = re.compile(
     "[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]"
 )
 _PAINT_RE = re.compile(
-    r"^(?:#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla)\([0-9.,%+\-\s]+\)|[A-Za-z]+)$"
+    r"^(?:#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla)\([0-9.,%+\-\s]+\)|var\(--[A-Za-z0-9_-]+\)|[A-Za-z]+)$"
 )
 _DASH_RE = re.compile(r"^(?:none|[0-9]+(?:\.[0-9]+)?(?:[ ,]+[0-9]+(?:\.[0-9]+)?)*)$")
 _SAFE_FONT_RE = re.compile(r"^[A-Za-z0-9_',\-\s]+$")
 _SAFE_ID_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.:-]{0,127}$")
+_RICH_SCRIPT_RE = re.compile(r"([_^])\{([^{}]{1,24})\}")
 
 TOP_LEVEL_FIELDS: Set[str] = {
-    "template_type", "title", "subtitle", "description", "style", "style_overrides",
+    "template_type", "profile", "show_header", "panel_label", "rounded_elbows", "scoped_ids",
+    "title", "subtitle", "description", "style", "style_overrides",
     "width", "height", "viewBox", "containers", "nodes", "arrows", "legend",
     "legend_x", "legend_y", "legend_position", "legend_box", "legend_box_fill",
     "legend_box_opacity", "footer", "footer_x", "footer_y", "footer_position",
@@ -669,7 +690,7 @@ def _validate_nodes(
         kind_value = node.get("kind", node.get("shape", "rect"))
         kind = _require_string(kind_value, _path(path, "kind"), allow_empty=False).strip()
         semantic_kind_aliases = {
-            "start", "end", "action", "task", "decision", "condition", "gateway"
+            "start", "end", "action", "task", "decision", "condition", "gateway", "exclusion"
         }
         if kind not in SUPPORTED_NODE_KINDS and not (allow_semantic_kinds and kind in semantic_kind_aliases):
             raise ValueError(f"{path}.kind has unsupported value: {kind}")
@@ -943,7 +964,7 @@ def _validate_legend(legend: object) -> None:
     for index, raw_item in enumerate(_require_list(legend, "data.legend")):
         path = _path("data.legend", index)
         item = _require_mapping(raw_item, path)
-        _reject_unknown_fields(item, {"label", "flow", "color"}, path)
+        _reject_unknown_fields(item, {"label", "flow", "color", "dashed", "stroke_dasharray"}, path)
         if "label" in item:
             _require_string(item["label"], _path(path, "label"))
         if "flow" in item:
@@ -952,6 +973,10 @@ def _validate_legend(legend: object) -> None:
                 raise ValueError(f"{path}.flow has unsupported value: {flow}")
         if "color" in item:
             _validate_paint(item["color"], _path(path, "color"), allow_none=False)
+        if "dashed" in item:
+            _require_bool(item["dashed"], _path(path, "dashed"))
+        if "stroke_dasharray" in item:
+            _validate_dash(item["stroke_dasharray"], _path(path, "stroke_dasharray"))
 
 
 def _validate_blueprint_block(block: object) -> None:
@@ -989,6 +1014,18 @@ def validate_diagram_data(template_type: str, data: object) -> Dict[str, object]
         declared = _require_string(mapping["template_type"], "data.template_type", allow_empty=False)
         if declared not in SUPPORTED_TEMPLATE_TYPES:
             raise ValueError(f"data.template_type has unsupported value: {declared}")
+    if "profile" in mapping:
+        prof = _require_string(mapping["profile"], "data.profile", allow_empty=False).strip().lower()
+        if prof not in SUPPORTED_PROFILES:
+            raise ValueError(f"data.profile has unsupported value: {mapping['profile']}")
+        mapping["profile"] = prof
+    for bfield in ("show_header", "scoped_ids"):
+        if bfield in mapping:
+            _require_bool(mapping[bfield], _path("data", bfield))
+    if "rounded_elbows" in mapping and not isinstance(mapping["rounded_elbows"], bool):
+        _require_number(mapping["rounded_elbows"], "data.rounded_elbows", nonnegative=True)
+    if "panel_label" in mapping:
+        _require_string(mapping["panel_label"], "data.panel_label")
     parse_style(mapping.get("style"))
     for field in ("title", "subtitle", "description", "footer", "meta_left", "meta_center", "meta_right"):
         if field in mapping:
@@ -1079,6 +1116,17 @@ def prevalidate_untrusted_input(template_type: str, data: object) -> Dict[str, o
     mapping = _require_mapping(data, "data")
     _validate_all_xml_strings(mapping)
     _prevalidate_reserved_fields(mapping)
+    if "profile" in mapping:
+        prof = _require_string(mapping["profile"], "data.profile", allow_empty=False).strip().lower()
+        if prof not in SUPPORTED_PROFILES:
+            raise ValueError(f"data.profile has unsupported value: {mapping['profile']}")
+    for bfield in ("show_header", "scoped_ids"):
+        if bfield in mapping:
+            _require_bool(mapping[bfield], _path("data", bfield))
+    if "rounded_elbows" in mapping and not isinstance(mapping["rounded_elbows"], bool):
+        _require_number(mapping["rounded_elbows"], "data.rounded_elbows", nonnegative=True)
+    if "panel_label" in mapping:
+        _require_string(mapping["panel_label"], "data.panel_label")
     parse_style(mapping.get("style"))
     for field in ("width", "height"):
         if field in mapping:
@@ -1148,13 +1196,18 @@ def _load_optional_module(filename: str, module_name: str) -> Optional[ModuleTyp
     path = os.path.join(SCRIPT_DIR, filename)
     if not os.path.exists(path):
         return None
+    existing = sys.modules.get(module_name)
+    if existing is not None:
+        return existing
     spec = importlib.util.spec_from_file_location(module_name, path)
     if spec is None or spec.loader is None:
         raise ValueError(f"Unable to load optional module: {filename}")
     module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
     try:
         spec.loader.exec_module(module)
     except Exception as exc:
+        sys.modules.pop(module_name, None)
         raise ValueError(f"Failed to load {filename}: {exc}") from exc
     return module
 
@@ -1210,22 +1263,128 @@ def to_float(value: object, default: float = 0.0) -> float:
 def normalize_text(value: object) -> str:
     return escape(str(value)) if value is not None else ""
 
-def render_multiline_text(text: str, x: float, y: float, text_anchor: str, cls: str, dy: float = 14) -> str:
+
+def _plain_visible_text(text: object) -> str:
+    return _RICH_SCRIPT_RE.sub(r"\2", str(text or ""))
+
+
+def _measure_text_px(text: object, font_size: float = 18.0) -> float:
+    size = max(1.0, float(font_size))
+    raw = str(text or "").replace("\\n", "\n")
+    widest = 0.0
+    for raw_line in raw.split("\n"):
+        # Discount subscript/superscript runs to 75% width
+        plain_runs = _RICH_SCRIPT_RE.split(raw_line)
+        line_w = 0.0
+        idx = 0
+        while idx < len(plain_runs):
+            segment = plain_runs[idx]
+            scale = 1.0
+            if idx % 3 == 1:
+                idx += 1
+                if idx >= len(plain_runs):
+                    break
+                segment = plain_runs[idx]
+                scale = 0.75
+            for ch in segment:
+                if unicodedata.combining(ch):
+                    continue
+                if ch.isspace():
+                    factor = 0.34
+                else:
+                    ea = unicodedata.east_asian_width(ch)
+                    if ea in {"W", "F"}:
+                        factor = 1.0
+                    elif ea == "A":
+                        factor = 0.78
+                    elif ch in "MW@#%&":
+                        factor = 0.82
+                    elif ch in "ilI1|!.,:;'`":
+                        factor = 0.34
+                    elif ch.isupper():
+                        factor = 0.66
+                    else:
+                        factor = 0.58
+                line_w += factor * size * scale
+            idx += 1
+        widest = max(widest, line_w)
+    return round(widest, 2)
+
+
+def _wrap_for_box(text: str, max_width: float, font_size: float, max_lines: int = 3) -> List[str]:
+    raw = str(text or "").replace("\\n", "\n")
+    paragraphs = raw.split("\n")
+    if len(paragraphs) > 1:
+        return paragraphs
+    single = paragraphs[0].strip()
+    if not single or _measure_text_px(single, font_size) <= max_width:
+        return [single]
+    tokens = re.findall(r"[A-Za-z0-9_]+(?:[-./:][A-Za-z0-9_]+)*|\s+|.", single)
+    lines: List[str] = []
+    cur = ""
+    for tok in tokens:
+        if tok.isspace():
+            if cur and not cur.endswith(" "):
+                cur += " "
+            continue
+        cand = (cur + tok).rstrip()
+        if not cur or _measure_text_px(cand, font_size) <= max_width:
+            cur = cand
+        else:
+            lines.append(cur.strip())
+            cur = tok
+    if cur.strip():
+        lines.append(cur.strip())
+    if len(lines) > max_lines:
+        kept = lines[: max_lines - 1]
+        kept.append(" ".join(lines[max_lines - 1 :]))
+        lines = kept
+    return lines or [single]
+
+
+def _format_rich_inline(line: str) -> str:
+    if not _RICH_SCRIPT_RE.search(line):
+        return normalize_text(line)
+    parts: List[str] = []
+    last = 0
+    for match in _RICH_SCRIPT_RE.finditer(line):
+        if match.start() > last:
+            parts.append(normalize_text(line[last : match.start()]))
+        shift = "sub" if match.group(1) == "_" else "super"
+        parts.append(f'<tspan baseline-shift="{shift}" font-size="75%">{normalize_text(match.group(2))}</tspan>')
+        last = match.end()
+    if last < len(line):
+        parts.append(normalize_text(line[last:]))
+    return "".join(parts)
+
+
+def render_multiline_text(
+    text: str,
+    x: float,
+    y: float,
+    text_anchor: str,
+    cls: str,
+    dy: float = 14,
+    *,
+    font_size_override: Optional[float] = None,
+) -> str:
     raw_str = str(text)
-    if '\\n' in raw_str:
-        lines = raw_str.split('\\n')
+    if "\\n" in raw_str:
+        lines = raw_str.split("\\n")
     else:
-        lines = raw_str.split('\n')
+        lines = raw_str.split("\n")
+    fs_attr = f' font-size="{round(font_size_override, 2)}px"' if font_size_override is not None else ""
+    x_val = round(x, 2)
     if len(lines) <= 1:
-        return f'  <text x="{x}" y="{y}" text-anchor="{text_anchor}" class="{cls}">{normalize_text(lines[0])}</text>'
+        return f'  <text x="{x_val}" y="{round(y, 2)}" text-anchor="{text_anchor}" class="{cls}"{fs_attr}>{_format_rich_inline(lines[0])}</text>'
 
-    y_start = y - (len(lines) - 1) * dy / 2
-    parts = [f'  <text x="{x}" y="{y_start}" text-anchor="{text_anchor}" class="{cls}">']
+    y_start = round(y - (len(lines) - 1) * dy / 2, 2)
+    parts = [f'  <text x="{x_val}" y="{y_start}" text-anchor="{text_anchor}" class="{cls}"{fs_attr}>']
     for i, line in enumerate(lines):
-        parts.append(f'    <tspan x="{x}" dy="{dy if i > 0 else 0}">{normalize_text(line)}</tspan>')
-    parts.append('  </text>')
+        step = round(dy, 2) if i > 0 else 0
+        parts.append(f'    <tspan x="{x_val}" dy="{step}">{_format_rich_inline(line)}</tspan>')
+    parts.append("  </text>")
     return "\n".join(parts)
-
 
 
 # Style 8 is retained as a visual reference only. The validated generator does
@@ -1269,136 +1428,492 @@ def parse_style(raw: object) -> Tuple[int, Dict[str, object]]:
     return index, copy.deepcopy(STYLE_PROFILES[index])
 
 
-def parse_template_viewbox(template_type: str) -> Tuple[float, float]:
+def _apply_profile_style(profile_name: str, style: Dict[str, object]) -> Dict[str, object]:
+    updated = copy.deepcopy(style)
+    if profile_name == "web-slide":
+        updated.update(
+            {
+                "name": "Web Slide (MWG 1.0)",
+                "font_family": "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif",
+                "background": "none",
+                "shadow": False,
+                "title_align": "left",
+                "title_fill": "var(--text-primary)",
+                "title_size": 24,
+                "subtitle_fill": "var(--text-secondary)",
+                "subtitle_size": 15,
+                "node_fill": "var(--svg-card)",
+                "node_stroke": "var(--border-strong)",
+                "node_radius": 8,
+                "node_shadow": "",
+                "section_fill": "var(--svg-surface)",
+                "section_stroke": "var(--border-subtle)",
+                "section_dash": "6 4",
+                "section_label_fill": "var(--accent)",
+                "section_sub_fill": "var(--text-muted)",
+                "title_divider": False,
+                "section_upper": True,
+                "arrow_width": 2.0,
+                "arrow_colors": {
+                    "control": "var(--accent)",
+                    "write": "var(--accent-indigo)",
+                    "read": "var(--accent-secondary)",
+                    "data": "var(--accent-indigo)",
+                    "async": "var(--border-strong)",
+                    "feedback": "var(--border-strong)",
+                    "neutral": "var(--text-muted)",
+                },
+                "arrow_label_bg": "var(--svg-surface)",
+                "arrow_label_opacity": 0.94,
+                "arrow_label_fill": "var(--text-secondary)",
+                "type_label_fill": "var(--text-muted)",
+                "type_label_size": 14,
+                "text_primary": "var(--text-primary)",
+                "text_secondary": "var(--text-secondary)",
+                "text_muted": "var(--text-muted)",
+                "legend_fill": "var(--text-secondary)",
+                "_node_title_size": 18,
+                "_node_title_weight": 600,
+                "_node_sub_size": 14,
+                "_arrow_label_size": 14,
+                "_legend_size": 14,
+                "_section_size": 14,
+                "_footnote_size": 14,
+                "_elbow_radius": 8.0,
+                "_marker_scale": "compact",
+            }
+        )
+    elif profile_name in {"journal-single", "journal-double"}:
+        updated.update(
+            {
+                "name": "Journal Publication",
+                "font_family": "Arial, Helvetica, 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif",
+                "background": "#ffffff",
+                "shadow": False,
+                "title_align": "left",
+                "title_fill": "#0f172a",
+                "title_size": 10.7,
+                "subtitle_fill": "#334155",
+                "subtitle_size": 8.7,
+                "node_fill": "#ffffff",
+                "node_stroke": "#334155",
+                "node_radius": 2.5,
+                "node_shadow": "",
+                "section_fill": "#f8fafc",
+                "section_stroke": "#64748b",
+                "section_dash": "3.5 2.5",
+                "section_label_fill": "#005EB8",
+                "section_sub_fill": "#475569",
+                "title_divider": False,
+                "section_upper": True,
+                "arrow_width": 1.0,
+                "arrow_colors": {
+                    "control": "#005EB8",
+                    "write": "#165E54",
+                    "read": "#307F91",
+                    "data": "#8D7516",
+                    "async": "#5E3F84",
+                    "feedback": "#2C2870",
+                    "neutral": "#475569",
+                },
+                "arrow_label_bg": "#ffffff",
+                "arrow_label_opacity": 0.96,
+                "arrow_label_fill": "#1e293b",
+                "type_label_fill": "#475569",
+                "type_label_size": 7.5,
+                "text_primary": "#0f172a",
+                "text_secondary": "#334155",
+                "text_muted": "#475569",
+                "legend_fill": "#1e293b",
+                "_node_title_size": 9.3,
+                "_node_title_weight": 600,
+                "_node_sub_size": 8.0,
+                "_arrow_label_size": 8.0,
+                "_legend_size": 8.0,
+                "_section_size": 8.0,
+                "_footnote_size": 7.5,
+                "_elbow_radius": 2.0,
+                "_marker_scale": "journal",
+            }
+        )
+    else:
+        updated.setdefault("_node_title_size", 18)
+        updated.setdefault("_node_title_weight", 700)
+        updated.setdefault("_node_sub_size", 12)
+        updated.setdefault("_arrow_label_size", 12)
+        updated.setdefault("_legend_size", 12)
+        updated.setdefault("_section_size", 13)
+        updated.setdefault("_footnote_size", 12)
+        updated.setdefault("_elbow_radius", 4.0)
+        updated.setdefault("_marker_scale", "standard")
+    return updated
+
+
+def _sanitize_for_web_slide(data: Dict[str, object]) -> None:
+    """Replace hardcoded colors with MWG 1.0 semantic CSS variables."""
+    data.pop("window_controls", None)
+    data.pop("blueprint_title_block", None)
+    if "meta_fill" in data:
+        data["meta_fill"] = "var(--text-muted)"
+    if "legend_box_fill" in data:
+        data["legend_box_fill"] = "var(--svg-elevated)"
+    for container in data.get("containers", []):
+        raw_fill = str(container.get("fill", "none")).strip().lower()
+        container["fill"] = "none" if raw_fill in {"", "none", "transparent"} else "var(--svg-surface)"
+        container["stroke"] = "var(--border-subtle)"
+        if "side_label_fill" in container:
+            container["side_label_fill"] = "var(--text-secondary)"
+    for node in data.get("nodes", []):
+        kind = str(node.get("kind", "rect"))
+        node.pop("glow", None)
+        node.pop("filter", None)
+        is_accent = kind in {"double_rect", "hexagon", "cylinder", "data-store"}
+        node["fill"] = "var(--svg-elevated)" if is_accent else "var(--svg-card)"
+        node["stroke"] = "var(--accent)" if is_accent else "var(--border-strong)"
+        if kind == "terminal":
+            node["header_fill"] = "var(--svg-elevated)"
+            node["prompt_fill"] = "var(--accent)"
+            node["header_dots"] = ["var(--text-muted)", "var(--accent-secondary)", "var(--accent)"]
+        elif kind == "bot":
+            node["body_fill"] = "var(--svg-elevated)"
+            node["accent_fill"] = "var(--accent)"
+        elif kind == "user_avatar":
+            node["icon_fill"] = "var(--svg-elevated)"
+            node["icon_stroke"] = "var(--accent)"
+        elif kind in {"document", "folder"}:
+            node["line_stroke"] = "var(--border-subtle)"
+        for extra_key, token in (
+            ("accent_fill", "var(--accent)"),
+            ("header_fill", "var(--svg-elevated)"),
+            ("prompt_fill", "var(--accent)"),
+            ("line_stroke", "var(--border-subtle)"),
+            ("icon_fill", "var(--svg-elevated)"),
+            ("icon_stroke", "var(--accent)"),
+            ("body_fill", "var(--svg-elevated)"),
+        ):
+            if extra_key in node:
+                node[extra_key] = token
+        if "header_dots" in node:
+            node["header_dots"] = ["var(--text-muted)", "var(--accent-secondary)", "var(--accent)"]
+        for tag in node.get("tags", []):
+            tag["fill"] = "var(--svg-elevated)"
+            tag["stroke"] = "var(--border-subtle)"
+            tag["text_fill"] = "var(--accent)"
+    for arrow in data.get("arrows", []):
+        arrow.pop("color", None)
+        flow = FLOW_ALIASES.get(str(arrow.get("flow", "control")).lower(), "control")
+        if flow in {"async", "feedback"} and "dashed" not in arrow and "stroke_dasharray" not in arrow:
+            arrow["dashed"] = True
+    for item in data.get("legend", []):
+        item.pop("color", None)
+
+
+def _sanitize_for_journal(data: Dict[str, object], target_width: float) -> None:
+    """Strip decorative chrome and proportionally rescale oversized explicit layouts to physical print width."""
+    data.pop("window_controls", None)
+    data.pop("blueprint_title_block", None)
+    for node in data.get("nodes", []):
+        node.pop("glow", None)
+        node.pop("filter", None)
+        node.pop("fill", None)
+        node.pop("stroke", None)
+        for key in ("icon_fill", "body_fill", "header_fill", "line_stroke"):
+            node.pop(key, None)
+        if "stroke_width" in node:
+            node["stroke_width"] = min(1.2, to_float(node["stroke_width"], 1.0))
+        for tag in node.get("tags", []):
+            tag["fill"] = "#f8fafc"
+            tag["stroke"] = "#94a3b8"
+            tag["text_fill"] = "#005EB8"
+    for container in data.get("containers", []):
+        raw_fill = str(container.get("fill", "none")).strip().lower()
+        container["fill"] = "none" if raw_fill in {"", "none", "transparent"} else "#f8fafc"
+        container["stroke"] = "#94a3b8"
+        if "side_label_size" in container:
+            container["side_label_size"] = 8.0
+    for arrow in data.get("arrows", []):
+        arrow.pop("color", None)
+        flow = FLOW_ALIASES.get(str(arrow.get("flow", "control")).lower(), "control")
+        if flow in {"async", "feedback"} and "dashed" not in arrow and "stroke_dasharray" not in arrow:
+            arrow["dashed"] = True
+        if "stroke_width" in arrow:
+            arrow["stroke_width"] = min(1.1, to_float(arrow["stroke_width"], 1.0))
+    for item in data.get("legend", []):
+        item.pop("color", None)
+
+    # Check if explicit geometry exceeds physical print column width (with safety margin for right-side routes/labels)
+    vis_all = [visual_node_bounds(n, is_journal=True) for n in data.get("nodes", [])]
+    max_x = max(
+        [
+            *(b[2] for b in vis_all),
+            *(to_float(c.get("x")) + to_float(c.get("width", 100)) for c in data.get("containers", [])),
+            *(pt[0] + 24.0 for a in data.get("arrows", []) for pt in a.get("route_points", [])),
+            *(to_float(a.get("x1", 0)) for a in data.get("arrows", [])),
+            *(to_float(a.get("x2", 0)) for a in data.get("arrows", [])),
+            0.0,
+        ]
+    )
+    usable_target = target_width - 28.0
+    if max_x > usable_target:
+        scale_x = usable_target / max_x
+        scale_y = max(scale_x, min(0.56, scale_x * 1.62))
+        for node in data.get("nodes", []):
+            node["x"] = round(to_float(node.get("x")) * scale_x, 2)
+            node["y"] = round(to_float(node.get("y")) * scale_y, 2)
+            raw_w = to_float(node.get("width", 140)) * scale_x
+            raw_h = to_float(node.get("height", 60)) * scale_y
+            kind = str(node.get("kind", "rect"))
+            if kind in {"initial", "final", "milestone"}:
+                node["width"] = round(max(10.0, raw_w), 2)
+                node["height"] = round(max(10.0, raw_h), 2)
+                if "r" in node:
+                    node["r"] = round(max(5.0, to_float(node["r"]) * scale_x), 2)
+            else:
+                if node.get("sublabel") and node.get("tags"):
+                    min_h = 52.0
+                elif node.get("sublabel") or node.get("type_label"):
+                    min_h = 34.0
+                else:
+                    min_h = 24.0
+                if kind == "entity" and node.get("attributes"):
+                    min_h = max(min_h, 20.0 + len(node["attributes"]) * 11.5)
+                max_node_w = max(44.0, usable_target - to_float(node["x"]))
+                node["width"] = round(min(max_node_w, max(50.0, raw_w)), 2)
+                node["height"] = round(max(min_h, raw_h), 2)
+        for container in data.get("containers", []):
+            for kx in ("x", "width", "side_label_x"):
+                if kx in container:
+                    container[kx] = round(to_float(container[kx]) * scale_x, 2)
+            for ky in ("y", "height", "side_label_y", "header_height"):
+                if ky in container:
+                    container[ky] = round(to_float(container[ky]) * scale_y, 2)
+        for arrow in data.get("arrows", []):
+            for kx in ("x1", "x2", "label_dx", "routing_padding", "port_clearance"):
+                if kx in arrow:
+                    arrow[kx] = round(to_float(arrow[kx]) * scale_x, 2)
+            for ky in ("y1", "y2", "label_dy"):
+                if ky in arrow:
+                    arrow[ky] = round(to_float(arrow[ky]) * scale_y, 2)
+            if "route_points" in arrow:
+                arrow["route_points"] = [
+                    [round(to_float(pt[0]) * scale_x, 2), round(to_float(pt[1]) * scale_y, 2)]
+                    for pt in arrow["route_points"]
+                ]
+            if "corridor_x" in arrow:
+                arrow["corridor_x"] = [round(to_float(v) * scale_x, 2) for v in arrow["corridor_x"]]
+            if "corridor_y" in arrow:
+                arrow["corridor_y"] = [round(to_float(v) * scale_y, 2) for v in arrow["corridor_y"]]
+        for kx in ("legend_x", "footer_x"):
+            if kx in data:
+                data[kx] = round(to_float(data[kx]) * scale_x, 2)
+        for ky in ("legend_y", "footer_y"):
+            if ky in data:
+                data[ky] = round(to_float(data[ky]) * scale_y, 2)
+        data["width"] = target_width
+        if "height" in data:
+            data["height"] = max(140.0, round(to_float(data["height"]) * scale_y, 2))
+        data.pop("viewBox", None)
+
+
+def parse_template_viewbox(template_type: str, profile_name: str = "standalone") -> Tuple[float, float]:
+    if profile_name in JOURNAL_CANVAS_PX:
+        w = JOURNAL_CANVAS_PX[profile_name]
+        return (w, round(w * 0.68, 1))
+    if profile_name == "web-slide":
+        return (1120.0, 580.0)
     template_path = os.path.join(TEMPLATE_DIR, f"{template_type}.svg")
     if os.path.exists(template_path):
-        content = open(template_path, "r", encoding="utf-8").read()
+        with open(template_path, "r", encoding="utf-8") as handle:
+            content = handle.read()
         match = re.search(r'viewBox="0 0 ([0-9.]+) ([0-9.]+)"', content)
         if match:
             return float(match.group(1)), float(match.group(2))
     return DEFAULT_VIEWBOX.get(template_type, (960, 600))
 
 
-def render_defs(style_index: int, style: Dict[str, object]) -> str:
-    marker_size = "8" if style_index == 4 else "10"
-    marker_height = "6" if style_index == 4 else "7"
-    ref_x = "7" if style_index == 4 else "9"
-    ref_y = "3" if style_index == 4 else "3.5"
+def _scoped_id(scope: str, base_id: str) -> str:
+    return f"{scope}-{base_id}" if scope else base_id
+
+
+def render_defs(style_index: int, style: Dict[str, object], *, scope: str = "", profile_name: str = "standalone") -> str:
+    marker_scale = str(style.get("_marker_scale", "standard"))
+    if marker_scale == "journal":
+        marker_size, marker_height, ref_x, ref_y, poly = ("6.5", "4.8", "5.8", "2.4", "0 0, 6.5 2.4, 0 4.8")
+    elif marker_scale == "compact" or style_index == 4:
+        marker_size, marker_height, ref_x, ref_y, poly = ("7.5", "5.6", "6.6", "2.8", "0 0, 7.5 2.8, 0 5.6")
+    else:
+        marker_size, marker_height, ref_x, ref_y, poly = ("8.5", "6.2", "7.6", "3.1", "0 0, 8.5 3.1, 0 6.2")
     color_map = style_value(style, "arrow_colors")
     marker_lines = []
     for key, color in color_map.items():
-        marker_id = MARKER_IDS.get(key, "arrowA")
+        marker_id = _scoped_id(scope, MARKER_IDS.get(key, "arrowA"))
         marker_lines.append(
             f'    <marker id="{marker_id}" markerWidth="{marker_size}" markerHeight="{marker_height}" '
             f'refX="{ref_x}" refY="{ref_y}" orient="auto">'
         )
-        if style_index == 4:
-            marker_lines.append(f'      <polygon points="0 0, 8 3, 0 6" fill="{color}"/>')
-        else:
-            marker_lines.append(f'      <polygon points="0 0, 10 3.5, 0 7" fill="{color}"/>')
+        marker_lines.append(f'      <polygon points="{poly}" fill="{color}"/>')
         marker_lines.append("    </marker>")
 
     filters = []
-    if style_value(style, "shadow"):
+    if style_value(style, "shadow") and profile_name == "standalone":
+        soft_id = _scoped_id(scope, "shadowSoft")
+        glass_id = _scoped_id(scope, "shadowGlass")
         filters.extend(
             [
-                '    <filter id="shadowSoft" x="-20%" y="-20%" width="140%" height="160%">',
+                f'    <filter id="{soft_id}" x="-20%" y="-20%" width="140%" height="160%">',
                 '      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.12"/>',
                 "    </filter>",
-                '    <filter id="shadowGlass" x="-20%" y="-20%" width="140%" height="160%">',
+                f'    <filter id="{glass_id}" x="-20%" y="-20%" width="140%" height="160%">',
                 '      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#020617" flood-opacity="0.28"/>',
                 "    </filter>",
             ]
         )
 
-    if style_index == 3:
+    if style_index == 3 and profile_name == "standalone":
+        grid_id = _scoped_id(scope, "blueprintGrid")
         filters.extend(
             [
-                '    <pattern id="blueprintGrid" width="32" height="32" patternUnits="userSpaceOnUse">',
-                '      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#0ea5e9" stroke-opacity="0.12" stroke-width="1"/>',
+                f'    <pattern id="{grid_id}" width="32" height="32" patternUnits="userSpaceOnUse">',
+                '      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#0ea5e9" stroke-opacity="0.14" stroke-width="0.8"/>',
                 "    </pattern>",
             ]
         )
-    if style_index == 2:
+    if style_index == 2 and profile_name == "standalone":
         filters.extend(
             [
-                '    <linearGradient id="terminalGradient" x1="0%" y1="0%" x2="100%" y2="100%">',
+                f'    <linearGradient id="{_scoped_id(scope, "terminalGradient")}" x1="0%" y1="0%" x2="100%" y2="100%">',
                 '      <stop offset="0%" stop-color="#0f0f1a"/>',
                 '      <stop offset="100%" stop-color="#1a1a2e"/>',
                 "    </linearGradient>",
-                '    <filter id="glowBlue" x="-30%" y="-30%" width="160%" height="160%">',
+                f'    <filter id="{_scoped_id(scope, "glowBlue")}" x="-30%" y="-30%" width="160%" height="160%">',
                 '      <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#3b82f6" flood-opacity="0.65"/>',
                 "    </filter>",
-                '    <filter id="glowPurple" x="-30%" y="-30%" width="160%" height="160%">',
+                f'    <filter id="{_scoped_id(scope, "glowPurple")}" x="-30%" y="-30%" width="160%" height="160%">',
                 '      <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#a855f7" flood-opacity="0.72"/>',
                 "    </filter>",
-                '    <filter id="glowGreen" x="-30%" y="-30%" width="160%" height="160%">',
+                f'    <filter id="{_scoped_id(scope, "glowGreen")}" x="-30%" y="-30%" width="160%" height="160%">',
                 '      <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#22c55e" flood-opacity="0.62"/>',
                 "    </filter>",
-                '    <filter id="glowOrange" x="-30%" y="-30%" width="160%" height="160%">',
+                f'    <filter id="{_scoped_id(scope, "glowOrange")}" x="-30%" y="-30%" width="160%" height="160%">',
                 '      <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#f97316" flood-opacity="0.62"/>',
                 "    </filter>",
             ]
         )
 
+    sel_prefix = f"#{scope} " if scope else ""
+    title_weight = 600 if profile_name == "web-slide" else 700
+    node_title_size = style.get("_node_title_size", 18)
+    node_title_weight = style.get("_node_title_weight", 700)
+    node_sub_size = style.get("_node_sub_size", 12)
+    section_size = style.get("_section_size", 13)
+    arrow_label_size = style.get("_arrow_label_size", 12)
+    legend_size = style.get("_legend_size", 12)
+    footnote_size = style.get("_footnote_size", 12)
+    section_weight = 600 if profile_name == "web-slide" else 700
+    type_weight = 600 if profile_name in {"web-slide", "journal-single", "journal-double"} else 700
+
     styles = [
-        f"    text {{ font-family: {style_value(style, 'font_family')}; }}",
-        f"    .title {{ font-size: {style_value(style, 'title_size')}px; font-weight: 700; fill: {style_value(style, 'title_fill')}; }}",
-        f"    .subtitle {{ font-size: {style_value(style, 'subtitle_size')}px; font-weight: 500; fill: {style_value(style, 'subtitle_fill')}; }}",
-        f"    .section {{ font-size: 13px; font-weight: 700; fill: {style_value(style, 'section_label_fill')}; letter-spacing: 1.4px; }}",
-        f"    .section-sub {{ font-size: 12px; font-weight: 500; fill: {style_value(style, 'section_sub_fill')}; }}",
-        f"    .node-title {{ font-size: 18px; font-weight: 700; fill: {style_value(style, 'text_primary')}; }}",
-        f"    .node-sub {{ font-size: 12px; font-weight: 500; fill: {style_value(style, 'text_secondary')}; }}",
-        f"    .node-type {{ font-size: {style_value(style, 'type_label_size')}px; font-weight: 700; fill: {style_value(style, 'type_label_fill')}; letter-spacing: 0.08em; }}",
-        f"    .arrow-label {{ font-size: 12px; font-weight: 600; fill: {style_value(style, 'arrow_label_fill')}; }}",
-        f"    .legend {{ font-size: 12px; font-weight: 500; fill: {style_value(style, 'legend_fill')}; }}",
-        f"    .footnote {{ font-size: 12px; font-weight: 500; fill: {style_value(style, 'text_muted')}; }}",
+        f"    {sel_prefix}text {{ font-family: {style_value(style, 'font_family')}; }}",
+        f"    {sel_prefix}.title {{ font-size: {style_value(style, 'title_size')}px; font-weight: {title_weight}; fill: {style_value(style, 'title_fill')}; }}",
+        f"    {sel_prefix}.subtitle {{ font-size: {style_value(style, 'subtitle_size')}px; font-weight: 500; fill: {style_value(style, 'subtitle_fill')}; }}",
+        f"    {sel_prefix}.panel-label {{ font-size: 10.7px; font-weight: 700; fill: {style_value(style, 'title_fill')}; }}",
+        f"    {sel_prefix}.section {{ font-size: {section_size}px; font-weight: {section_weight}; fill: {style_value(style, 'section_label_fill')}; letter-spacing: 0.08em; }}",
+        f"    {sel_prefix}.section-sub {{ font-size: {node_sub_size}px; font-weight: 500; fill: {style_value(style, 'section_sub_fill')}; }}",
+        f"    {sel_prefix}.node-title {{ font-size: {node_title_size}px; font-weight: {node_title_weight}; fill: {style_value(style, 'text_primary')}; }}",
+        f"    {sel_prefix}.node-sub {{ font-size: {node_sub_size}px; font-weight: 500; fill: {style_value(style, 'text_secondary')}; }}",
+        f"    {sel_prefix}.node-type {{ font-size: {style_value(style, 'type_label_size')}px; font-weight: {type_weight}; fill: {style_value(style, 'type_label_fill')}; letter-spacing: 0.06em; }}",
+        f"    {sel_prefix}.arrow-label {{ font-size: {arrow_label_size}px; font-weight: 500; fill: {style_value(style, 'arrow_label_fill')}; }}",
+        f"    {sel_prefix}.legend {{ font-size: {legend_size}px; font-weight: 500; fill: {style_value(style, 'legend_fill')}; }}",
+        f"    {sel_prefix}.footnote {{ font-size: {footnote_size}px; font-weight: 500; fill: {style_value(style, 'text_muted')}; }}",
     ]
     return "\n".join(
         ["  <defs>"] + marker_lines + filters + ["    <style>"] + styles + ["    </style>", "  </defs>"]
     )
 
 
-def render_canvas(style_index: int, style: Dict[str, object], width: float, height: float) -> str:
+def render_canvas(style_index: int, style: Dict[str, object], width: float, height: float, *, scope: str = "", profile_name: str = "standalone") -> str:
     background = str(style_value(style, "background"))
-    if style_index == 2:
-        parts = [f'  <rect width="{width}" height="{height}" fill="url(#terminalGradient)"/>']
-    else:
-        parts = [f'  <rect width="{width}" height="{height}" fill="{background}"/>']
-
+    if background.lower() in {"none", "transparent"} or profile_name == "web-slide":
+        return ""
+    if style_index == 2 and profile_name == "standalone":
+        return f'  <rect width="{width}" height="{height}" fill="url(#{_scoped_id(scope, "terminalGradient")})"/>'
+    parts = [f'  <rect width="{width}" height="{height}" fill="{background}"/>']
+    if style_index == 3 and profile_name == "standalone":
+        parts.append(f'  <rect width="{width}" height="{height}" fill="url(#{_scoped_id(scope, "blueprintGrid")})"/>')
     return "\n".join(parts)
 
 
-def title_position(style: Dict[str, object], width: float) -> Tuple[float, str]:
+def title_position(style: Dict[str, object], width: float, *, is_journal: bool = False) -> Tuple[float, str]:
     if style_value(style, "title_align") == "left":
-        return 48.0, "start"
+        return (14.0 if is_journal else 48.0), "start"
     return width / 2.0, "middle"
 
 
-def render_title_block(style: Dict[str, object], data: Dict[str, object], width: float) -> Tuple[str, float]:
-    title = normalize_text(data.get("title", "Diagram"))
-    subtitle = normalize_text(data.get("subtitle", ""))
-    x, anchor = title_position(style, width)
-    if anchor == "middle":
-        parts = [f'  <text x="{x}" y="56" text-anchor="{anchor}" class="title">{title}</text>']
-        cursor_y = 82
-        if subtitle:
-            parts.append(f'  <text x="{x}" y="{cursor_y}" text-anchor="{anchor}" class="subtitle">{subtitle}</text>')
-            cursor_y += 24
-        return "\n".join(parts), cursor_y + 10
+def _should_show_header(data: Dict[str, object], profile_name: str) -> bool:
+    explicit = data.get("show_header")
+    if isinstance(explicit, bool):
+        return explicit
+    if profile_name == "web-slide":
+        return False
+    if profile_name.startswith("journal"):
+        return bool(str(data.get("title", "")).strip())
+    return True
 
-    parts = [f'  <text x="{x}" y="48" text-anchor="{anchor}" class="title">{title}</text>']
-    cursor_y = 72
+
+def render_title_block(style: Dict[str, object], data: Dict[str, object], width: float, *, profile_name: str = "standalone") -> Tuple[str, float]:
+    is_journal = profile_name.startswith("journal")
+    panel_label = str(data.get("panel_label", "")).strip()
+    parts: List[str] = []
+    if panel_label:
+        px = 8.0 if is_journal else 20.0
+        py = 13.0 if is_journal else 28.0
+        parts.append(f'  <text x="{px}" y="{py}" text-anchor="start" class="panel-label">{normalize_text(panel_label)}</text>')
+
+    if not _should_show_header(data, profile_name):
+        top_clearance = (18.0 if panel_label else 10.0) if is_journal else (36.0 if panel_label else 20.0)
+        return "\n".join(parts), top_clearance
+
+    title = str(data.get("title", "Diagram"))
+    subtitle = str(data.get("subtitle", ""))
+    x, anchor = title_position(style, width, is_journal=is_journal)
+    if is_journal:
+        if panel_label and anchor == "start":
+            x = max(x, 22.0)
+        avail_hdr_w = max(80.0, width - x - 12.0 if anchor == "start" else width - 24.0)
+        title_fs = to_float(style_value(style, "title_size"))
+        sub_fs = to_float(style_value(style, "subtitle_size"))
+        title_lines = _wrap_for_box(title, avail_hdr_w, title_fs, max_lines=2)
+        cursor_y = 14.0
+        for idx_t, tline in enumerate(title_lines):
+            parts.append(f'  <text x="{x}" y="{round(cursor_y, 2)}" text-anchor="{anchor}" class="title">{_format_rich_inline(tline)}</text>')
+            cursor_y += title_fs * 1.15 if idx_t < len(title_lines) - 1 else 11.0
+        if subtitle:
+            sub_lines = _wrap_for_box(subtitle, avail_hdr_w, sub_fs, max_lines=3)
+            for sline in sub_lines:
+                parts.append(f'  <text x="{x}" y="{round(cursor_y, 2)}" text-anchor="{anchor}" class="subtitle">{_format_rich_inline(sline)}</text>')
+                cursor_y += sub_fs * 1.18
+        return "\n".join(parts), cursor_y + 4.0
+
+    if anchor == "middle":
+        parts.append(f'  <text x="{x}" y="52" text-anchor="{anchor}" class="title">{_format_rich_inline(title)}</text>')
+        cursor_y = 78.0
+        if subtitle:
+            parts.append(f'  <text x="{x}" y="{cursor_y}" text-anchor="{anchor}" class="subtitle">{_format_rich_inline(subtitle)}</text>')
+            cursor_y += 22.0
+        return "\n".join(parts), cursor_y + 10.0
+
+    parts.append(f'  <text x="{x}" y="46" text-anchor="{anchor}" class="title">{_format_rich_inline(title)}</text>')
+    cursor_y = 70.0
     if subtitle:
-        parts.append(f'  <text x="{x}" y="{cursor_y}" text-anchor="{anchor}" class="subtitle">{subtitle}</text>')
-        cursor_y += 18
+        parts.append(f'  <text x="{x}" y="{cursor_y}" text-anchor="{anchor}" class="subtitle">{_format_rich_inline(subtitle)}</text>')
+        cursor_y += 18.0
     if style_value(style, "title_divider"):
         parts.append(
             f'  <line x1="48" y1="{cursor_y + 10}" x2="{width - 48}" y2="{cursor_y + 10}" '
             f'stroke="{style_value(style, "section_stroke")}" stroke-width="1"/>'
         )
-        cursor_y += 26
-    return "\n".join(parts), cursor_y + 8
+        cursor_y += 24.0
+    return "\n".join(parts), cursor_y + 8.0
 
 
 def render_window_controls(data: Dict[str, object], style_index: int, width: float) -> str:
@@ -1447,29 +1962,41 @@ def render_blueprint_title_block(
     block = data.get("blueprint_title_block")
     if not block:
         return "", None
-    block_width = to_float(block.get("width", 256))
-    block_height = to_float(block.get("height", 92))
-    x = to_float(block.get("x", width - block_width - 28))
+    raw_left = str(block.get("left_caption", "REV: 1.0"))
+    raw_center = str(block.get("center_caption", "AUTO-GENERATED"))
+    raw_right = str(block.get("right_caption", "DWG: ARCH-001"))
+    min_cap_w = _measure_text_px(raw_left, 9.5) + _measure_text_px(raw_center, 9.5) + _measure_text_px(raw_right, 9.5) + 52.0
+    min_ttl_w = _measure_text_px(block.get("title", data.get("title", "")), 18.0) + 32.0
+    block_width = max(to_float(block.get("width", 256)), min_cap_w, min_ttl_w)
+    block_height = max(76.0, to_float(block.get("height", 92)))
+    supplied_x = to_float(block.get("x", width - block_width - 28))
+    x = min(supplied_x, max(28.0, width - block_width - 28))
     y = to_float(block.get("y", height - block_height - 18))
     title = normalize_text(block.get("title", data.get("title", "")))
     subtitle = normalize_text(block.get("subtitle", "SYSTEM ARCHITECTURE"))
-    left_caption = normalize_text(block.get("left_caption", "REV: 1.0"))
-    center_caption = normalize_text(block.get("center_caption", "AUTO-GENERATED"))
-    right_caption = normalize_text(block.get("right_caption", "DWG: ARCH-001"))
+    left_caption = normalize_text(raw_left)
+    center_caption = normalize_text(raw_center)
+    right_caption = normalize_text(raw_right)
     stroke = str(block.get("stroke", style_value(style, "section_stroke")))
     fill = str(block.get("fill", "#0b3552"))
     title_fill = str(block.get("title_fill", style_value(style, "text_primary")))
     sub_fill = str(block.get("subtitle_fill", style_value(style, "section_label_fill")))
     muted_fill = str(block.get("muted_fill", style_value(style, "text_muted")))
+    div2_y = y + block_height - 22
+    cap_y = y + block_height - 7
+    title_y = y + 18 + (div2_y - (y + 18)) / 2 + 6
+    left_w = _measure_text_px(raw_left, 9.5)
+    right_w = _measure_text_px(raw_right, 9.5)
+    center_x = x + (12 + left_w + (block_width - 12 - right_w)) / 2
     lines = [
-        f'  <rect x="{x}" y="{y}" width="{block_width}" height="{block_height}" fill="{fill}" stroke="{stroke}" stroke-width="1.2"/>',
-        f'  <line x1="{x}" y1="{y + 18}" x2="{x + block_width}" y2="{y + 18}" stroke="{stroke}" stroke-width="1"/>',
-        f'  <line x1="{x}" y1="{y + 54}" x2="{x + block_width}" y2="{y + 54}" stroke="{stroke}" stroke-width="1"/>',
-        f'  <text x="{x + block_width / 2}" y="{y + 13}" text-anchor="middle" font-size="10" font-weight="600" fill="{muted_fill}">{subtitle}</text>',
-        f'  <text x="{x + block_width / 2}" y="{y + 42}" text-anchor="middle" font-size="18" font-weight="700" fill="{title_fill}">{title}</text>',
-        f'  <text x="{x + 12}" y="{y + 75}" font-size="9.5" font-weight="600" fill="{muted_fill}">{left_caption}</text>',
-        f'  <text x="{x + block_width / 2}" y="{y + 75}" text-anchor="middle" font-size="9.5" font-weight="600" fill="{sub_fill}">{center_caption}</text>',
-        f'  <text x="{x + block_width - 12}" y="{y + 75}" text-anchor="end" font-size="9.5" font-weight="600" fill="{muted_fill}">{right_caption}</text>',
+        f'  <rect x="{round(x, 2)}" y="{round(y, 2)}" width="{round(block_width, 2)}" height="{round(block_height, 2)}" fill="{fill}" stroke="{stroke}" stroke-width="1.2"/>',
+        f'  <line x1="{round(x, 2)}" y1="{round(y + 18, 2)}" x2="{round(x + block_width, 2)}" y2="{round(y + 18, 2)}" stroke="{stroke}" stroke-width="1"/>',
+        f'  <line x1="{round(x, 2)}" y1="{round(div2_y, 2)}" x2="{round(x + block_width, 2)}" y2="{round(div2_y, 2)}" stroke="{stroke}" stroke-width="1"/>',
+        f'  <text x="{round(x + block_width / 2, 2)}" y="{round(y + 13, 2)}" text-anchor="middle" font-size="10" font-weight="600" fill="{muted_fill}">{subtitle}</text>',
+        f'  <text x="{round(x + block_width / 2, 2)}" y="{round(title_y, 2)}" text-anchor="middle" font-size="17" font-weight="700" fill="{title_fill}">{title}</text>',
+        f'  <text x="{round(x + 12, 2)}" y="{round(cap_y, 2)}" font-size="9.5" font-weight="600" fill="{muted_fill}">{left_caption}</text>',
+        f'  <text x="{round(center_x, 2)}" y="{round(cap_y, 2)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="{sub_fill}">{center_caption}</text>',
+        f'  <text x="{round(x + block_width - 12, 2)}" y="{round(cap_y, 2)}" text-anchor="end" font-size="9.5" font-weight="600" fill="{muted_fill}">{right_caption}</text>',
     ]
     return "\n".join(lines), rectangle_bounds(x - 6, y - 6, block_width + 12, block_height + 12)
 
@@ -1532,43 +2059,46 @@ def union_bounds(bounds: Sequence[Bounds]) -> Optional[Bounds]:
 
 
 def _text_width(text: object, char_width: float = 9.5, minimum: float = 0.0) -> float:
-    raw = str(text or "")
-    lines = raw.split("\\n") if "\\n" in raw else raw.split("\n")
-    return max(minimum, max((len(line) for line in lines), default=0) * char_width)
+    return max(minimum, _measure_text_px(text, char_width * 1.65))
 
 
-def visual_node_bounds(data: Dict[str, object]) -> Bounds:
+def visual_node_bounds(data: Dict[str, object], *, is_journal: bool = False) -> Bounds:
     left, top, right, bottom = node_bounds(data)
     kind = str(data.get("kind", data.get("shape", "rect")))
     cx = (left + right) / 2
-    label_width = max(
-        _text_width(data.get("label"), 10.0),
-        _text_width(data.get("sublabel"), 7.5),
-        _text_width(data.get("type_label"), 7.0),
-    )
-    if label_width:
-        left = min(left, cx - label_width / 2 - 6)
-        right = max(right, cx + label_width / 2 + 6)
-    if kind in {"document", "folder", "bot", "terminal", "circle_cluster"}:
-        bottom += 70 if data.get("tags") else 52
+    title_fs = 9.3 if is_journal else 18.0
+    sub_fs = 8.0 if is_journal else 12.0
+    if kind in {"document", "folder", "bot", "actor", "initial", "final"}:
+        label_width = max(
+            _measure_text_px(data.get("label"), title_fs),
+            _measure_text_px(data.get("sublabel"), sub_fs),
+        )
+        if label_width:
+            left = min(left, cx - label_width / 2 - 4)
+            right = max(right, cx + label_width / 2 + 4)
+    if kind in {"document", "folder", "bot"}:
+        ext = (30 if data.get("tags") else 22) if is_journal else (64 if data.get("tags") else 46)
+        bottom += ext
+    elif kind == "terminal" and data.get("sublabel"):
+        bottom += 14 if is_journal else 26
     elif kind in {"actor", "initial", "final"} and data.get("label"):
-        bottom += 26 + (18 if data.get("sublabel") else 0)
+        bottom += (14 if is_journal else 24) + ((10 if is_journal else 18) if data.get("sublabel") else 0)
     elif kind == "speech":
-        bottom += 18
+        bottom += 10 if is_journal else 18
     if data.get("tags"):
         tags = data.get("tags", [])
-        tags_width = sum(max(62, len(str(tag.get("label", ""))) * 8 + 18) + 8 for tag in tags)
-        left = min(left, node_bounds(data)[0] + 12)
-        right = max(right, node_bounds(data)[0] + 18 + tags_width)
-        bottom = max(bottom, node_bounds(data)[3] + (68 if kind in {"document", "folder", "bot", "terminal", "circle_cluster"} else 2))
+        tag_fs = 7.5 if is_journal else 11.0
+        tags_width = sum(max(36 if is_journal else 58, _measure_text_px(tag.get("label", ""), tag_fs) + (10 if is_journal else 16)) + 6 for tag in tags)
+        left = min(left, node_bounds(data)[0] + 8)
+        right = max(right, node_bounds(data)[0] + 12 + tags_width)
     return (left, top, right, bottom)
 
 
-def explicit_content_bounds(data: Dict[str, object]) -> Optional[Bounds]:
+def explicit_content_bounds(data: Dict[str, object], *, is_journal: bool = False) -> Optional[Bounds]:
     bounds: List[Bounds] = []
     node_lookup: Dict[str, Bounds] = {}
     for node in data.get("nodes", []):
-        item = visual_node_bounds(node)
+        item = visual_node_bounds(node, is_journal=is_journal)
         bounds.append(item)
         node_lookup[str(node.get("id"))] = node_bounds(node)
     for container in data.get("containers", []):
@@ -1579,16 +2109,17 @@ def explicit_content_bounds(data: Dict[str, object]) -> Optional[Bounds]:
         bounds.append(rectangle_bounds(x, y, width, height))
         side_label = str(container.get("side_label", "")).strip()
         if side_label:
-            side_x = to_float(container.get("side_label_x", max(28, x - 18)))
+            side_x = to_float(container.get("side_label_x", max(14 if is_journal else 28, x - 18)))
             side_y = to_float(container.get("side_label_y", y + height / 2))
-            text_width = _text_width(side_label, 8.0, 20)
+            side_fs = to_float(container.get("side_label_size", 8.0 if is_journal else 14.0))
+            text_width = _measure_text_px(side_label, side_fs)
             anchor = str(container.get("side_label_anchor", "end"))
             if anchor == "start":
-                bounds.append((side_x, side_y - 12, side_x + text_width, side_y + 8))
+                bounds.append((side_x, side_y - side_fs, side_x + text_width, side_y + 6))
             elif anchor == "middle":
-                bounds.append((side_x - text_width / 2, side_y - 12, side_x + text_width / 2, side_y + 8))
+                bounds.append((side_x - text_width / 2, side_y - side_fs, side_x + text_width / 2, side_y + 6))
             else:
-                bounds.append((side_x - text_width, side_y - 12, side_x, side_y + 8))
+                bounds.append((side_x - text_width, side_y - side_fs, side_x, side_y + 6))
     for arrow in data.get("arrows", []):
         points: List[Point] = []
         source = arrow.get("source")
@@ -1609,37 +2140,6 @@ def explicit_content_bounds(data: Dict[str, object]) -> Optional[Bounds]:
             xs = [point[0] for point in points]
             ys = [point[1] for point in points]
             bounds.append((min(xs) - 8, min(ys) - 8, max(xs) + 12, max(ys) + 12))
-            label = str(arrow.get("label", ""))
-            if label:
-                dx = to_float(arrow.get("label_dx", 0))
-                dy = to_float(arrow.get("label_dy", -4))
-                label_width = _text_width(label, 7.0, 36) + 16
-                bounds.append(
-                    (
-                        min(xs) + dx - label_width / 2,
-                        min(ys) + dy - 20,
-                        max(xs) + dx + label_width / 2,
-                        max(ys) + dy + 20,
-                    )
-                )
-    if "legend_x" in data or "legend_y" in data:
-        legend = data.get("legend", [])
-        if legend:
-            x = to_float(data.get("legend_x", 42))
-            y = to_float(data.get("legend_y", 96))
-            max_label = max((_text_width(item.get("label"), 7.0) for item in legend), default=0)
-            bounds.append((x - 14, y - 18, x + 52 + max_label, y + len(legend) * 22 + 12))
-    if "footer_x" in data or "footer_y" in data:
-        text = str(data.get("footer", ""))
-        if text:
-            x = to_float(data.get("footer_x", 42))
-            y = to_float(data.get("footer_y", 0))
-            bounds.append((x, y - 14, x + _text_width(text, 7.0, 140), y + 4))
-    block = data.get("blueprint_title_block")
-    if isinstance(block, dict) and ("x" in block or "y" in block):
-        x = to_float(block.get("x", 0))
-        y = to_float(block.get("y", 0))
-        bounds.append(rectangle_bounds(x - 6, y - 6, to_float(block.get("width", 256)) + 12, to_float(block.get("height", 92)) + 12))
     return union_bounds(bounds)
 
 
@@ -1696,18 +2196,54 @@ def normalize_node(node_data: Dict[str, object], fallback_id: str) -> Node:
     )
 
 
-def anchor_on_side(node: Node, side: str) -> Point:
+def _infer_cardinal_port(node: Node, toward: Point) -> str:
+    left, top, right, bottom = node.bounds
+    dx = toward[0] - node.cx
+    dy = toward[1] - node.cy
+    width = max(1.0, right - left)
+    height = max(1.0, bottom - top)
+    if abs(dx) < 1e-9 and abs(dy) < 1e-9:
+        return "right"
+    if abs(dx) * height >= abs(dy) * width:
+        return "right" if dx >= 0 else "left"
+    return "bottom" if dy >= 0 else "top"
+
+
+def anchor_on_side(node: Node, side: str, offset: float = 0.0, *, is_journal: bool = False) -> Point:
     left, top, right, bottom = node.bounds
     cx, cy = node.cx, node.cy
+    width = max(1.0, right - left)
+    height = max(1.0, bottom - top)
     side = side.lower()
-    if side == "left":
-        return (left, cy)
-    if side == "right":
-        return (right, cy)
-    if side == "top":
-        return (cx, top)
-    if side == "bottom":
-        return (cx, bottom)
+    if side in {"left", "right"}:
+        y = min(max(cy + offset, top + 4.0), bottom - 4.0)
+        if node.shape == "diamond":
+            ratio = min(0.92, abs(y - cy) / max(height / 2, 1e-6))
+            x_span = (width / 2) * (1.0 - ratio)
+            return (cx - x_span if side == "left" else cx + x_span, y)
+        if node.shape in {"circle", "ellipse"}:
+            ratio = min(0.92, (y - cy) / max(height / 2, 1e-6))
+            x_span = (width / 2) * math.sqrt(max(0.0, 1.0 - ratio * ratio))
+            return (cx - x_span if side == "left" else cx + x_span, y)
+        if node.kind == "hexagon":
+            inset = min(22.0, width * 0.22)
+            ratio = min(1.0, abs(y - cy) / max(height / 2, 1e-6))
+            return (left + inset * ratio if side == "left" else right - inset * ratio, y)
+        return (left if side == "left" else right, y)
+    if side in {"top", "bottom"}:
+        x = min(max(cx + offset, left + 4.0), right - 4.0)
+        if node.shape == "diamond":
+            ratio = min(0.92, abs(x - cx) / max(width / 2, 1e-6))
+            y_span = (height / 2) * (1.0 - ratio)
+            return (x, cy - y_span if side == "top" else cy + y_span)
+        if node.shape in {"circle", "ellipse"}:
+            ratio = min(0.92, (x - cx) / max(width / 2, 1e-6))
+            y_span = (height / 2) * math.sqrt(max(0.0, 1.0 - ratio * ratio))
+            return (x, cy - y_span if side == "top" else cy + y_span)
+        if side == "bottom" and node.kind in {"document", "folder", "bot"}:
+            ext_bottom = visual_node_bounds(node.data, is_journal=is_journal)[3] - (2.0 if is_journal else 4.0)
+            return (x, max(bottom, ext_bottom))
+        return (x, top if side == "top" else bottom)
     if side == "top-left":
         return (left, top)
     if side == "top-right":
@@ -1719,29 +2255,77 @@ def anchor_on_side(node: Node, side: str) -> Point:
     return (cx, cy)
 
 
-def anchor_point(node: Node, toward: Point, port: Optional[str] = None) -> Point:
-    if port:
-        return anchor_on_side(node, port)
-    left, top, right, bottom = node.bounds
-    dx = toward[0] - node.cx
-    dy = toward[1] - node.cy
-    width = right - left
-    height = bottom - top
-    if abs(dx) < 1e-9 and abs(dy) < 1e-9:
-        return (right, node.cy)
-    if node.shape in {"circle", "ellipse"}:
-        rx = max(width / 2, 1e-9)
-        ry = max(height / 2, 1e-9)
-        scale = 1.0 / math.sqrt((dx / rx) ** 2 + (dy / ry) ** 2)
-        return (node.cx + dx * scale, node.cy + dy * scale)
-    if node.shape == "diamond":
-        half_w = max(width / 2, 1e-9)
-        half_h = max(height / 2, 1e-9)
-        scale = 1.0 / (abs(dx) / half_w + abs(dy) / half_h)
-        return (node.cx + dx * scale, node.cy + dy * scale)
-    if abs(dx) * height >= abs(dy) * width:
-        return (right, node.cy) if dx >= 0 else (left, node.cy)
-    return (node.cx, bottom) if dy >= 0 else (node.cx, top)
+def anchor_point(node: Node, toward: Point, port: Optional[str] = None, offset: float = 0.0, *, is_journal: bool = False) -> Point:
+    resolved = port.lower() if port else _infer_cardinal_port(node, toward)
+    return anchor_on_side(node, resolved, offset, is_journal=is_journal)
+
+
+def compute_port_slots(
+    arrows_data: Sequence[Dict[str, object]],
+    node_map: Dict[str, Node],
+    *,
+    is_journal: bool = False,
+) -> List[Tuple[Point, Optional[str], Point, Optional[str]]]:
+    """Distribute shared cardinal ports evenly so fan-in/fan-out arrows do not stack."""
+    resolved_ports: List[Tuple[Optional[Node], Optional[str], Optional[Node], Optional[str]]] = []
+    buckets: Dict[Tuple[str, str], List[Tuple[float, int, str]]] = {}
+
+    for idx, arrow in enumerate(arrows_data):
+        src_node = node_map.get(str(arrow.get("source"))) if arrow.get("source") else None
+        tgt_node = node_map.get(str(arrow.get("target"))) if arrow.get("target") else None
+        start_hint = (to_float(arrow.get("x1")), to_float(arrow.get("y1")))
+        end_hint = (to_float(arrow.get("x2")), to_float(arrow.get("y2")))
+
+        src_port: Optional[str] = None
+        if src_node is not None:
+            raw_sp = str(arrow.get("source_port", "")).strip().lower()
+            toward = end_hint if tgt_node is None else (tgt_node.cx, tgt_node.cy)
+            src_port = raw_sp if raw_sp else _infer_cardinal_port(src_node, toward)
+            if src_port in {"top", "bottom", "left", "right"}:
+                transverse = toward[0] if src_port in {"top", "bottom"} else toward[1]
+                buckets.setdefault((src_node.node_id, src_port), []).append((transverse, idx, "src"))
+
+        tgt_port: Optional[str] = None
+        if tgt_node is not None:
+            raw_tp = str(arrow.get("target_port", "")).strip().lower()
+            toward = start_hint if src_node is None else (src_node.cx, src_node.cy)
+            tgt_port = raw_tp if raw_tp else _infer_cardinal_port(tgt_node, toward)
+            if tgt_port in {"top", "bottom", "left", "right"}:
+                transverse = toward[0] if tgt_port in {"top", "bottom"} else toward[1]
+                buckets.setdefault((tgt_node.node_id, tgt_port), []).append((transverse, idx, "tgt"))
+
+        resolved_ports.append((src_node, src_port, tgt_node, tgt_port))
+
+    offsets: Dict[Tuple[int, str], float] = {}
+    step_pref = 10.0 if is_journal else 22.0
+    for (node_id, side), entries in buckets.items():
+        if len(entries) <= 1:
+            continue
+        node = node_map[node_id]
+        if node.kind in {"initial", "final", "milestone"}:
+            continue
+        left, top, right, bottom = node.bounds
+        edge_len = (right - left) if side in {"top", "bottom"} else (bottom - top)
+        max_span = max(8.0, edge_len * (0.42 if node.shape in {"diamond", "ellipse"} else 0.62))
+        usable_span = min(max_span, (len(entries) - 1) * step_pref)
+        ordered = sorted(entries, key=lambda item: (item[0], item[1]))
+        for rank, (_, arrow_idx, role) in enumerate(ordered):
+            frac = -0.5 + rank / (len(ordered) - 1)
+            offsets[(arrow_idx, role)] = round(frac * usable_span, 2)
+
+    anchors: List[Tuple[Point, Optional[str], Point, Optional[str]]] = []
+    for idx, arrow in enumerate(arrows_data):
+        src_node, src_port, tgt_node, tgt_port = resolved_ports[idx]
+        if src_node is not None and src_port is not None:
+            start_pt = anchor_on_side(src_node, src_port, offsets.get((idx, "src"), 0.0), is_journal=is_journal)
+        else:
+            start_pt = (to_float(arrow.get("x1")), to_float(arrow.get("y1")))
+        if tgt_node is not None and tgt_port is not None:
+            end_pt = anchor_on_side(tgt_node, tgt_port, offsets.get((idx, "tgt"), 0.0), is_journal=is_journal)
+        else:
+            end_pt = (to_float(arrow.get("x2")), to_float(arrow.get("y2")))
+        anchors.append((start_pt, src_port, end_pt, tgt_port))
+    return anchors
 
 
 def expand_bounds(bounds: Bounds, padding: float) -> Bounds:
@@ -1749,12 +2333,14 @@ def expand_bounds(bounds: Bounds, padding: float) -> Bounds:
     return (left - padding, top - padding, right + padding, bottom + padding)
 
 
-def segment_hits_bounds(p1: Point, p2: Point, bounds: Bounds) -> bool:
-    """Return true when any segment (including a diagonal) crosses a box interior.
+def inset_bounds(bounds: Bounds, margin: float = 2.0) -> Optional[Bounds]:
+    left, top, right, bottom = bounds
+    if right - left <= margin * 2 + 1.0 or bottom - top <= margin * 2 + 1.0:
+        return None
+    return (left + margin, top + margin, right - margin, bottom - margin)
 
-    Liang-Barsky clipping against a slightly inset rectangle avoids treating a
-    route that merely runs along an obstacle border as a collision.
-    """
+
+def segment_hits_bounds(p1: Point, p2: Point, bounds: Bounds) -> bool:
     x1, y1 = p1
     x2, y2 = p2
     left, top, right, bottom = bounds
@@ -1791,6 +2377,14 @@ def segment_axis(p1: Point, p2: Point) -> str:
     return "other"
 
 
+_PORT_OUTWARD_VEC: Dict[str, Tuple[float, float]] = {
+    "left": (-1.0, 0.0),
+    "right": (1.0, 0.0),
+    "top": (0.0, -1.0),
+    "bottom": (0.0, 1.0),
+}
+
+
 def port_axis(port: Optional[str]) -> Optional[str]:
     if not port:
         return None
@@ -1802,20 +2396,39 @@ def port_axis(port: Optional[str]) -> Optional[str]:
     return None
 
 
+def _valid_port_tangents(
+    points: Sequence[Point],
+    source_port: Optional[str],
+    target_port: Optional[str],
+    *,
+    min_stub: float = 5.0,
+) -> bool:
+    if len(points) < 2:
+        return False
+    if source_port and source_port.lower() in _PORT_OUTWARD_VEC:
+        ox, oy = _PORT_OUTWARD_VEC[source_port.lower()]
+        dx, dy = points[1][0] - points[0][0], points[1][1] - points[0][1]
+        ln = math.hypot(dx, dy)
+        if ln < min_stub - 1e-3 or (dx * ox + dy * oy) / max(ln, 1e-9) < 0.98:
+            return False
+    if target_port and target_port.lower() in _PORT_OUTWARD_VEC:
+        # Entering target_port moves opposite to target_port's outward normal
+        ix, iy = -_PORT_OUTWARD_VEC[target_port.lower()][0], -_PORT_OUTWARD_VEC[target_port.lower()][1]
+        dx, dy = points[-1][0] - points[-2][0], points[-1][1] - points[-2][1]
+        ln = math.hypot(dx, dy)
+        if ln < min_stub - 1e-3 or (dx * ix + dy * iy) / max(ln, 1e-9) < 0.98:
+            return False
+    return True
+
+
 def offset_point(point: Point, port: Optional[str], distance: float) -> Point:
     if not port:
         return point
     x, y = point
-    port = port.lower()
-    if port == "left":
-        return (x - distance, y)
-    if port == "right":
-        return (x + distance, y)
-    if port == "top":
-        return (x, y - distance)
-    if port == "bottom":
-        return (x, y + distance)
-    return point
+    vec = _PORT_OUTWARD_VEC.get(port.lower())
+    if not vec:
+        return point
+    return (x + vec[0] * distance, y + vec[1] * distance)
 
 
 def route_length(points: Sequence[Point]) -> float:
@@ -1829,7 +2442,6 @@ def route_uses_lane(points: Sequence[Point], value: float, axis: str, tolerance:
 
 
 def collision_count(points: Sequence[Point], obstacles: Sequence[Bounds]) -> int:
-    """Count how many (segment, obstacle) pairs collide."""
     return sum(
         1
         for p1, p2 in zip(points, points[1:])
@@ -1852,14 +2464,8 @@ def route_score(
     length = route_length(points)
     bends = max(0, len(points) - 2)
     score = length + bends * 22
-    if len(points) >= 2 and source_port:
-        first_axis = segment_axis(points[0], points[1])
-        if first_axis != port_axis(source_port):
-            score += 180
-    if len(points) >= 2 and target_port:
-        last_axis = segment_axis(points[-2], points[-1])
-        if last_axis != port_axis(target_port):
-            score += 180
+    if not _valid_port_tangents(points, source_port, target_port, min_stub=3.0):
+        score += 2400
     for lane in hint_x:
         score -= 28 if route_uses_lane(points, lane, "x") else 0
     for lane in hint_y:
@@ -1883,15 +2489,20 @@ def simplify_points(points: Sequence[Point]) -> List[Point]:
         x0, y0 = collapsed[-2]
         x1, y1 = collapsed[-1]
         x2, y2 = point
-        if (x0 == x1 == x2) or (y0 == y1 == y2):
-            collapsed[-1] = point
-        else:
-            collapsed.append(point)
+        # Collapse collinear forward segments, but never fold a 180-degree spike
+        if abs(x0 - x1) < 1e-6 and abs(x1 - x2) < 1e-6:
+            if (y1 - y0) * (y2 - y1) >= -1e-6:
+                collapsed[-1] = point
+                continue
+        if abs(y0 - y1) < 1e-6 and abs(y1 - y2) < 1e-6:
+            if (x1 - x0) * (x2 - x1) >= -1e-6:
+                collapsed[-1] = point
+                continue
+        collapsed.append(point)
     return collapsed
 
 
 def orthogonalize_points(points: Sequence[Point], obstacles: Sequence[Bounds]) -> List[Point]:
-    """Convert every diagonal hop to the safer of its two orthogonal elbows."""
     if not points:
         return []
     result: List[Point] = [points[0]]
@@ -1918,50 +2529,112 @@ def route_collides(points: Sequence[Point], obstacles: Sequence[Bounds]) -> bool
     return collision_count(points, obstacles) > 0
 
 
+def format_orthogonal_path(points: Sequence[Point], radius: float = 0.0) -> str:
+    if not points:
+        return ""
+    if len(points) <= 2 or radius <= 0.5:
+        return "M " + " L ".join(f"{round(x, 2)},{round(y, 2)}" for x, y in points)
+    cmds = [f"M {round(points[0][0], 2)},{round(points[0][1], 2)}"]
+    for idx in range(1, len(points) - 1):
+        p0 = points[idx - 1]
+        p1 = points[idx]
+        p2 = points[idx + 1]
+        d1 = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+        d2 = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+        r = min(radius, d1 * 0.42, d2 * 0.42)
+        if r < 1.5:
+            cmds.append(f"L {round(p1[0], 2)},{round(p1[1], 2)}")
+            continue
+        u1x, u1y = (p1[0] - p0[0]) / d1, (p1[1] - p0[1]) / d1
+        u2x, u2y = (p2[0] - p1[0]) / d2, (p2[1] - p1[1]) / d2
+        enter = (round(p1[0] - u1x * r, 2), round(p1[1] - u1y * r, 2))
+        leave = (round(p1[0] + u2x * r, 2), round(p1[1] + u2y * r, 2))
+        cmds.append(f"L {enter[0]},{enter[1]} Q {round(p1[0], 2)},{round(p1[1], 2)} {leave[0]},{leave[1]}")
+    cmds.append(f"L {round(points[-1][0], 2)},{round(points[-1][1], 2)}")
+    return " ".join(cmds)
+
+
 def build_orthogonal_route(
     start: Point,
     end: Point,
     obstacles: Sequence[Bounds],
+    endpoint_interiors: Sequence[Bounds],
     arrow_data: Dict[str, object],
+    *,
+    source_port: Optional[str] = None,
+    target_port: Optional[str] = None,
+    is_journal: bool = False,
 ) -> List[Point]:
-    if arrow_data.get("route_points"):
-        raw_points = [tuple(point) for point in arrow_data["route_points"]]
-        manual = orthogonalize_points(
-            [start] + [(float(x), float(y)) for x, y in raw_points] + [end],
-            obstacles,
-        )
-        if not route_collides(manual, obstacles):
-            return manual
-        # A stale/manual waypoint that now crosses a node must not silently
-        # produce a broken diagram. Fall through to the automatic router.
-
     sx, sy = start
     ex, ey = end
-    routing_padding = to_float(arrow_data.get("routing_padding", 24))
-    port_clearance = to_float(arrow_data.get("port_clearance", max(18, routing_padding * 0.85)))
-    source_port = str(arrow_data.get("source_port", "")).strip().lower() or None
-    target_port = str(arrow_data.get("target_port", "")).strip().lower() or None
+    default_pad = 9.0 if is_journal else 20.0
+    default_stub = 8.0 if is_journal else 16.0
+    min_stub = 4.0 if is_journal else 8.0
+    routing_padding = to_float(arrow_data.get("routing_padding", default_pad))
+    port_clearance = max(min_stub, to_float(arrow_data.get("port_clearance", default_stub)))
+    source_port = source_port or (str(arrow_data.get("source_port", "")).strip().lower() or None)
+    target_port = target_port or (str(arrow_data.get("target_port", "")).strip().lower() or None)
     inner_start = offset_point(start, source_port, port_clearance)
     inner_end = offset_point(end, target_port, port_clearance)
+    all_raw_obstacles = list(obstacles) + list(endpoint_interiors)
+
+    raw_manual_pts: List[Point] = [
+        (to_float(pt[0]), to_float(pt[1])) for pt in arrow_data.get("route_points", [])
+    ]
+    manual_candidates: List[List[Point]] = []
+    if raw_manual_pts:
+        # Try direct manual route first (for coordinate-only sequence self-loops)
+        if not source_port and not target_port:
+            direct_manual = orthogonalize_points([start, *raw_manual_pts, end], all_raw_obstacles)
+            if not route_collides(direct_manual, all_raw_obstacles):
+                return direct_manual
+        # Filter waypoints that sit inside endpoint port-clearance halos or on wrong sides of endpoints
+        ep_halos = [expand_bounds(eb, max(6.0, port_clearance * 0.9)) for eb in endpoint_interiors]
+        filtered_mid: List[Point] = []
+        for wx, wy in raw_manual_pts:
+            if math.hypot(wx - sx, wy - sy) < port_clearance * 0.95 or math.hypot(wx - ex, wy - ey) < port_clearance * 0.95:
+                continue
+            if any(hb[0] <= wx <= hb[2] and hb[1] <= wy <= hb[3] for hb in ep_halos):
+                continue
+            filtered_mid.append((wx, wy))
+        if filtered_mid:
+            stubbed_manual = orthogonalize_points(
+                [start, inner_start, *filtered_mid, inner_end, end],
+                all_raw_obstacles,
+            )
+            manual_candidates.append(stubbed_manual)
+
+    # Direct straight line when start and end are aligned and ports oppose cleanly
+    direct = simplify_points([start, end])
+    if (
+        len(direct) == 2
+        and route_is_orthogonal(direct)
+        and not route_collides(direct, all_raw_obstacles)
+        and _valid_port_tangents(direct, source_port, target_port, min_stub=min_stub)
+    ):
+        return direct
+
     ssx, ssy = inner_start
     eex, eey = inner_end
-    expanded = [expand_bounds(bounds, routing_padding) for bounds in obstacles]
-    hint_x = [to_float(value) for value in arrow_data.get("corridor_x", [])]
-    hint_y = [to_float(value) for value in arrow_data.get("corridor_y", [])]
+    expanded = [expand_bounds(bounds, routing_padding) for bounds in obstacles] + list(endpoint_interiors)
+    hint_x = [to_float(value) for value in arrow_data.get("corridor_x", [])] + [pt[0] for pt in raw_manual_pts]
+    hint_y = [to_float(value) for value in arrow_data.get("corridor_y", [])] + [pt[1] for pt in raw_manual_pts]
     lane_x = sorted({ssx, eex, round((ssx + eex) / 2, 2), *hint_x, *[b[0] for b in expanded], *[b[2] for b in expanded]})
     lane_y = sorted({ssy, eey, round((ssy + eey) / 2, 2), *hint_y, *[b[1] for b in expanded], *[b[3] for b in expanded]})
+    rail_pad = 10.0 if is_journal else 24.0
     if expanded:
-        left_rail = min(b[0] for b in expanded) - 24
-        right_rail = max(b[2] for b in expanded) + 24
-        top_rail = min(b[1] for b in expanded) - 24
-        bottom_rail = max(b[3] for b in expanded) + 24
+        left_rail = min(b[0] for b in expanded) - rail_pad
+        right_rail = max(b[2] for b in expanded) + rail_pad
+        top_rail = min(b[1] for b in expanded) - rail_pad
+        bottom_rail = max(b[3] for b in expanded) + rail_pad
     else:
-        left_rail = min(ssx, eex) - 48
-        right_rail = max(ssx, eex) + 48
-        top_rail = min(ssy, eey) - 48
-        bottom_rail = max(ssy, eey) + 48
+        left_rail = min(ssx, eex) - 2 * rail_pad
+        right_rail = max(ssx, eex) + 2 * rail_pad
+        top_rail = min(ssy, eey) - 2 * rail_pad
+        bottom_rail = max(ssy, eey) + 2 * rail_pad
 
     candidates = [
+        *manual_candidates,
         [start, inner_start, inner_end, end],
         [start, inner_start, (eex, ssy), inner_end, end],
         [start, inner_start, (ssx, eey), inner_end, end],
@@ -1974,47 +2647,50 @@ def build_orthogonal_route(
     ]
     for x in lane_x:
         candidates.append([start, inner_start, (x, ssy), (x, eey), inner_end, end])
+        for y in lane_y[:18]:
+            candidates.append([start, inner_start, (ssx, y), (x, y), (x, eey), inner_end, end])
+            candidates.append([start, inner_start, (x, ssy), (x, y), (eex, y), inner_end, end])
     for y in lane_y:
         candidates.append([start, inner_start, (ssx, y), (eex, y), inner_end, end])
-    for x in hint_x:
-        for y in hint_y:
-            candidates.append([start, inner_start, (x, ssy), (x, y), (eex, y), inner_end, end])
 
-    default_route = simplify_points([start, inner_start, (eex, ssy), inner_end, end])
-    default_coll = collision_count(default_route, expanded)
-    default_raw_coll = collision_count(default_route, obstacles)
-    default_length = route_length(default_route)
+    def _has_reversal(pts: Sequence[Point]) -> bool:
+        for idx in range(len(pts) - 2):
+            dx1, dy1 = pts[idx + 1][0] - pts[idx][0], pts[idx + 1][1] - pts[idx][1]
+            dx2, dy2 = pts[idx + 2][0] - pts[idx + 1][0], pts[idx + 2][1] - pts[idx + 1][1]
+            if dx1 * dx2 + dy1 * dy2 < -1e-6:
+                return True
+        return False
+
     best_route: Optional[List[Point]] = None
     best_score = float("inf")
     best_fallback: Optional[List[Point]] = None
-    best_fb_coll = float("inf")
-    best_fb_score = float("inf")
-    for candidate in candidates:
+    best_fb_key = (float("inf"), float("inf"), float("inf"))
+
+    for cand_idx, candidate in enumerate(candidates):
         simplified = simplify_points(candidate)
-        coll = collision_count(simplified, expanded)
+        if not route_is_orthogonal(simplified) or _has_reversal(simplified):
+            continue
+        tangents_ok = _valid_port_tangents(simplified, source_port, target_port, min_stub=min_stub)
+        raw_coll = collision_count(simplified, all_raw_obstacles)
+        exp_coll = collision_count(simplified, expanded)
         score = route_score(simplified, hint_x, hint_y, source_port, target_port)
-        if coll == 0 and route_is_orthogonal(simplified):
+        if cand_idx < len(manual_candidates):
+            score -= 55.0
+        if exp_coll == 0 and raw_coll == 0 and tangents_ok:
             if score < best_score:
                 best_score = score
                 best_route = simplified
-        elif route_is_orthogonal(simplified):
-            length = route_length(simplified)
-            raw_coll = collision_count(simplified, obstacles)
-            if (
-                coll < default_coll
-                and raw_coll <= default_raw_coll
-                and length <= default_length
-                and (coll < best_fb_coll or (coll == best_fb_coll and score < best_fb_score))
-            ):
-                best_fb_coll = coll
-                best_fb_score = score
+        else:
+            fb_key = (0 if tangents_ok else 1, raw_coll, exp_coll * 100 + score)
+            if fb_key < best_fb_key:
+                best_fb_key = fb_key
                 best_fallback = simplified
 
     if best_route is not None:
         return best_route
     if best_fallback is not None:
         return best_fallback
-    return default_route
+    return simplify_points([start, inner_start, (eex, ssy), inner_end, end])
 
 
 def choose_label_position(points: Sequence[Point]) -> Point:
@@ -2032,30 +2708,48 @@ def color_for_flow(style: Dict[str, object], arrow_data: Dict[str, object]) -> s
     return str(style_value(style, "arrow_colors")[flow])
 
 
-def marker_for_color(style: Dict[str, object], color: str, arrow_data: Dict[str, object]) -> str:
+def marker_for_color(style: Dict[str, object], color: str, arrow_data: Dict[str, object], *, scope: str = "") -> str:
     if arrow_data.get("marker"):
-        return f"url(#{arrow_data['marker']})"
+        return f"url(#{_scoped_id(scope, str(arrow_data['marker']))})"
+    flow_raw = arrow_data.get("flow")
+    if flow_raw and not arrow_data.get("color"):
+        flow = FLOW_ALIASES.get(str(flow_raw).lower(), "control")
+        return f"url(#{_scoped_id(scope, MARKER_IDS.get(flow, 'arrowA'))})"
     colors = style_value(style, "arrow_colors")
     for name, token in colors.items():
         if token == color:
-            return f"url(#{MARKER_IDS.get(name, 'arrowA')})"
-    return "url(#arrowA)"
+            return f"url(#{_scoped_id(scope, MARKER_IDS.get(name, 'arrowA'))})"
+    return f"url(#{_scoped_id(scope, 'arrowA')})"
+
+
+def estimate_label_bounds(x: float, y: float, text: str, font_size: float = 12.0) -> Bounds:
+    raw_str = str(text)
+    lines = raw_str.split("\\n") if "\\n" in raw_str else raw_str.split("\n")
+    width = max(24.0, _measure_text_px(text, font_size) + font_size * 0.9)
+    line_h = font_size * 1.25
+    height = len(lines) * line_h + 4.0
+    return rectangle_bounds(x - width / 2, y - height / 2, width, height)
 
 
 def render_label_badge(x: float, y: float, text: str, style: Dict[str, object], label_style: str = "offset") -> str:
+    font_size = to_float(style.get("_arrow_label_size", 12.0))
     raw_str = str(text)
-    lines = raw_str.split('\\n') if '\\n' in raw_str else raw_str.split('\n')
-    max_line_len = max((len(line) for line in lines), default=0)
-    width = max(36, max_line_len * 7 + 14)
-    height = len(lines) * 16 + 4
+    lines = raw_str.split("\\n") if "\\n" in raw_str else raw_str.split("\n")
+    width = round(max(24.0, _measure_text_px(text, font_size) + font_size * 0.9), 2)
+    line_dy = round(font_size * 1.2, 2)
+    height = round(len(lines) * line_dy + 4.0, 2)
 
     parts: List[str] = []
     if label_style == "badge":
         bg = style_value(style, "arrow_label_bg")
         opacity = style_value(style, "arrow_label_opacity")
-        parts.append(f'  <rect x="{round(x - width / 2, 2)}" y="{round(y - height / 2 + 2, 2)}" width="{width}" height="{height}" rx="6" fill="{bg}" opacity="{opacity}"/>')
+        rx = 3 if font_size <= 9.0 else 5
+        parts.append(
+            f'  <rect x="{round(x - width / 2, 2)}" y="{round(y - height / 2 + 1, 2)}" '
+            f'width="{width}" height="{height}" rx="{rx}" fill="{bg}" opacity="{opacity}"/>'
+        )
 
-    parts.append(render_multiline_text(text, round(x, 2), round(y + 4, 2), "middle", "arrow-label", 14))
+    parts.append(render_multiline_text(text, round(x, 2), round(y + font_size * 0.32, 2), "middle", "arrow-label", line_dy))
     return "\n".join(parts)
 
 
@@ -2074,11 +2768,6 @@ def bounds_intersect(a: Bounds, b: Bounds, padding: float = 0.0) -> bool:
     )
 
 
-def estimate_label_bounds(x: float, y: float, text: str) -> Bounds:
-    width = max(36, len(text) * 7 + 14)
-    return rectangle_bounds(x - width / 2, y - 10, width, 20)
-
-
 def section_header_text(container: Dict[str, object], style: Dict[str, object]) -> str:
     if container.get("header_text"):
         text = str(container.get("header_text", ""))
@@ -2092,53 +2781,115 @@ def section_header_text(container: Dict[str, object], style: Dict[str, object]) 
     return text
 
 
-def render_section(container: Dict[str, object], style: Dict[str, object]) -> str:
+def _resolve_side_label_placement(
+    container: Dict[str, object],
+    node_visuals: Sequence[Bounds],
+    *,
+    is_journal: bool = False,
+) -> Optional[Tuple[float, float, str, float, Bounds]]:
+    side_label = str(container.get("side_label", "")).strip()
+    if not side_label:
+        return None
+    x = to_float(container["x"])
+    y = to_float(container["y"])
+    height = to_float(container["height"])
+    side_size = to_float(container.get("side_label_size", 8.0 if is_journal else 14.0))
+    side_x = to_float(container.get("side_label_x", max(12 if is_journal else 28, x - 14)))
+    side_y = to_float(container.get("side_label_y", y + height / 2))
+    anchor = str(container.get("side_label_anchor", "end"))
+    tw = _measure_text_px(side_label, side_size)
+
+    def box_for(sx: float, sy: float, anc: str) -> Bounds:
+        if anc == "start":
+            return (sx, sy - side_size * 0.7, sx + tw, sy + side_size * 0.5)
+        if anc == "middle":
+            return (sx - tw / 2, sy - side_size * 0.7, sx + tw / 2, sy + side_size * 0.5)
+        return (sx - tw, sy - side_size * 0.7, sx, sy + side_size * 0.5)
+
+    cand_box = box_for(side_x, side_y, anchor)
+    if any(bounds_intersect(cand_box, nb, 3.0) for nb in node_visuals):
+        # Relocate into the container's top-left header lane so nodes never occlude it
+        alt_x = x + (8.0 if is_journal else 16.0)
+        alt_y = y + (10.0 if is_journal else 18.0)
+        alt_box = box_for(alt_x, alt_y, "start")
+        if not any(bounds_intersect(alt_box, nb, 1.0) for nb in node_visuals):
+            return (alt_x, alt_y, "start", side_size, alt_box)
+    return (side_x, side_y, anchor, side_size, cand_box)
+
+
+def render_section(
+    container: Dict[str, object],
+    style: Dict[str, object],
+    node_visuals: Sequence[Bounds] = (),
+    *,
+    is_journal: bool = False,
+) -> str:
     x = to_float(container["x"])
     y = to_float(container["y"])
     width = to_float(container["width"])
     height = to_float(container["height"])
-    rx = to_float(container.get("rx", 16 if style_value(style, "name") != "Notion Clean" else 4))
+    default_rx = 3 if is_journal else (14 if style_value(style, "name") != "Notion Clean" else 4)
+    rx = to_float(container.get("rx", default_rx))
     fill = str(container.get("fill", style_value(style, "section_fill")))
     stroke = str(container.get("stroke", style_value(style, "section_stroke")))
     dash = str(container.get("stroke_dasharray", style_value(style, "section_dash")))
+    sw = 0.8 if is_journal else 1.3
     label = section_header_text(container, style)
     subtitle = str(container.get("subtitle", ""))
-    side_label = str(container.get("side_label", "")).strip()
-    side_label_fill = str(container.get("side_label_fill", style_value(style, "text_secondary")))
-    side_label_size = to_float(container.get("side_label_size", 14))
-    side_label_weight = str(container.get("side_label_weight", "600"))
-    side_label_anchor = str(container.get("side_label_anchor", "end"))
-    lines = [f'  <rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="1.4"']
+    lines = [f'  <rect x="{round(x, 2)}" y="{round(y, 2)}" width="{round(width, 2)}" height="{round(height, 2)}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"']
     if dash:
         lines[-1] += f' stroke-dasharray="{dash}"'
     lines[-1] += "/>"
     if label:
-        lines.append(f'  <text x="{x + 18}" y="{y + 24}" class="section">{normalize_text(label)}</text>')
-    if subtitle:
-        lines.append(f'  <text x="{x + 18}" y="{y + 44}" class="section-sub">{normalize_text(subtitle)}</text>')
-    if side_label:
-        side_x = to_float(container.get("side_label_x", max(28, x - 18)))
-        side_y = to_float(container.get("side_label_y", y + height / 2))
+        sec_fs = to_float(style.get("_section_size", 13.0))
+        pad_x = 8.0 if is_journal else 16.0
+        lbl_y = y + (11.0 if is_journal else 19.0)
+        lbl_box = (x + pad_x, lbl_y - sec_fs, x + pad_x + _measure_text_px(label, sec_fs), lbl_y + 3.0)
+        if any(bounds_intersect(lbl_box, nb, 5.0 if is_journal else 14.0) for nb in node_visuals):
+            lbl_y = y - (4.0 if is_journal else 7.0)
+        lines.append(f'  <text x="{round(x + pad_x, 2)}" y="{round(lbl_y, 2)}" class="section">{_format_rich_inline(label)}</text>')
+        if subtitle:
+            lines.append(f'  <text x="{round(x + pad_x, 2)}" y="{round(lbl_y + sec_fs * 1.35, 2)}" class="section-sub">{_format_rich_inline(subtitle)}</text>')
+    side_resolved = _resolve_side_label_placement(container, node_visuals, is_journal=is_journal)
+    if side_resolved is not None:
+        sx, sy, anc, ssize, _ = side_resolved
+        side_label = str(container.get("side_label", "")).strip()
+        side_fill = str(container.get("side_label_fill", style_value(style, "text_secondary")))
+        side_weight = str(container.get("side_label_weight", "600"))
         lines.append(
-            f'  <text x="{side_x}" y="{side_y}" text-anchor="{side_label_anchor}" dominant-baseline="middle" '
-            f'font-size="{side_label_size}" font-weight="{side_label_weight}" fill="{side_label_fill}">{normalize_text(side_label)}</text>'
+            f'  <text x="{round(sx, 2)}" y="{round(sy, 2)}" text-anchor="{anc}" dominant-baseline="middle" '
+            f'font-size="{ssize}" font-weight="{side_weight}" fill="{side_fill}">{_format_rich_inline(side_label)}</text>'
         )
     return "\n".join(lines)
 
 
-def container_header_bounds(container: Dict[str, object]) -> Optional[Bounds]:
+def container_header_bounds(
+    container: Dict[str, object],
+    node_visuals: Sequence[Bounds] = (),
+    *,
+    is_journal: bool = False,
+) -> Optional[Bounds]:
     label = str(container.get("header_text", "") or container.get("label", "")).strip()
     subtitle = str(container.get("subtitle", "")).strip()
     if not label and not subtitle:
         return None
     x = to_float(container["x"])
     y = to_float(container["y"])
-    width = to_float(container["width"])
-    header_height = to_float(container.get("header_height", 54 if subtitle else 30))
-    return rectangle_bounds(x + 6, y + 6, width - 12, header_height)
+    sec_fs = 8.0 if is_journal else 13.0
+    pad_x = 8.0 if is_journal else 16.0
+    lbl_y = y + (11.0 if is_journal else 19.0)
+    raw_tw = _measure_text_px(label, sec_fs)
+    lbl_box = (x + pad_x, lbl_y - sec_fs, x + pad_x + raw_tw, lbl_y + 3.0)
+    if node_visuals and any(bounds_intersect(lbl_box, nb, 5.0 if is_journal else 14.0) for nb in node_visuals):
+        lbl_y = y - (4.0 if is_journal else 7.0)
+        return (x + pad_x - 2.0, lbl_y - sec_fs - 1.0, x + pad_x + raw_tw + 4.0, lbl_y + 3.0)
+    label_w = raw_tw + (18.0 if is_journal else 32.0)
+    width = min(to_float(container["width"]) - 8.0, max(48.0, label_w))
+    header_height = to_float(container.get("header_height", (22 if subtitle else 14) if is_journal else (44 if subtitle else 24)))
+    return rectangle_bounds(x + 4, y + 2, max(20.0, width), header_height)
 
 
-def label_position_candidates(points: Sequence[Point]) -> List[Point]:
+def label_position_candidates(points: Sequence[Point], *, is_journal: bool = False) -> List[Point]:
     segments = list(zip(points, points[1:]))
     if not segments:
         return [points[0]]
@@ -2147,191 +2898,301 @@ def label_position_candidates(points: Sequence[Point]) -> List[Point]:
         key=lambda seg: abs(seg[0][0] - seg[1][0]) + abs(seg[0][1] - seg[1][1]),
         reverse=True,
     )
+    min_seg = 16.0 if is_journal else 30.0
+    off1 = 9.0 if is_journal else 15.0
+    off2 = 16.0 if is_journal else 26.0
     candidates: List[Point] = []
     for (x1, y1), (x2, y2) in ranked_segments:
         length = abs(x1 - x2) + abs(y1 - y2)
-        if length < 34:
+        if length < min_seg:
             continue
         mx = (x1 + x2) / 2
         my = (y1 + y2) / 2
         if abs(y1 - y2) < 1e-6:
-            candidates.extend([(mx, my - 16), (mx, my + 16), (mx, my - 28), (mx, my + 28), (mx, my)])
+            candidates.extend([(mx, my - off1), (mx, my + off1), (mx, my - off2), (mx, my + off2), (mx, my)])
         elif abs(x1 - x2) < 1e-6:
-            candidates.extend([(mx - 18, my), (mx + 18, my), (mx - 30, my), (mx + 30, my), (mx, my)])
+            candidates.extend([(mx, my), (mx - off1 * 1.2, my), (mx + off1 * 1.2, my), (mx - off2 * 1.2, my), (mx + off2 * 1.2, my)])
         else:
-            candidates.extend([(mx, my - 16), (mx, my + 16), (mx, my)])
+            candidates.extend([(mx, my - off1), (mx, my + off1), (mx, my)])
     return candidates or [choose_label_position(points)]
 
 
-def choose_label_position_avoiding(points: Sequence[Point], text: str, occupied: Sequence[Bounds]) -> Point:
-    for candidate in label_position_candidates(points):
-        label_box = estimate_label_bounds(candidate[0], candidate[1], text)
-        if not any(bounds_intersect(label_box, other, 4) for other in occupied):
-            return candidate
-    return choose_label_position(points)
+def choose_label_position_avoiding(
+    points: Sequence[Point],
+    text: str,
+    occupied: Sequence[Bounds],
+    *,
+    font_size: float = 12.0,
+    canvas_width: Optional[float] = None,
+    is_journal: bool = False,
+) -> Point:
+    margin = 6.0 if is_journal else 10.0
+    for candidate in label_position_candidates(points, is_journal=is_journal):
+        cx, cy = candidate
+        label_box = estimate_label_bounds(cx, cy, text, font_size)
+        if canvas_width is not None:
+            half_w = (label_box[2] - label_box[0]) / 2.0
+            cx = min(max(cx, half_w + margin), max(half_w + margin, canvas_width - half_w - margin))
+            label_box = estimate_label_bounds(cx, cy, text, font_size)
+        if not any(bounds_intersect(label_box, other, 2.0 if is_journal else 4.0) for other in occupied):
+            return (cx, cy)
+    fallback_x, fallback_y = choose_label_position(points)
+    if canvas_width is not None:
+        fb_box = estimate_label_bounds(fallback_x, fallback_y, text, font_size)
+        half_w = (fb_box[2] - fb_box[0]) / 2.0
+        fallback_x = min(max(fallback_x, half_w + margin), max(half_w + margin, canvas_width - half_w - margin))
+    return (fallback_x, fallback_y)
 
 
-def legend_layout(data: Dict[str, object], legend: Sequence[Dict[str, object]], width: float, height: float) -> Optional[Tuple[float, float, Bounds]]:
+def legend_layout(
+    data: Dict[str, object],
+    legend: Sequence[Dict[str, object]],
+    width: float,
+    height: float,
+    *,
+    style: Optional[Dict[str, object]] = None,
+    avoid_obstacles: Sequence[Bounds] = (),
+    is_journal: bool = False,
+) -> Optional[Tuple[float, float, Bounds]]:
     if not legend:
         return None
-    x = to_float(data.get("legend_x", 42))
-    y = to_float(data.get("legend_y", height - (len(legend) * 22 + 34)))
+    leg_fs = to_float((style or {}).get("_legend_size", 8.0 if is_journal else 12.0))
+    row_step = 12.0 if is_journal else max(20.0, leg_fs * 1.65)
+    line_len = 18.0 if is_journal else 30.0
+    margin = 14.0 if is_journal else 42.0
+    max_label_px = max((_measure_text_px(item.get("label", ""), leg_fs) for item in legend), default=48.0)
+    block_width = line_len + (8.0 if is_journal else 14.0) + max_label_px + 12.0
+    block_height = len(legend) * row_step + 4.0
     position = str(data.get("legend_position", "bottom-left"))
-    max_label = max((len(str(item.get("label", ""))) for item in legend), default=12)
-    block_width = 40 + max_label * 7 + 12
-    block_height = len(legend) * 22 + 6
+
+    default_x = margin
+    default_y = height - (block_height + (14.0 if is_journal else 28.0))
     if position == "bottom-right":
-        x = to_float(data.get("legend_x", width - block_width - 42))
+        default_x = max(margin, width - block_width - margin)
     elif position == "top-right":
-        x = to_float(data.get("legend_x", width - block_width - 42))
-        y = to_float(data.get("legend_y", 96))
+        default_x = max(margin, width - block_width - margin)
+        default_y = 32.0 if is_journal else 96.0
     elif position == "top-left":
-        x = to_float(data.get("legend_x", 42))
-        y = to_float(data.get("legend_y", 96))
-    return (x, y, rectangle_bounds(x - 4, y - 10, block_width + 8, block_height + 12))
+        default_y = 32.0 if is_journal else 96.0
+
+    x = to_float(data.get("legend_x", default_x))
+    y = to_float(data.get("legend_y", default_y))
+    if x + block_width > width - margin * 0.5:
+        x = max(margin, width - block_width - margin)
+
+    def make_box(lx: float, ly: float) -> Bounds:
+        pad = 6.0 if is_journal else 12.0
+        return rectangle_bounds(lx - pad, ly - leg_fs - 4.0, block_width + pad * 2, block_height + pad * 1.5)
+
+    box = make_box(x, y)
+    if avoid_obstacles and any(bounds_intersect(box, obs, 4.0) for obs in avoid_obstacles):
+        max_obs_bottom = max(
+            (obs[3] for obs in avoid_obstacles if bounds_intersect((box[0], -1e9, box[2], 1e9), obs, 4.0)),
+            default=y,
+        )
+        y = max(y, max_obs_bottom + (14.0 if is_journal else 26.0))
+        box = make_box(x, y)
+    return (x, y, box)
 
 
-def footer_layout(data: Dict[str, object], width: float, height: float) -> Optional[Tuple[float, float, Bounds]]:
+def footer_layout(data: Dict[str, object], width: float, height: float, *, style: Optional[Dict[str, object]] = None, is_journal: bool = False) -> Optional[Tuple[float, float, Bounds]]:
     text = str(data.get("footer", "")).strip()
     if not text:
         return None
-    footer_width = max(140, len(text) * 7)
-    x = to_float(data.get("footer_x", 42))
-    y = to_float(data.get("footer_y", height - 16))
+    fn_fs = to_float((style or {}).get("_footnote_size", 7.5 if is_journal else 12.0))
+    margin = 14.0 if is_journal else 42.0
+    footer_width = max(60.0, _measure_text_px(text, fn_fs) + 8.0)
+    x = to_float(data.get("footer_x", margin))
+    y = to_float(data.get("footer_y", height - (8.0 if is_journal else 16.0)))
     position = str(data.get("footer_position", "bottom-left"))
     if position == "bottom-right":
-        x = to_float(data.get("footer_x", width - footer_width - 42))
-    return (x, y, rectangle_bounds(x, y - 12, footer_width, 16))
+        x = to_float(data.get("footer_x", max(margin, width - footer_width - margin)))
+    return (x, y, rectangle_bounds(x, y - fn_fs, footer_width, fn_fs + 4.0))
 
 
-def render_tags(node: Dict[str, object], x: float, y: float, style: Dict[str, object]) -> List[str]:
+def render_tags(node: Dict[str, object], x: float, y: float, style: Dict[str, object], *, max_width: float = 9999.0, is_journal: bool = False) -> List[str]:
     tags = node.get("tags", [])
     if not tags:
         return []
+    tag_fs = 7.0 if is_journal else (13.0 if to_float(style.get("_node_sub_size", 12)) >= 14 else 11.0)
+    tag_h = 11.0 if is_journal else (18.0 if tag_fs >= 13 else 16.0)
+    pad_x = 8.0 if is_journal else 14.0
+    gap = 4.0 if is_journal else 8.0
     cursor_x = x
     lines = []
     for tag in tags:
-        label = normalize_text(tag.get("label", ""))
-        width = max(62, len(str(tag.get("label", ""))) * 8 + 18)
+        raw_lbl = str(tag.get("label", ""))
+        width = round(max(32.0 if is_journal else 54.0, _measure_text_px(raw_lbl, tag_fs) + pad_x), 2)
+        if cursor_x + width > x + max_width and cursor_x > x:
+            break
         fill = tag.get("fill", "#eff6ff")
         stroke = tag.get("stroke", "#bfdbfe")
         text_fill = tag.get("text_fill", style_value(style, "arrow_colors")["read"])
         lines.append(
-            f'  <rect x="{cursor_x}" y="{y}" width="{width}" height="16" rx="3" fill="{fill}" stroke="{stroke}" stroke-width="1"/>'
+            f'  <rect x="{round(cursor_x, 2)}" y="{round(y, 2)}" width="{width}" height="{tag_h}" rx="3" fill="{fill}" stroke="{stroke}" stroke-width="0.9"/>'
         )
         lines.append(
-            f'  <text x="{cursor_x + width / 2}" y="{y + 11.5}" text-anchor="middle" font-size="11" font-weight="500" fill="{text_fill}">{label}</text>'
+            f'  <text x="{round(cursor_x + width / 2, 2)}" y="{round(y + tag_h * 0.74, 2)}" text-anchor="middle" font-size="{tag_fs}" font-weight="500" fill="{text_fill}">{_format_rich_inline(raw_lbl)}</text>'
         )
-        cursor_x += width + 8
+        cursor_x += width + gap
     return lines
 
 
-def render_rect_node(node: Dict[str, object], style: Dict[str, object], kind: str) -> str:
+def _fit_node_title(
+    title: str,
+    inner_w: float,
+    base_fs: float,
+    *,
+    min_fs: float,
+    allow_wrap: bool = True,
+) -> Tuple[str, Optional[float], int]:
+    """Fit node label within inner_w via slight font step-down first, then clean wrapping."""
+    if not title:
+        return title, None, 1
+    if "\n" in title or "\\n" in title:
+        raw_lines = title.split("\\n") if "\\n" in title else title.split("\n")
+        re_wrapped: List[str] = []
+        for ln in raw_lines:
+            if allow_wrap and _measure_text_px(ln, min_fs) > inner_w:
+                re_wrapped.extend(_wrap_for_box(ln, inner_w, min_fs, max_lines=2))
+            else:
+                re_wrapped.append(ln)
+        widest = max((_measure_text_px(ln, base_fs) for ln in re_wrapped), default=0.0)
+        if widest <= inner_w:
+            return "\n".join(re_wrapped), None, len(re_wrapped)
+        scaled = max(6.2 if min_fs < 9.0 else min_fs * 0.85, base_fs * (inner_w / max(widest, 1e-6)))
+        return "\n".join(re_wrapped), round(scaled, 2), len(re_wrapped)
+    est = _measure_text_px(title, base_fs)
+    if est <= inner_w:
+        return title, None, 1
+    # Try stepping down to min_fs before breaking single-line phrases
+    scaled_fs = max(min_fs, inner_w / max(est / base_fs, 1e-6))
+    if _measure_text_px(title, scaled_fs) <= inner_w * 1.02:
+        return title, round(scaled_fs, 2), 1
+    if not allow_wrap:
+        widest = _measure_text_px(title, min_fs)
+        hard_fs = max(6.2, min_fs * (inner_w / widest)) if widest > inner_w and widest > 0 else min_fs
+        return title, round(hard_fs, 2), 1
+    max_ln = 3 if inner_w < 95.0 else 2
+    wrapped_lines = _wrap_for_box(title, inner_w, scaled_fs, max_lines=max_ln)
+    widest_wrapped = max((_measure_text_px(ln, scaled_fs) for ln in wrapped_lines), default=0.0)
+    if widest_wrapped > inner_w and widest_wrapped > 0:
+        scaled_fs = max(6.2, scaled_fs * (inner_w / widest_wrapped))
+    return "\n".join(wrapped_lines), (round(scaled_fs, 2) if abs(scaled_fs - base_fs) > 0.3 else None), len(wrapped_lines)
+
+
+def render_rect_node(
+    node: Dict[str, object],
+    style: Dict[str, object],
+    kind: str,
+    *,
+    scope: str = "",
+    profile_name: str = "standalone",
+) -> str:
+    is_journal = profile_name.startswith("journal")
     x = to_float(node["x"])
     y = to_float(node["y"])
-    width = to_float(node.get("width", 180))
-    height = to_float(node.get("height", 76))
+    width = to_float(node.get("width", 96 if is_journal else 180))
+    height = to_float(node.get("height", 36 if is_journal else 76))
     rx = to_float(node.get("rx", style_value(style, "node_radius")))
     fill = str(node.get("fill", style_value(style, "node_fill")))
     stroke = str(node.get("stroke", style_value(style, "node_stroke")))
-    stroke_width = to_float(node.get("stroke_width", 2.0 if kind != "rect" else 1.8))
+    default_sw = 0.9 if is_journal else (2.0 if kind != "rect" else 1.6)
+    stroke_width = to_float(node.get("stroke_width", default_sw))
     filter_attr = ""
-    node_shadow = node.get("filter")
-    if node_shadow:
-        filter_attr = f' filter="url(#{node_shadow})"'
-    elif node.get("glow"):
-        glow_name = str(node.get("glow"))
-        glow_map = {
-            "blue": "glowBlue",
-            "purple": "glowPurple",
-            "green": "glowGreen",
-            "orange": "glowOrange",
-        }
-        if glow_name in glow_map:
-            filter_attr = f' filter="url(#{glow_map[glow_name]})"'
-    elif style_value(style, "node_shadow"):
-        if not node.get("flat", False):
-            filter_attr = f' filter="{style_value(style, "node_shadow")}"'
-    # Keep multiline content raw here; render_multiline_text performs the one
-    # and only XML escaping pass for each line.
+    if profile_name == "standalone":
+        node_shadow = node.get("filter")
+        if node_shadow:
+            filter_attr = f' filter="url(#{_scoped_id(scope, str(node_shadow))})"'
+        elif node.get("glow"):
+            glow_map = {"blue": "glowBlue", "purple": "glowPurple", "green": "glowGreen", "orange": "glowOrange"}
+            glow_id = glow_map.get(str(node.get("glow")))
+            if glow_id:
+                filter_attr = f' filter="url(#{_scoped_id(scope, glow_id)})"'
+        elif style_value(style, "node_shadow") and not node.get("flat", False):
+            raw_sh = str(style_value(style, "node_shadow"))
+            if scope and raw_sh.startswith("url(#"):
+                raw_sh = f"url(#{_scoped_id(scope, raw_sh[5:-1])})"
+            filter_attr = f' filter="{raw_sh}"'
+
     title = str(node.get("label", ""))
     subtitle = str(node.get("sublabel", ""))
-    type_label = normalize_text(node.get("type_label", ""))
+    type_label = str(node.get("type_label", "")).strip()
     accent_fill = node.get("accent_fill")
-    lines = []
+    lines: List[str] = []
 
     if kind == "double_rect":
+        inset_d = 3.0 if is_journal else 5.5
         lines.append(
             f'  <rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>'
         )
         lines.append(
-            f'  <rect x="{x + 6}" y="{y + 6}" width="{width - 12}" height="{height - 12}" rx="{max(rx - 3, 4)}" fill="none" stroke="{stroke}" stroke-width="1.2" opacity="0.65"/>'
+            f'  <rect x="{round(x + inset_d, 2)}" y="{round(y + inset_d, 2)}" width="{round(max(4.0, width - 2 * inset_d), 2)}" height="{round(max(4.0, height - 2 * inset_d), 2)}" rx="{max(rx - 2, 1.5)}" fill="none" stroke="{stroke}" stroke-width="{max(0.6, stroke_width * 0.65)}" opacity="0.65"/>'
         )
     elif kind == "terminal":
+        hdr_h = 10.0 if is_journal else 18.0
         lines.append(
             f'  <rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>'
         )
         lines.append(
-            f'  <rect x="{x}" y="{y}" width="{width}" height="18" rx="{rx}" fill="{node.get("header_fill", "#1f2937")}" opacity="0.95"/>'
+            f'  <rect x="{x}" y="{y}" width="{width}" height="{hdr_h}" rx="{rx}" fill="{node.get("header_fill", "#1f2937")}" opacity="0.95"/>'
         )
         header_colors = node.get("header_dots", ["#ef4444", "#f59e0b", "#10b981"])
+        dot_r = 2.0 if is_journal else 3.8
         for idx, color in enumerate(header_colors):
-            lines.append(f'  <circle cx="{x + 16 + idx * 14}" cy="{y + 9}" r="4" fill="{color}"/>')
+            lines.append(f'  <circle cx="{round(x + (8 if is_journal else 15) + idx * (7 if is_journal else 13), 2)}" cy="{round(y + hdr_h / 2, 2)}" r="{dot_r}" fill="{color}"/>')
+        p_fs = 12 if is_journal else 24
         lines.append(
-            f'  <text x="{x + 18}" y="{y + 44}" font-size="28" font-weight="700" fill="{node.get("prompt_fill", "#10b981")}">$</text>'
-        )
-        lines.append(
-            f'  <text x="{x + 38}" y="{y + 44}" font-size="22" font-weight="500" fill="{style_value(style, "text_secondary")}">_</text>'
+            f'  <text x="{round(x + (10 if is_journal else 18), 2)}" y="{round(y + hdr_h + p_fs + 2, 2)}" font-size="{p_fs}" font-weight="700" fill="{node.get("prompt_fill", "#10b981")}">$</text>'
         )
     elif kind == "document":
-        fold = min(18, width * 0.18, height * 0.22)
+        fold = min(10 if is_journal else 18, width * 0.18, height * 0.22)
         path = (
             f"M {x} {y} L {x + width - fold} {y} L {x + width} {y + fold} "
             f"L {x + width} {y + height} L {x} {y + height} Z"
         )
-        lines.append(
-            f'  <path d="{path}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>'
-        )
-        lines.append(
-            f'  <path d="M {x + width - fold} {y} L {x + width - fold} {y + fold} L {x + width} {y + fold}" fill="none" stroke="{stroke}" stroke-width="{stroke_width}"/>'
-        )
-        for idx in range(4):
-            line_y = y + 26 + idx * 14
-            lines.append(
-                f'  <line x1="{x + 18}" y1="{line_y}" x2="{x + width - 28}" y2="{line_y}" stroke="{node.get("line_stroke", "#c4b5fd")}" stroke-width="1.2"/>'
-            )
+        lines.append(f'  <path d="{path}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>')
+        lines.append(f'  <path d="M {x + width - fold} {y} L {x + width - fold} {y + fold} L {x + width} {y + fold}" fill="none" stroke="{stroke}" stroke-width="{stroke_width}"/>')
+        rule_step = 7 if is_journal else 14
+        for idx in range(3):
+            line_y = y + (12 if is_journal else 26) + idx * rule_step
+            if line_y < y + height - 6:
+                lines.append(
+                    f'  <line x1="{x + (8 if is_journal else 18)}" y1="{line_y}" x2="{x + width - (12 if is_journal else 26)}" y2="{line_y}" stroke="{node.get("line_stroke", stroke)}" stroke-opacity="0.45" stroke-width="1"/>'
+                )
     elif kind == "folder":
-        tab_w = min(54, width * 0.34)
-        tab_h = 18
+        tab_w = min(28 if is_journal else 54, width * 0.34)
+        tab_h = 8 if is_journal else 16
         path = (
             f"M {x} {y + tab_h} L {x + tab_w * 0.4} {y + tab_h} L {x + tab_w * 0.58} {y} "
             f"L {x + tab_w} {y} L {x + width} {y} L {x + width} {y + height} L {x} {y + height} Z"
         )
-        lines.append(
-            f'  <path d="{path}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>'
-        )
-        for idx in range(3):
-            line_y = y + 42 + idx * 14
-            lines.append(
-                f'  <line x1="{x + 22}" y1="{line_y}" x2="{x + width - 22}" y2="{line_y}" stroke="{node.get("line_stroke", stroke)}" stroke-opacity="0.35" stroke-width="1.2"/>'
-            )
+        lines.append(f'  <path d="{path}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>')
     elif kind == "hexagon":
-        inset = 22
+        inset = min(12 if is_journal else 22, width * 0.22)
         path = (
             f"M {x + inset} {y} L {x + width - inset} {y} L {x + width} {y + height / 2} "
             f"L {x + width - inset} {y + height} L {x + inset} {y + height} L {x} {y + height / 2} Z"
         )
         lines.append(f'  <path d="{path}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>')
     elif kind == "speech":
-        tail = 18
+        tail = 8 if is_journal else 15
         path = (
             f"M {x + rx} {y} L {x + width - rx} {y} Q {x + width} {y} {x + width} {y + rx} "
             f"L {x + width} {y + height - rx} Q {x + width} {y + height} {x + width - rx} {y + height} "
-            f"L {x + 26} {y + height} L {x + 12} {y + height + tail} L {x + 16} {y + height} "
+            f"L {x + 24} {y + height} L {x + 12} {y + height + tail} L {x + 16} {y + height} "
             f"L {x + rx} {y + height} Q {x} {y + height} {x} {y + height - rx} "
             f"L {x} {y + rx} Q {x} {y} {x + rx} {y} Z"
         )
         lines.append(f'  <path d="{path}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>')
+    elif kind == "circle_cluster":
+        lines.append(
+            f'  <rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>'
+        )
+        r = min(width, height) * 0.18
+        centers = [(x + width * 0.34, y + height * 0.34), (x + width * 0.52, y + height * 0.28), (x + width * 0.66, y + height * 0.34)]
+        for ccx, ccy in centers:
+            lines.append(f'  <circle cx="{round(ccx, 2)}" cy="{round(ccy, 2)}" r="{round(r, 2)}" fill="{fill}" fill-opacity="0.6" stroke="{stroke}" stroke-opacity="0.45" stroke-width="1.2"/>')
     else:
         lines.append(
             f'  <rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>'
@@ -2342,156 +3203,206 @@ def render_rect_node(node: Dict[str, object], style: Dict[str, object], kind: st
             f'  <rect x="{x + 12}" y="{y + 12}" width="{width - 24}" height="{height - 24}" rx="{max(rx - 4, 4)}" fill="{accent_fill}" opacity="0.9"/>'
         )
 
+    base_title_fs = to_float(style.get("_node_title_size", 9.3 if is_journal else 18.0))
+    min_title_fs = 7.5 if is_journal else (14.0 if profile_name == "web-slide" else 13.5)
+    sub_fs = to_float(style.get("_node_sub_size", 8.0 if is_journal else 12.0))
+    type_fs = to_float(style_value(style, "type_label_size"))
+
     if kind == "user_avatar":
         circle_fill = node.get("icon_fill", "#dbeafe")
         icon_stroke = node.get("icon_stroke", stroke)
-        cx = x + 26
+        av_r = min(9.0 if is_journal else 14.0, height * 0.30, width * 0.18)
+        cx = x + av_r + (6.0 if is_journal else 10.0)
         cy = y + height / 2
-        lines.append(f'  <circle cx="{cx}" cy="{cy}" r="18" fill="{circle_fill}" stroke="{icon_stroke}" stroke-width="1.6"/>')
-        lines.append(f'  <circle cx="{cx}" cy="{cy - 6}" r="5" fill="{icon_stroke}"/>')
-        lines.append(f'  <path d="M {cx - 10} {cy + 11} Q {cx} {cy + 2} {cx + 10} {cy + 11}" fill="none" stroke="{icon_stroke}" stroke-width="2"/>')
+        lines.append(f'  <circle cx="{round(cx, 2)}" cy="{round(cy, 2)}" r="{round(av_r, 2)}" fill="{circle_fill}" stroke="{icon_stroke}" stroke-width="1.4"/>')
+        lines.append(f'  <circle cx="{round(cx, 2)}" cy="{round(cy - av_r * 0.28, 2)}" r="{round(av_r * 0.28, 2)}" fill="{icon_stroke}"/>')
+        lines.append(f'  <path d="M {round(cx - av_r * 0.55, 2)} {round(cy + av_r * 0.58, 2)} Q {round(cx, 2)} {round(cy + av_r * 0.1, 2)} {round(cx + av_r * 0.55, 2)} {round(cy + av_r * 0.58, 2)}" fill="none" stroke="{icon_stroke}" stroke-width="1.6"/>')
+        text_left = cx + av_r + (6.0 if is_journal else 8.0)
+        avail_w = max(24.0, x + width - text_left - 6.0)
+        fitted_title, fs_override, _ = _fit_node_title(title, avail_w, base_title_fs, min_fs=min_title_fs, allow_wrap=False)
+        lines.append(render_multiline_text(fitted_title, text_left, cy + (fs_override or base_title_fs) * 0.32, "start", "node-title", (fs_override or base_title_fs) * 1.15, font_size_override=fs_override))
+        if subtitle:
+            lines.append(render_multiline_text(subtitle, text_left, cy + (fs_override or base_title_fs) * 1.2, "start", "node-sub", sub_fs * 1.15))
+        return "\n".join(lines)
 
     if kind == "bot":
         cx = x + width / 2
         cy = y + height / 2 + 2
+        scale_b = 0.45 if is_journal else 0.78
+        bw = 76 * scale_b
         body_fill = node.get("body_fill", "#1e293b")
         accent = node.get("accent_fill", "#34d399")
-        lines.append(f'  <rect x="{cx - 42}" y="{cy - 32}" width="84" height="84" rx="18" fill="{body_fill}" stroke="#334155" stroke-width="1.8"{filter_attr}/>')
-        lines.append(f'  <rect x="{cx - 26}" y="{cy - 16}" width="52" height="22" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>')
-        lines.append(f'  <circle cx="{cx - 12}" cy="{cy - 5}" r="5" fill="{accent}"/>')
-        lines.append(f'  <circle cx="{cx + 12}" cy="{cy - 5}" r="5" fill="{accent}"/>')
-        lines.append(f'  <rect x="{cx - 14}" y="{cy + 14}" width="28" height="6" rx="3" fill="#334155"/>')
-        lines.append(f'  <line x1="{cx}" y1="{cy - 36}" x2="{cx}" y2="{cy - 50}" stroke="{accent}" stroke-width="3"/>')
-        lines.append(f'  <circle cx="{cx}" cy="{cy - 54}" r="5" fill="{accent}"/>')
+        lines.append(f'  <rect x="{round(cx - bw / 2, 2)}" y="{round(cy - bw * 0.42, 2)}" width="{round(bw, 2)}" height="{round(bw * 0.92, 2)}" rx="{round(14 * scale_b, 1)}" fill="{body_fill}" stroke="{stroke}" stroke-width="{stroke_width}"{filter_attr}/>')
+        lines.append(f'  <circle cx="{round(cx - bw * 0.16, 2)}" cy="{round(cy - bw * 0.08, 2)}" r="{round(4 * scale_b, 1)}" fill="{accent}"/>')
+        lines.append(f'  <circle cx="{round(cx + bw * 0.16, 2)}" cy="{round(cy - bw * 0.08, 2)}" r="{round(4 * scale_b, 1)}" fill="{accent}"/>')
+        title_y = y + height + (11 if is_journal else 20)
+        lines.append(render_multiline_text(title, cx, title_y, "middle", "node-title", base_title_fs * 1.15))
+        if subtitle:
+            lines.append(render_multiline_text(subtitle, cx, title_y + (10 if is_journal else 18), "middle", "node-sub", sub_fs * 1.15))
+        return "\n".join(lines)
+
+    if kind in {"document", "folder"}:
+        cx = x + width / 2
+        title_y = y + height + (11 if is_journal else 21)
+        lines.append(render_multiline_text(title, cx, title_y, "middle", "node-title", base_title_fs * 1.15))
+        if subtitle:
+            lines.append(render_multiline_text(subtitle, cx, title_y + (10 if is_journal else 17), "middle", "node-sub", sub_fs * 1.15))
+        if node.get("tags"):
+            lines.extend(render_tags(node, x + 8, title_y + (18 if is_journal else 30), style, is_journal=is_journal))
+        return "\n".join(lines)
+
+    if kind == "terminal":
+        cx = x + width / 2
+        inner_w = max(32.0, width - (16.0 if is_journal else 24.0))
+        fitted_title, fs_override, _ = _fit_node_title(title, inner_w, base_title_fs, min_fs=min_title_fs, allow_wrap=False)
+        lines.append(render_multiline_text(fitted_title, cx, y + height - (8 if is_journal else 14), "middle", "node-title", base_title_fs, font_size_override=fs_override))
+        if subtitle:
+            lines.append(render_multiline_text(subtitle, cx, y + height + (10 if is_journal else 18), "middle", "node-sub", sub_fs * 1.15))
+        return "\n".join(lines)
+
+    # Standard / double_rect / hexagon / speech / circle_cluster vertical stack
+    pad_side = (24.0 if kind == "hexagon" else 12.0) if is_journal else (44.0 if kind == "hexagon" else (26.0 if kind == "double_rect" else 20.0))
+    inner_w = max(28.0, width - pad_side)
+    allow_wrap = height >= (34.0 if is_journal else 62.0)
+    fitted_title, fs_override, n_lines = _fit_node_title(title, inner_w, base_title_fs, min_fs=min_title_fs, allow_wrap=allow_wrap)
+    eff_title_fs = fs_override or base_title_fs
+    line_dy = round(eff_title_fs * 1.15, 2)
+
+    has_tags = bool(node.get("tags"))
+    cx = x + width / 2
 
     if kind == "circle_cluster":
-        r = min(width, height) / 4.0
-        centers = [(x + width * 0.36, y + height * 0.56), (x + width * 0.58, y + height * 0.45), (x + width * 0.74, y + height * 0.58)]
-        for cx, cy in centers:
-            lines.append(f'  <circle cx="{cx}" cy="{cy}" r="{r}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>')
-
-    type_offset = y + 18 if kind not in {"terminal", "bot"} else y + 18
-    title_y = y + height / 2 - (4 if type_label and kind not in {"terminal", "bot"} else 0)
-    if kind in {"document", "folder"}:
-        title_y = y + height + 26
-    elif kind == "circle_cluster":
-        title_y = y + height / 2 + 8
-    elif kind == "bot":
-        title_y = y + height + 22
-    elif kind == "user_avatar":
-        title_y = y + height / 2 + 6
+        title_y = y + height * 0.68
+        lines.append(render_multiline_text(fitted_title, cx, title_y, "middle", "node-title", line_dy, font_size_override=fs_override))
+        if subtitle:
+            lines.append(render_multiline_text(subtitle, cx, title_y + (10 if is_journal else 18), "middle", "node-sub", sub_fs * 1.15))
+        return "\n".join(lines)
 
     if type_label:
-        lines.append(f'  <text x="{x + (54 if kind == "user_avatar" else width / 2)}" y="{type_offset}" text-anchor="middle" class="node-type">{type_label}</text>')
-        title_y += 10 if kind not in {"document", "folder", "circle_cluster", "bot"} else 0
+        type_y = y + (max(9.5, height * 0.24) if is_journal else (13.0 if height < 50 else (15.5 if height <= 58 else 18.0)))
+        lines.append(f'  <text x="{round(cx, 2)}" y="{round(type_y, 2)}" text-anchor="middle" class="node-type">{_format_rich_inline(type_label)}</text>')
+        top_band = type_y + (4.0 if is_journal else 6.0)
+    else:
+        top_band = y + (4.0 if is_journal else 8.0)
 
-    title_x = x + width / 2
-    text_anchor = "middle"
-    if kind == "user_avatar":
-        title_x = x + 64
-        text_anchor = "start"
-    if kind == "terminal":
-        title_y = y + height - 14
-    if kind == "bot":
-        title_x = x + width / 2
-        text_anchor = "middle"
-    lines.append(render_multiline_text(title, title_x, title_y, text_anchor, "node-title", 18))
+    bottom_band = y + height - ((16.0 if is_journal else 24.0) if has_tags else (4.0 if is_journal else 8.0))
+    avail_h = max(eff_title_fs, bottom_band - top_band)
 
     if subtitle:
-        sub_y = title_y + 22
-        if kind == "document":
-            sub_y = y + height + 44
-            title_y = y + height + 24
-        if kind == "folder":
-            sub_y = y + height + 44
-        if kind == "circle_cluster":
-            sub_y = y + height / 2 + 28
-        if kind == "bot":
-            sub_y = y + height + 42
-        if kind == "terminal":
-            sub_y = y + height + 20
-        if kind == "user_avatar":
-            sub_y = title_y + 22
-        lines.append(render_multiline_text(subtitle, title_x, sub_y, text_anchor, "node-sub", 14))
+        wrapped_sub_lines = _wrap_for_box(subtitle, inner_w, sub_fs, max_lines=3 if is_journal else 2)
+        max_sub_w = max((_measure_text_px(ln, sub_fs) for ln in wrapped_sub_lines), default=0.0)
+        sub_fs_ov: Optional[float] = None
+        eff_sub_fs = sub_fs
+        if max_sub_w > inner_w and max_sub_w > 0:
+            eff_sub_fs = max(6.5 if is_journal else 11.0, sub_fs * (inner_w / max_sub_w))
+            sub_fs_ov = round(eff_sub_fs, 2)
+        wrapped_sub = "\n".join(wrapped_sub_lines)
+        sub_lines = len(wrapped_sub_lines)
+        gap_ts = 2.0 if (is_journal or height <= 62.0) else 6.0
+        if height <= 62.0 and type_label and not is_journal:
+            eff_title_fs = min(eff_title_fs, 15.5)
+            fs_override = round(eff_title_fs, 2)
+            line_dy = round(eff_title_fs * 1.12, 2)
+            eff_sub_fs = min(eff_sub_fs, 11.0)
+            sub_fs_ov = round(eff_sub_fs, 2)
+            top_band = type_y + 2.5
+            bottom_band = y + height - (18.0 if has_tags else 4.0)
+            avail_h = max(eff_title_fs, bottom_band - top_band)
+        total_block = n_lines * eff_title_fs + sub_lines * (eff_sub_fs * 1.12) + gap_ts
+        block_top = top_band + max(0.0, (avail_h - total_block) / 2.0)
+        title_y = block_top + eff_title_fs * 0.80 + (n_lines - 1) * line_dy / 2.0
+        sub_y = block_top + n_lines * line_dy + gap_ts + eff_sub_fs * 0.78 + (sub_lines - 1) * (eff_sub_fs * 1.12) / 2.0
+        lines.append(render_multiline_text(fitted_title, cx, title_y, "middle", "node-title", line_dy, font_size_override=fs_override))
+        lines.append(render_multiline_text(wrapped_sub, cx, sub_y, "middle", "node-sub", round(eff_sub_fs * 1.12, 2), font_size_override=sub_fs_ov))
+    else:
+        if height < 50 and type_label and not is_journal:
+            eff_compact = min(eff_title_fs, 15.0)
+            fs_override = eff_compact
+            title_y = y + height - 10.0
+        else:
+            title_y = top_band + avail_h / 2.0 + eff_title_fs * 0.30
+        lines.append(render_multiline_text(fitted_title, cx, title_y, "middle", "node-title", line_dy, font_size_override=fs_override))
 
-    tag_lines = []
-    if node.get("tags"):
-        tag_x = x + 18
-        tag_y = y + height - 20
-        if kind in {"document", "folder", "circle_cluster", "bot", "terminal"}:
-            tag_y = y + height + 52
-        tag_lines = render_tags(node, tag_x, tag_y, style)
-    lines.extend(tag_lines)
+    if has_tags:
+        tag_y = y + height - (13.0 if is_journal else 21.0)
+        lines.extend(render_tags(node, x + (8.0 if is_journal else 16.0), tag_y, style, max_width=width - (16.0 if is_journal else 28.0), is_journal=is_journal))
 
     return "\n".join(lines)
 
 
-def render_semantic_node(node: Dict[str, object], style: Dict[str, object], kind: str) -> str:
+def render_semantic_node(
+    node: Dict[str, object],
+    style: Dict[str, object],
+    kind: str,
+    *,
+    profile_name: str = "standalone",
+) -> str:
     """Render diagram-semantic shapes instead of flattening them to rectangles."""
+    is_journal = profile_name.startswith("journal")
     x = to_float(node["x"])
     y = to_float(node["y"])
-    width = to_float(node.get("width", 100 if kind in {"circle", "initial", "final"} else 180))
-    height = to_float(node.get("height", 100 if kind in {"circle", "initial", "final"} else 76))
+    width = to_float(node.get("width", (16 if is_journal else 100) if kind in {"circle", "initial", "final"} else (92 if is_journal else 180)))
+    height = to_float(node.get("height", (16 if is_journal else 100) if kind in {"circle", "initial", "final"} else (34 if is_journal else 76)))
     if "r" in node and kind in {"circle", "initial", "final"}:
         width = height = 2 * to_float(node["r"])
     fill = str(node.get("fill", style_value(style, "node_fill")))
     stroke = str(node.get("stroke", style_value(style, "node_stroke")))
-    stroke_width = to_float(node.get("stroke_width", 1.8))
+    stroke_width = to_float(node.get("stroke_width", 0.9 if is_journal else 1.8))
     label = str(node.get("label", ""))
     subtitle = str(node.get("sublabel", ""))
     cx = x + width / 2
     cy = y + height / 2
+    base_title_fs = to_float(style.get("_node_title_size", 9.3 if is_journal else 18.0))
+    min_title_fs = 7.5 if is_journal else (14.0 if profile_name == "web-slide" else 13.0)
+    sub_fs = to_float(style.get("_node_sub_size", 8.0 if is_journal else 12.0))
     lines: List[str] = []
 
     if kind in {"diamond", "milestone"}:
-        points = f"{cx},{y} {x + width},{cy} {cx},{y + height} {x},{cy}"
+        points = f"{round(cx, 2)},{round(y, 2)} {round(x + width, 2)},{round(cy, 2)} {round(cx, 2)},{round(y + height, 2)} {round(x, 2)},{round(cy, 2)}"
         lines.append(
             f'  <polygon points="{points}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>'
         )
-    elif kind == "circle":
+    elif kind in {"circle", "ellipse", "use-case"}:
         lines.append(
-            f'  <ellipse cx="{cx}" cy="{cy}" rx="{width / 2}" ry="{height / 2}" '
-            f'fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>'
-        )
-    elif kind in {"ellipse", "use-case"}:
-        lines.append(
-            f'  <ellipse cx="{cx}" cy="{cy}" rx="{width / 2}" ry="{height / 2}" '
+            f'  <ellipse cx="{round(cx, 2)}" cy="{round(cy, 2)}" rx="{round(width / 2, 2)}" ry="{round(height / 2, 2)}" '
             f'fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>'
         )
     elif kind == "terminator":
         lines.append(
-            f'  <rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{height / 2}" '
+            f'  <rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{round(height / 2, 2)}" '
             f'fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>'
         )
     elif kind == "actor":
-        head_r = min(width * 0.13, height * 0.13, 16)
+        head_r = min(width * 0.13, height * 0.13, 8 if is_journal else 15)
         head_y = y + head_r + 2
         body_top = head_y + head_r
         body_bottom = y + height * 0.7
         arm_y = y + height * 0.42
         lines.extend(
             [
-                f'  <circle cx="{cx}" cy="{head_y}" r="{head_r}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
-                f'  <line x1="{cx}" y1="{body_top}" x2="{cx}" y2="{body_bottom}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
-                f'  <line x1="{x + width * 0.22}" y1="{arm_y}" x2="{x + width * 0.78}" y2="{arm_y}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
-                f'  <line x1="{cx}" y1="{body_bottom}" x2="{x + width * 0.25}" y2="{y + height * 0.9}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
-                f'  <line x1="{cx}" y1="{body_bottom}" x2="{x + width * 0.75}" y2="{y + height * 0.9}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
+                f'  <circle cx="{round(cx, 2)}" cy="{round(head_y, 2)}" r="{round(head_r, 2)}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
+                f'  <line x1="{round(cx, 2)}" y1="{round(body_top, 2)}" x2="{round(cx, 2)}" y2="{round(body_bottom, 2)}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
+                f'  <line x1="{round(x + width * 0.24, 2)}" y1="{round(arm_y, 2)}" x2="{round(x + width * 0.76, 2)}" y2="{round(arm_y, 2)}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
+                f'  <line x1="{round(cx, 2)}" y1="{round(body_bottom, 2)}" x2="{round(x + width * 0.28, 2)}" y2="{round(y + height * 0.9, 2)}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
+                f'  <line x1="{round(cx, 2)}" y1="{round(body_bottom, 2)}" x2="{round(x + width * 0.72, 2)}" y2="{round(y + height * 0.9, 2)}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
             ]
         )
     elif kind == "entity":
         attributes = node.get("attributes", [])
-        header_height = min(34.0, max(24.0, height * 0.28))
+        header_height = min(18.0 if is_journal else 32.0, max(14.0 if is_journal else 24.0, height * 0.28))
         lines.append(
             f'  <rect x="{x}" y="{y}" width="{width}" height="{height}" rx="2" '
             f'fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>'
         )
         lines.append(
-            f'  <line x1="{x}" y1="{y + header_height}" x2="{x + width}" y2="{y + header_height}" '
+            f'  <line x1="{x}" y1="{round(y + header_height, 2)}" x2="{x + width}" y2="{round(y + header_height, 2)}" '
             f'stroke="{stroke}" stroke-width="{stroke_width}"/>'
         )
-        lines.append(render_multiline_text(label, cx, y + header_height / 2 + 5, "middle", "node-title", 16))
+        fitted_lbl, fs_ov, _ = _fit_node_title(label, max(28.0, width - 12.0), base_title_fs, min_fs=min_title_fs, allow_wrap=False)
+        lines.append(render_multiline_text(fitted_lbl, cx, y + header_height / 2 + (fs_ov or base_title_fs) * 0.32, "middle", "node-title", base_title_fs, font_size_override=fs_ov))
         if attributes:
-            row_height = max(15.0, (height - header_height) / max(len(attributes), 1))
+            row_height = max(10.0 if is_journal else 15.0, (height - header_height) / max(len(attributes), 1))
+            pad_left = 5.0 if is_journal else 10.0
             for index, raw_attribute in enumerate(attributes):
                 if isinstance(raw_attribute, str):
                     attribute_text = raw_attribute
@@ -2506,97 +3417,129 @@ def render_semantic_node(node: Dict[str, object], style: Dict[str, object], kind
                 row_y = y + header_height + row_height * index
                 if index:
                     lines.append(
-                        f'  <line x1="{x}" y1="{row_y}" x2="{x + width}" y2="{row_y}" '
-                        f'stroke="{stroke}" stroke-opacity="0.35" stroke-width="1"/>'
+                        f'  <line x1="{x}" y1="{round(row_y, 2)}" x2="{x + width}" y2="{round(row_y, 2)}" '
+                        f'stroke="{stroke}" stroke-opacity="0.35" stroke-width="0.8"/>'
                     )
                 lines.append(
-                    f'  <text x="{x + 10}" y="{row_y + row_height * 0.68}" class="node-sub">'
-                    f'{normalize_text(attribute_text)}</text>'
+                    f'  <text x="{round(x + pad_left, 2)}" y="{round(row_y + row_height * 0.68, 2)}" class="node-sub">'
+                    f'{_format_rich_inline(attribute_text)}</text>'
                 )
         elif subtitle:
-            lines.append(render_multiline_text(subtitle, cx, y + header_height + 22, "middle", "node-sub", 14))
+            lines.append(render_multiline_text(subtitle, cx, y + header_height + sub_fs * 1.4, "middle", "node-sub", sub_fs * 1.15))
         return "\n".join(lines)
     elif kind in {"state", "participant", "timeline-event"}:
-        radius = 18 if kind == "state" else 6
+        radius = (8 if is_journal else 16) if kind == "state" else (3 if is_journal else 6)
         lines.append(
             f'  <rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{radius}" '
             f'fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>'
         )
         if kind == "state" and subtitle:
-            divider_y = y + min(34, height * 0.42)
+            divider_y = y + min(18 if is_journal else 32, height * 0.42)
             lines.append(
-                f'  <line x1="{x}" y1="{divider_y}" x2="{x + width}" y2="{divider_y}" '
-                f'stroke="{stroke}" stroke-opacity="0.55" stroke-width="1"/>'
+                f'  <line x1="{x}" y1="{round(divider_y, 2)}" x2="{x + width}" y2="{round(divider_y, 2)}" '
+                f'stroke="{stroke}" stroke-opacity="0.55" stroke-width="0.9"/>'
             )
     elif kind == "initial":
         initial_fill = str(node.get("fill", style_value(style, "text_primary")))
-        lines.append(f'  <ellipse cx="{cx}" cy="{cy}" rx="{width / 2}" ry="{height / 2}" fill="{initial_fill}"/>')
+        lines.append(f'  <ellipse cx="{round(cx, 2)}" cy="{round(cy, 2)}" rx="{round(width / 2, 2)}" ry="{round(height / 2, 2)}" fill="{initial_fill}"/>')
     elif kind == "final":
-        inner_rx = max(1.0, width / 2 - max(4.0, stroke_width * 2.2))
-        inner_ry = max(1.0, height / 2 - max(4.0, stroke_width * 2.2))
+        gap = max(2.2 if is_journal else 4.0, stroke_width * 2.0)
+        inner_rx = max(1.0, width / 2 - gap)
+        inner_ry = max(1.0, height / 2 - gap)
         final_fill = str(node.get("fill", style_value(style, "text_primary")))
         lines.extend(
             [
-                f'  <ellipse cx="{cx}" cy="{cy}" rx="{width / 2}" ry="{height / 2}" fill="none" stroke="{stroke}" stroke-width="{stroke_width}"/>',
-                f'  <ellipse cx="{cx}" cy="{cy}" rx="{inner_rx}" ry="{inner_ry}" fill="{final_fill}"/>',
+                f'  <ellipse cx="{round(cx, 2)}" cy="{round(cy, 2)}" rx="{round(width / 2, 2)}" ry="{round(height / 2, 2)}" fill="none" stroke="{stroke}" stroke-width="{stroke_width}"/>',
+                f'  <ellipse cx="{round(cx, 2)}" cy="{round(cy, 2)}" rx="{round(inner_rx, 2)}" ry="{round(inner_ry, 2)}" fill="{final_fill}"/>',
             ]
         )
 
+    if kind in {"diamond", "milestone"}:
+        inner_w = max(24.0, width * 0.56)
+    elif kind in {"ellipse", "use-case", "terminator", "circle"}:
+        inner_w = max(28.0, width * 0.74)
+    else:
+        inner_w = max(28.0, width - (10.0 if is_journal else 20.0))
+
     if kind not in {"entity", "state", "initial", "final"} and label:
-        label_y = y + height + 18 if kind == "actor" else cy + 5
-        lines.append(render_multiline_text(label, cx, label_y, "middle", "node-title", 18))
+        if kind == "actor":
+            actor_lines = _wrap_for_box(label, max(44.0, width * 1.15) if is_journal else max(80.0, width * 1.3), base_title_fs, max_lines=2)
+            lines.append(render_multiline_text("\n".join(actor_lines), cx, y + height + (10 if is_journal else 18), "middle", "node-title", base_title_fs * 1.15))
+        else:
+            fitted, fs_ov, _ = _fit_node_title(label, inner_w, base_title_fs, min_fs=min_title_fs, allow_wrap=True)
+            eff_fs = fs_ov or base_title_fs
+            label_y = cy - (sub_fs * 0.45 if subtitle else 0.0) + eff_fs * 0.30
+            lines.append(render_multiline_text(fitted, cx, label_y, "middle", "node-title", round(eff_fs * 1.12, 2), font_size_override=fs_ov))
     if kind not in {"entity", "state", "initial", "final"} and subtitle:
-        sub_y = y + height + 36 if kind == "actor" else cy + 25
-        lines.append(render_multiline_text(subtitle, cx, sub_y, "middle", "node-sub", 14))
+        sub_y = (y + height + (19 if is_journal else 36)) if kind == "actor" else (cy + base_title_fs * 0.75 + sub_fs * 0.5)
+        wrapped_sub = "\n".join(_wrap_for_box(subtitle, inner_w, sub_fs, max_lines=2))
+        lines.append(render_multiline_text(wrapped_sub, cx, sub_y, "middle", "node-sub", round(sub_fs * 1.12, 2)))
     if kind == "state":
-        title_y = y + (22 if subtitle else height / 2 + 5)
-        lines.append(render_multiline_text(label, cx, title_y, "middle", "node-title", 18))
+        fitted, fs_ov, _ = _fit_node_title(label, inner_w, base_title_fs, min_fs=min_title_fs, allow_wrap=not bool(subtitle))
+        eff_fs = fs_ov or base_title_fs
+        title_y = y + ((12 if is_journal else 22) if subtitle else height / 2 + eff_fs * 0.30)
+        lines.append(render_multiline_text(fitted, cx, title_y, "middle", "node-title", round(eff_fs * 1.12, 2), font_size_override=fs_ov))
         if subtitle:
-            lines.append(render_multiline_text(subtitle, cx, y + height * 0.67, "middle", "node-sub", 14))
+            lines.append(render_multiline_text(subtitle, cx, y + height * 0.70, "middle", "node-sub", round(sub_fs * 1.12, 2)))
     if kind in {"initial", "final"} and label:
-        lines.append(render_multiline_text(label, cx, y + height + 18, "middle", "node-sub", 14))
+        lines.append(render_multiline_text(label, cx, y + height + (10 if is_journal else 18), "middle", "node-sub", round(sub_fs * 1.12, 2)))
     return "\n".join(lines)
 
 
-def render_node(node: Dict[str, object], style: Dict[str, object]) -> str:
+def render_node(
+    node: Dict[str, object],
+    style: Dict[str, object],
+    *,
+    scope: str = "",
+    profile_name: str = "standalone",
+) -> str:
+    is_journal = profile_name.startswith("journal")
     kind = str(node.get("kind", node.get("shape", "rect")))
     if kind == "data-store":
         cylinder_node = dict(node)
         cylinder_node["kind"] = "cylinder"
-        return render_node(cylinder_node, style)
+        return render_node(cylinder_node, style, scope=scope, profile_name=profile_name)
     if kind in {"process", "external-entity"}:
-        return render_rect_node(node, style, kind)
+        return render_rect_node(node, style, kind, scope=scope, profile_name=profile_name)
     if kind in {
         "diamond", "circle", "ellipse", "actor", "entity", "state", "initial", "final",
         "terminator", "participant", "use-case", "timeline-event", "milestone",
     }:
-        return render_semantic_node(node, style, kind)
+        return render_semantic_node(node, style, kind, profile_name=profile_name)
     if kind == "cylinder":
         x = to_float(node["x"])
         y = to_float(node["y"])
-        width = to_float(node.get("width", 160))
-        height = to_float(node.get("height", 120))
-        rx = width / 2
-        ry = min(18, height / 8)
-        # Database/data-store nodes must inherit the active theme. Hard-coded
-        # light green made titles unreadable in dark styles.
+        width = to_float(node.get("width", 84 if is_journal else 160))
+        height = to_float(node.get("height", 48 if is_journal else 110))
+        rx = round(width / 2, 2)
+        ry = round(min(7.5 if is_journal else 14.0, height / 6.5), 2)
+        body_h = round(max(4.0, height - 2 * ry), 2)
         fill = str(node.get("fill", style_value(style, "node_fill")))
         stroke = str(node.get("stroke", style_value(style, "node_stroke")))
-        stroke_width = to_float(node.get("stroke_width", 2.2))
+        stroke_width = to_float(node.get("stroke_width", 0.9 if is_journal else 1.8))
         label = str(node.get("label", ""))
         subtitle = str(node.get("sublabel", ""))
+        cx = round(x + width / 2, 2)
+        # Perimeter dasharray strokes ONLY the left and right vertical walls of <rect>,
+        # eliminating horizontal seam lines while retaining fill+stroke attributes on <rect>.
+        side_dash = f"0 {round(width, 2)} {body_h} {round(width, 2)} {body_h}"
+        base_title_fs = to_float(style.get("_node_title_size", 9.3 if is_journal else 18.0))
+        min_title_fs = 7.5 if is_journal else (14.0 if profile_name == "web-slide" else 13.5)
+        sub_fs = to_float(style.get("_node_sub_size", 8.0 if is_journal else 12.0))
+        fitted, fs_ov, _ = _fit_node_title(label, max(28.0, width - (12.0 if is_journal else 22.0)), base_title_fs, min_fs=min_title_fs, allow_wrap=True)
+        eff_fs = fs_ov or base_title_fs
+        body_center_y = y + ry * 1.45 + body_h / 2
+        title_y = body_center_y - (sub_fs * 0.45 if subtitle else 0.0) + eff_fs * 0.28
         lines = [
-            f'  <ellipse cx="{x + width / 2}" cy="{y + ry}" rx="{rx / 2}" ry="{ry}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
-            f'  <rect x="{x}" y="{y + ry}" width="{width}" height="{height - 2 * ry}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
-            f'  <ellipse cx="{x + width / 2}" cy="{y + height - ry}" rx="{rx / 2}" ry="{ry}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
-            f'  <ellipse cx="{x + width / 2}" cy="{y + height * 0.38}" rx="{rx / 2}" ry="{ry}" fill="none" stroke="{stroke}" stroke-opacity="0.45" stroke-width="1.2"/>',
-            f'  <ellipse cx="{x + width / 2}" cy="{y + height * 0.6}" rx="{rx / 2}" ry="{ry}" fill="none" stroke="{stroke}" stroke-opacity="0.25" stroke-width="1.2"/>',
-            render_multiline_text(label, x + width / 2, y + height / 2 - 6, "middle", "node-title", 18),
+            f'  <ellipse cx="{cx}" cy="{round(y + height - ry, 2)}" rx="{rx}" ry="{ry}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
+            f'  <rect x="{x}" y="{round(y + ry, 2)}" width="{width}" height="{body_h}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}" stroke-dasharray="{side_dash}"/>',
+            f'  <ellipse cx="{cx}" cy="{round(y + ry, 2)}" rx="{rx}" ry="{ry}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>',
+            render_multiline_text(fitted, cx, title_y, "middle", "node-title", round(eff_fs * 1.12, 2), font_size_override=fs_ov),
         ]
         if subtitle:
-            lines.append(render_multiline_text(subtitle, x + width / 2, y + height / 2 + 18, "middle", "node-sub", 14))
+            lines.append(render_multiline_text(subtitle, cx, title_y + eff_fs * 0.65 + sub_fs * 0.65, "middle", "node-sub", round(sub_fs * 1.12, 2)))
         return "\n".join(lines)
-    return render_rect_node(node, style, kind)
+    return render_rect_node(node, style, kind, scope=scope, profile_name=profile_name)
 
 
 def render_arrow(
@@ -2605,40 +3548,58 @@ def render_arrow(
     node_map: Dict[str, Node],
     route_obstacles: Sequence[Bounds],
     label_obstacles: Sequence[Bounds],
+    *,
+    slot_anchor: Optional[Tuple[Point, Optional[str], Point, Optional[str]]] = None,
+    elbow_radius: float = 0.0,
+    scope: str = "",
+    canvas_width: Optional[float] = None,
+    is_journal: bool = False,
 ) -> Tuple[str, str, Optional[Bounds], Bounds]:
-    start_hint = (to_float(arrow.get("x1")), to_float(arrow.get("y1")))
-    end_hint = (to_float(arrow.get("x2")), to_float(arrow.get("y2")))
     source_node = node_map.get(str(arrow.get("source"))) if arrow.get("source") else None
     target_node = node_map.get(str(arrow.get("target"))) if arrow.get("target") else None
-    source_port = arrow.get("source_port")
-    target_port = arrow.get("target_port")
 
-    if source_node is not None:
-        toward = end_hint if target_node is None else (target_node.cx, target_node.cy)
-        start = anchor_point(source_node, toward, str(source_port) if source_port else None)
+    if slot_anchor is not None:
+        start, eff_src_port, end, eff_tgt_port = slot_anchor
     else:
-        start = start_hint
+        start_hint = (to_float(arrow.get("x1")), to_float(arrow.get("y1")))
+        end_hint = (to_float(arrow.get("x2")), to_float(arrow.get("y2")))
+        eff_src_port = str(arrow.get("source_port", "")).strip().lower() or None
+        eff_tgt_port = str(arrow.get("target_port", "")).strip().lower() or None
+        start = anchor_point(source_node, end_hint if target_node is None else (target_node.cx, target_node.cy), eff_src_port) if source_node else start_hint
+        end = anchor_point(target_node, start_hint if source_node is None else (source_node.cx, source_node.cy), eff_tgt_port) if target_node else end_hint
 
-    if target_node is not None:
-        toward = start_hint if source_node is None else (source_node.cx, source_node.cy)
-        end = anchor_point(target_node, toward, str(target_port) if target_port else None)
-    else:
-        end = end_hint
+    # Exclude source/target outer boxes from padded obstacles, but keep their
+    # 2px-inset interiors so routes can NEVER slice through their own endpoints!
+    excluded_raw = set()
+    endpoint_interiors: List[Bounds] = []
+    for ep_node in (source_node, target_node):
+        if ep_node is not None:
+            vis_b = visual_node_bounds(ep_node.data, is_journal=is_journal)
+            excluded_raw.add(ep_node.bounds)
+            excluded_raw.add(vis_b)
+            ep_ref = vis_b if ep_node.kind in {"document", "folder", "bot"} else ep_node.bounds
+            inner = inset_bounds(ep_ref, 2.0)
+            if inner is not None:
+                endpoint_interiors.append(inner)
+    obstacles = [bounds for bounds in route_obstacles if bounds not in excluded_raw]
 
-    obstacles = list(route_obstacles)
-    if source_node is not None:
-        obstacles = [bounds for bounds in obstacles if bounds != source_node.bounds]
-    if target_node is not None:
-        obstacles = [bounds for bounds in obstacles if bounds != target_node.bounds]
-
-    route = build_orthogonal_route(start, end, obstacles, arrow)
-    path_d = "M " + " L ".join(f"{round(x, 2)},{round(y, 2)}" for x, y in route)
+    route = build_orthogonal_route(
+        start,
+        end,
+        obstacles,
+        endpoint_interiors,
+        arrow,
+        source_port=eff_src_port,
+        target_port=eff_tgt_port,
+        is_journal=is_journal,
+    )
+    path_d = format_orthogonal_path(route, radius=elbow_radius)
     color = color_for_flow(style, arrow)
     width = to_float(arrow.get("stroke_width", style_value(style, "arrow_width")))
     dash = arrow.get("stroke_dasharray")
     if dash is None and arrow.get("dashed"):
-        dash = "6,4"
-    marker = marker_for_color(style, color, arrow)
+        dash = "4,2.5" if is_journal else "6,4"
+    marker = marker_for_color(style, color, arrow, scope=scope)
     path = f'  <path d="{path_d}" fill="none" stroke="{color}" stroke-width="{width}"'
     if arrow.get("marker_end", True):
         path += f' marker-end="{marker}"'
@@ -2652,12 +3613,25 @@ def render_arrow(
 
     label = str(arrow.get("label", "")).strip()
     if label:
-        label_x, label_y = choose_label_position_avoiding(route, label, label_obstacles)
-        label_x += to_float(arrow.get("label_dx", 0))
-        label_y += to_float(arrow.get("label_dy", -4))
+        arr_fs = to_float(style.get("_arrow_label_size", 8.0 if is_journal else 12.0))
+        all_lbl_obs = list(label_obstacles)
+        clamp_w = canvas_width if is_journal else None
+        label_x, label_y = choose_label_position_avoiding(
+            route, label, all_lbl_obs, font_size=arr_fs, canvas_width=clamp_w, is_journal=is_journal
+        )
+        dx = to_float(arrow.get("label_dx", 0)) * (0.4 if is_journal else 1.0)
+        dy = to_float(arrow.get("label_dy", -2 if is_journal else -4)) * (0.5 if is_journal else 1.0)
+        cand_x, cand_y = label_x + dx, label_y + dy
+        if clamp_w is not None:
+            raw_b = estimate_label_bounds(cand_x, cand_y, label, arr_fs)
+            half_lw = (raw_b[2] - raw_b[0]) / 2.0
+            cand_x = min(max(cand_x, half_lw + 6.0), max(half_lw + 6.0, clamp_w - half_lw - 6.0))
+        cand_box = estimate_label_bounds(cand_x, cand_y, label, arr_fs)
+        if not any(bounds_intersect(cand_box, obs, 2.0) for obs in endpoint_interiors):
+            label_x, label_y = cand_x, cand_y
         label_svg = render_label_badge(label_x, label_y, label, style, label_style=str(arrow.get("label_style", "badge")))
-        label_bounds = estimate_label_bounds(label_x, label_y, label)
-    route_padding = max(4.0, width / 2 + (10.0 if arrow.get("marker_end", True) else 0.0))
+        label_bounds = estimate_label_bounds(label_x, label_y, label, arr_fs)
+    route_padding = max(3.0 if is_journal else 4.0, width / 2 + ((6.0 if is_journal else 10.0) if arrow.get("marker_end", True) else 0.0))
     route_bounds = (
         min(point[0] for point in route) - route_padding,
         min(point[1] for point in route) - route_padding,
@@ -2673,49 +3647,98 @@ def render_legend(
     width: float,
     height: float,
     data: Dict[str, object],
+    *,
+    arrows_data: Sequence[Dict[str, object]] = (),
+    avoid_obstacles: Sequence[Bounds] = (),
+    scope: str = "",
+    is_journal: bool = False,
 ) -> str:
-    layout = legend_layout(data, legend, width, height)
+    layout = legend_layout(data, legend, width, height, style=style, avoid_obstacles=avoid_obstacles, is_journal=is_journal)
     if not layout:
         return ""
-    legend_x, legend_y, _ = layout
+    legend_x, legend_y, box = layout
+    leg_fs = to_float(style.get("_legend_size", 8.0 if is_journal else 12.0))
+    row_step = 12.0 if is_journal else max(20.0, leg_fs * 1.65)
+    line_len = 18.0 if is_journal else 30.0
+    text_off = 24.0 if is_journal else 40.0
     lines = []
     for idx, item in enumerate(legend):
-        y = legend_y + idx * 22
-        color = item.get("color")
-        if not color:
-            color = style_value(style, "arrow_colors")[FLOW_ALIASES.get(str(item.get("flow", "control")).lower(), "control")]
-        marker = marker_for_color(style, str(color), {"flow": item.get("flow", "control")})
-        lines.append(f'  <line x1="{legend_x}" y1="{y}" x2="{legend_x + 30}" y2="{y}" stroke="{color}" stroke-width="{style_value(style, "arrow_width")}" marker-end="{marker}"/>')
-        lines.append(f'  <text x="{legend_x + 40}" y="{y + 4}" class="legend">{normalize_text(item.get("label", ""))}</text>')
+        y = round(legend_y + idx * row_step, 2)
+        flow_key = FLOW_ALIASES.get(str(item.get("flow", "control")).lower(), "control")
+        color = item.get("color") or style_value(style, "arrow_colors")[flow_key]
+        marker = marker_for_color(style, str(color), {"flow": flow_key}, scope=scope)
+        dash = item.get("stroke_dasharray")
+        if dash is None:
+            matching_arrows = [
+                a for a in arrows_data
+                if FLOW_ALIASES.get(str(a.get("flow", "control")).lower(), "control") == flow_key
+            ]
+            is_dashed = item.get("dashed") is True or (
+                bool(matching_arrows)
+                and all(bool(a.get("dashed") or a.get("stroke_dasharray")) for a in matching_arrows)
+            )
+            if is_dashed:
+                dash = "4,2.5" if is_journal else "6,4"
+        dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+        lines.append(
+            f'  <line x1="{round(legend_x, 2)}" y1="{y}" x2="{round(legend_x + line_len, 2)}" y2="{y}" '
+            f'stroke="{color}" stroke-width="{style_value(style, "arrow_width")}"{dash_attr} marker-end="{marker}"/>'
+        )
+        lines.append(f'  <text x="{round(legend_x + text_off, 2)}" y="{round(y + leg_fs * 0.34, 2)}" class="legend">{_format_rich_inline(str(item.get("label", "")))}</text>')
     if data.get("legend_box"):
-        max_label = max((len(str(item.get("label", ""))) for item in legend), default=12)
-        block_width = 40 + max_label * 7 + 12
-        block_height = len(legend) * 22 + 6
         bg = data.get("legend_box_fill", style_value(style, "arrow_label_bg"))
-        opacity = data.get("legend_box_opacity", 0.88)
-        lines.insert(0, f'  <rect x="{legend_x - 10}" y="{legend_y - 14}" width="{block_width + 20}" height="{block_height + 18}" rx="10" fill="{bg}" opacity="{opacity}"/>')
+        opacity = data.get("legend_box_opacity", 0.92)
+        rx = 4 if is_journal else 8
+        lines.insert(
+            0,
+            f'  <rect x="{round(box[0], 2)}" y="{round(box[1], 2)}" width="{round(box[2] - box[0], 2)}" '
+            f'height="{round(box[3] - box[1], 2)}" rx="{rx}" fill="{bg}" opacity="{opacity}"/>',
+        )
     return "\n".join(lines)
 
 
-def render_footer(data: Dict[str, object], style: Dict[str, object], width: float, height: float) -> str:
-    layout = footer_layout(data, width, height)
+def render_footer(data: Dict[str, object], style: Dict[str, object], width: float, height: float, *, is_journal: bool = False) -> str:
+    layout = footer_layout(data, width, height, style=style, is_journal=is_journal)
     if not layout:
         return ""
     x, y, _ = layout
     text = str(data.get("footer", "")).strip()
-    return f'  <text x="{x}" y="{y}" class="footnote">{normalize_text(text)}</text>'
+    return f'  <text x="{round(x, 2)}" y="{round(y, 2)}" class="footnote">{_format_rich_inline(text)}</text>'
 
 
 def build_svg(template_type: str, data: Dict[str, object]) -> str:
     data = prepare_diagram_data(template_type, data)
+    profile_name = str(data.get("profile", "standalone")).strip().lower()
+    is_journal = profile_name.startswith("journal")
     style_index, style = parse_style(data.get("style"))
-    if data.get("style_overrides"):
+    style = _apply_profile_style(profile_name, style)
+    if data.get("style_overrides") and profile_name == "standalone":
         overrides = copy.deepcopy(data["style_overrides"])
         arrow_color_overrides = overrides.pop("arrow_colors", None)
         style.update(overrides)
         if arrow_color_overrides:
             style["arrow_colors"].update(arrow_color_overrides)
-    width, height = parse_template_viewbox(template_type)
+
+    if profile_name == "web-slide":
+        _sanitize_for_web_slide(data)
+    elif is_journal:
+        _sanitize_for_journal(data, JOURNAL_CANVAS_PX[profile_name])
+
+    use_scoped_ids = bool(data.get("scoped_ids")) or profile_name == "web-slide"
+    scope = ""
+    if use_scoped_ids:
+        digest = hashlib.md5(json.dumps(data, sort_keys=True, default=str).encode("utf-8"), usedforsecurity=False).hexdigest()[:6]
+        scope = f"tdr-{digest}"
+
+    elbow_cfg = data.get("rounded_elbows")
+    if isinstance(elbow_cfg, bool):
+        elbow_radius = (8.0 if profile_name == "web-slide" else 4.0) if elbow_cfg else 0.0
+    elif isinstance(elbow_cfg, (int, float)):
+        elbow_radius = float(elbow_cfg)
+    else:
+        elbow_radius = to_float(style.get("_elbow_radius", 4.0))
+
+    width, height = parse_template_viewbox(template_type, profile_name=profile_name)
     width = to_float(data.get("width", width))
     height = to_float(data.get("height", height))
     if data.get("viewBox"):
@@ -2729,48 +3752,69 @@ def build_svg(template_type: str, data: Dict[str, object]) -> str:
     arrows_data: List[Dict[str, object]] = data.get("arrows", [])
     legend = data.get("legend", [])
 
-    # Account for long headers before positioning any bottom/right anchored UI.
-    width = max(
-        width,
-        _text_width(data.get("title", "Diagram"), to_float(style_value(style, "title_size")) * 0.62) + 96,
-        _text_width(data.get("subtitle", ""), to_float(style_value(style, "subtitle_size")) * 0.62) + 96,
-    )
-    _, content_start_y = render_title_block(style, data, width)
+    outer_pad = 14.0 if is_journal else 48.0
+    if _should_show_header(data, profile_name) and not is_journal:
+        width = max(
+            width,
+            _measure_text_px(data.get("title", "Diagram"), to_float(style_value(style, "title_size"))) + 96,
+            _measure_text_px(data.get("subtitle", ""), to_float(style_value(style, "subtitle_size"))) + 96,
+        )
+    _, content_start_y = render_title_block(style, data, width, profile_name=profile_name)
 
-    # Assign auto_place y before building node maps so arrows route correctly
     for node_data in nodes_data:
         if "y" not in node_data and node_data.get("auto_place"):
             node_data["y"] = content_start_y + to_float(node_data.get("offset_y", 0))
 
-    content_bounds = explicit_content_bounds(data)
+    content_bounds = explicit_content_bounds(data, is_journal=is_journal)
     if content_bounds:
         left, top, right, bottom = content_bounds
-        dx = 72 - left if left < 0 else 0.0
-        dy = max(content_start_y + 28, 72) - top if top < 0 else 0.0
+        dx = outer_pad - left if left < 4.0 else 0.0
+        dy = max(content_start_y + (8.0 if is_journal else 20.0), outer_pad) - top if top < content_start_y else 0.0
         if dx or dy:
             translate_content(data, dx, dy)
-            content_bounds = explicit_content_bounds(data)
-        if content_bounds:
-            width = max(width, content_bounds[2] + 60)
-            height = max(height, content_bounds[3] + 60)
+            content_bounds = explicit_content_bounds(data, is_journal=is_journal)
+        if content_bounds and not is_journal:
+            width = max(width, content_bounds[2] + outer_pad)
+            height = max(height, content_bounds[3] + outer_pad)
+        elif content_bounds and is_journal:
+            width = JOURNAL_CANVAS_PX[profile_name]
+            height = max(height, content_bounds[3] + outer_pad)
 
     arrow_paths: List[str] = []
     arrow_labels: List[str] = []
     blueprint_block_svg = ""
-    # Recompute anchored/reserved elements when a route or label expands the
-    # canvas. A few passes converge while keeping the common case single-pass.
-    for _ in range(3):
+    node_visual_obstacles: List[Bounds] = []
+
+    for _ in range(4):
         normalized_nodes = [normalize_node(node, f"node-{idx}") for idx, node in enumerate(nodes_data)]
         node_map = {node.node_id: node for node in normalized_nodes}
+        node_visual_obstacles = [visual_node_bounds(node, is_journal=is_journal) for node in nodes_data]
+        container_rects = [
+            rectangle_bounds(to_float(c["x"]), to_float(c["y"]), to_float(c["width"]), to_float(c["height"]))
+            for c in containers
+        ]
         section_obstacles = [
             bounds for container in containers
-            if (bounds := container_header_bounds(container)) is not None
+            if (bounds := container_header_bounds(container, node_visual_obstacles, is_journal=is_journal)) is not None
         ]
-        legend_reserved = legend_layout(data, legend, width, height)
-        footer_reserved = footer_layout(data, width, height)
-        blueprint_block_svg, blueprint_block_bounds = render_blueprint_title_block(
-            data, style, style_index, width, height
+        for container in containers:
+            side_res = _resolve_side_label_placement(container, node_visual_obstacles, is_journal=is_journal)
+            if side_res is not None:
+                section_obstacles.append(side_res[4])
+
+        blueprint_block_svg, blueprint_block_bounds = (
+            render_blueprint_title_block(data, style, style_index, width, height)
+            if profile_name == "standalone"
+            else ("", None)
         )
+        legend_obstacles = list(node_visual_obstacles) + container_rects + ([blueprint_block_bounds] if blueprint_block_bounds else [])
+        legend_reserved = legend_layout(
+            data, legend, width, height, style=style, avoid_obstacles=legend_obstacles, is_journal=is_journal
+        )
+        footer_reserved = footer_layout(data, width, height, style=style, is_journal=is_journal)
+        if footer_reserved and legend_reserved and bounds_intersect(footer_reserved[2], legend_reserved[2], 4.0):
+            data["footer_y"] = legend_reserved[2][3] + (10.0 if is_journal else 18.0)
+            footer_reserved = footer_layout(data, width, height, style=style, is_journal=is_journal)
         reserved_bounds = list(section_obstacles)
         for reserved in (legend_reserved, footer_reserved):
             if reserved:
@@ -2778,15 +3822,24 @@ def build_svg(template_type: str, data: Dict[str, object]) -> str:
         if blueprint_block_bounds:
             reserved_bounds.append(blueprint_block_bounds)
 
+        slot_anchors = compute_port_slots(arrows_data, node_map, is_journal=is_journal)
         arrow_paths = []
         arrow_labels = []
         route_and_label_bounds: List[Bounds] = []
-        node_obstacles = [node.bounds for node in normalized_nodes]
-        route_obstacles = node_obstacles + reserved_bounds
-        label_obstacles = node_obstacles + reserved_bounds
-        for arrow in arrows_data:
+        route_obstacles = list(node_visual_obstacles) + reserved_bounds
+        label_obstacles = list(node_visual_obstacles) + reserved_bounds
+        for arrow_idx, arrow in enumerate(arrows_data):
             path_svg, label_svg, label_bounds, route_bounds = render_arrow(
-                arrow, style, node_map, route_obstacles, label_obstacles
+                arrow,
+                style,
+                node_map,
+                route_obstacles,
+                label_obstacles,
+                slot_anchor=slot_anchors[arrow_idx],
+                elbow_radius=elbow_radius,
+                scope=scope,
+                canvas_width=width,
+                is_journal=is_journal,
             )
             arrow_paths.append(path_svg)
             route_and_label_bounds.append(route_bounds)
@@ -2796,51 +3849,71 @@ def build_svg(template_type: str, data: Dict[str, object]) -> str:
                 label_obstacles.append(label_bounds)
                 route_and_label_bounds.append(label_bounds)
 
-        all_visible: List[Bounds] = [visual_node_bounds(node) for node in nodes_data]
-        all_visible.extend(
-            rectangle_bounds(
-                to_float(container["x"]), to_float(container["y"]),
-                to_float(container["width"]), to_float(container["height"]),
-            )
-            for container in containers
-        )
-        all_visible.extend(route_and_label_bounds)
-        all_visible.extend(reserved_bounds)
+        all_visible: List[Bounds] = list(node_visual_obstacles) + container_rects + route_and_label_bounds + reserved_bounds
         visible = union_bounds(all_visible)
         if not visible:
             break
         min_x, min_y, max_x, max_y = visible
-        if min_x < 0 or min_y < 0:
-            dx = 72 - min_x if min_x < 0 else 0.0
-            dy = max(content_start_y + 28, 72) - min_y if min_y < 0 else 0.0
+        if min_x < 2.0 or min_y < 2.0:
+            dx = outer_pad - min_x if min_x < 2.0 else 0.0
+            dy = max(content_start_y + (6.0 if is_journal else 18.0), outer_pad) - min_y if min_y < 2.0 else 0.0
             translate_content(data, dx, dy)
             continue
-        expanded_width = max(width, max_x + 60)
-        expanded_height = max(height, max_y + 60)
+        expanded_width = JOURNAL_CANVAS_PX[profile_name] if is_journal else max(width, max_x + outer_pad)
+        if is_journal and max_x > expanded_width - 3.0:
+            # Shift left if left margin allows, otherwise proportionally compress x
+            avail_shift = max(0.0, min_x - 8.0)
+            needed = max_x - (expanded_width - 8.0)
+            if avail_shift >= needed:
+                translate_content(data, -needed, 0.0)
+            else:
+                _sanitize_for_journal(data, JOURNAL_CANVAS_PX[profile_name] - 12.0)
+            continue
+        expanded_height = max(height, max_y + (16.0 if is_journal else 38.0))
         if expanded_width > width + 0.5 or expanded_height > height + 0.5:
             width, height = expanded_width, expanded_height
             continue
         break
 
+    # In web-slide profile, guarantee screen-equivalent font size >= 15px on 1920x1080 stage
+    if profile_name == "web-slide" and width > 1120.0:
+        min_stage_fs = math.ceil(15.2 * width / 1600.0)
+        if min_stage_fs > 14:
+            for fs_key in ("_node_sub_size", "_arrow_label_size", "_legend_size", "_section_size", "_footnote_size", "type_label_size"):
+                style[fs_key] = max(int(style.get(fs_key, 14)), min_stage_fs)
+            style["_node_title_size"] = max(int(style.get("_node_title_size", 18)), min_stage_fs + 3)
+
     width = float(math.ceil(width))
     height = float(math.ceil(height))
-    defs = render_defs(style_index, style)
-    canvas = render_canvas(style_index, style, width, height)
-    title_block, _ = render_title_block(style, data, width)
-    window_controls = render_window_controls(data, style_index, width)
-    header_meta = render_header_meta(data, style, width)
-    diagram_title = str(data.get("title", "Diagram"))
+    defs = render_defs(style_index, style, scope=scope, profile_name=profile_name)
+    canvas = render_canvas(style_index, style, width, height, scope=scope, profile_name=profile_name)
+    title_block, _ = render_title_block(style, data, width, profile_name=profile_name)
+    window_controls = render_window_controls(data, style_index, width) if profile_name == "standalone" else ""
+    header_meta = render_header_meta(data, style, width) if profile_name != "journal-single" else ""
+    diagram_title = str(data.get("title") or "Diagram")
     diagram_desc = str(
         data.get("description")
         or data.get("subtitle")
         or f"Technical diagram: {diagram_title}"
     )
+    title_id = _scoped_id(scope, "diagram-title")
+    desc_id = _scoped_id(scope, "diagram-desc")
+    svg_id_attr = f' id="{scope}"' if scope else ""
+    profile_attrs = f' data-profile="{profile_name}"' if profile_name != "standalone" else ""
+    if profile_name == "web-slide":
+        profile_attrs += ' data-color-mode="css-vars"'
+    if is_journal:
+        phys_w_mm = JOURNAL_PHYSICAL_MM[profile_name]
+        phys_h_mm = round(height * phys_w_mm / width, 2)
+        size_attrs = f'width="{phys_w_mm:g}mm" height="{phys_h_mm:.2f}mm"'
+    else:
+        size_attrs = f'width="{int(width)}" height="{int(height)}"'
+
     lines = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {int(width)} {int(height)}" '
-        f'width="{int(width)}" height="{int(height)}" role="img" '
-        f'aria-labelledby="diagram-title diagram-desc">',
-        f'  <title id="diagram-title">{normalize_text(diagram_title)}</title>',
-        f'  <desc id="diagram-desc">{normalize_text(diagram_desc)}</desc>',
+        f'<svg{svg_id_attr} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {int(width)} {int(height)}" '
+        f'{size_attrs} role="img" aria-labelledby="{title_id} {desc_id}"{profile_attrs}>',
+        f'  <title id="{title_id}">{normalize_text(diagram_title)}</title>',
+        f'  <desc id="{desc_id}">{normalize_text(diagram_desc)}</desc>',
         defs,
         canvas,
     ]
@@ -2848,25 +3921,37 @@ def build_svg(template_type: str, data: Dict[str, object]) -> str:
         lines.append(window_controls)
     if header_meta:
         lines.append(header_meta)
-    lines.append(title_block)
+    if title_block:
+        lines.append(title_block)
     for container in containers:
-        lines.append(render_section(container, style))
+        lines.append(render_section(container, style, node_visual_obstacles, is_journal=is_journal))
 
     lines.extend(path for path in arrow_paths if path)
 
     for node_data in nodes_data:
-        lines.append(render_node(node_data, style))
+        lines.append(render_node(node_data, style, scope=scope, profile_name=profile_name))
 
     lines.extend(label for label in arrow_labels if label)
 
-    legend_svg = render_legend(legend, style, width, height, data)
+    legend_obs = list(node_visual_obstacles) + container_rects + ([blueprint_block_bounds] if blueprint_block_bounds else [])
+    legend_svg = render_legend(
+        legend,
+        style,
+        width,
+        height,
+        data,
+        arrows_data=arrows_data,
+        avoid_obstacles=legend_obs,
+        scope=scope,
+        is_journal=is_journal,
+    )
     if legend_svg:
         lines.append(legend_svg)
 
     if blueprint_block_svg:
         lines.append(blueprint_block_svg)
 
-    footer_svg = render_footer(data, style, width, height)
+    footer_svg = render_footer(data, style, width, height, is_journal=is_journal)
     if footer_svg:
         lines.append(footer_svg)
 

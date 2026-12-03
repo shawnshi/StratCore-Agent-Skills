@@ -175,6 +175,7 @@ def _validate_daily_sync_report(
     max_report_age_seconds: int,
     current_portfolio_binding: dict[str, Any],
     holiday_table: dict[str, Any] | None = None,
+    allow_delayed_advisory: bool = False,
 ) -> tuple[dict[str, dict[str, Any]], list[str]]:
     """Validate the offline Daily Sync result without trusting its top status.
 
@@ -229,19 +230,40 @@ def _validate_daily_sync_report(
         if bindings.get("quote_package") != current_quote_binding:
             errors.append("daily_sync_report quote package binding does not match current input")
 
+    delayed_mode = bool(
+        allow_delayed_advisory
+        and payload.get("decision_scope") in ("research_only", "advisory")
+    )
     completeness = payload.get("completeness")
-    if not isinstance(completeness, dict) or completeness.get("complete") is not True:
-        errors.append("daily_sync_report quote completeness is not complete")
-    for stage_name in (
-        "positions_validation",
-        "quote_package_validation",
-        "quote_contract_validation",
-        "completeness",
+    if not isinstance(completeness, dict) or (
+        completeness.get("coverage_complete") is not True
+        if delayed_mode
+        else completeness.get("complete") is not True
     ):
+        errors.append("daily_sync_report quote completeness is not complete")
+    required_stages = (
+        ("positions_validation", "quote_package_validation")
+        if delayed_mode
+        else (
+            "positions_validation",
+            "quote_package_validation",
+            "quote_contract_validation",
+            "completeness",
+        )
+    )
+    for stage_name in required_stages:
         if _stage_status(payload, stage_name) != "complete":
             errors.append(f"daily_sync_report stage {stage_name} is not complete")
     audit = payload.get("recomputed_portfolio_batch_audit")
-    if not isinstance(audit, dict) or audit.get("complete") is not True:
+    if not isinstance(audit, dict) or (
+        not (
+            audit.get("coverage_complete") is True
+            and not audit.get("quote_failed_symbols")
+            and not audit.get("result_error_symbols")
+        )
+        if delayed_mode
+        else audit.get("complete") is not True
+    ):
         errors.append("daily_sync_report recomputed quote audit is not complete")
 
     expected_positions = {
@@ -276,8 +298,22 @@ def _validate_daily_sync_report(
             "stale_quote_symbols",
             "unmatched_symbols",
         ):
-            if audit.get(field) not in ({}, [], None):
-                errors.append(f"daily_sync_report recomputed audit {field} is not empty")
+            val = audit.get(field)
+            if val in ({}, [], None):
+                continue
+            if delayed_mode and field == "stale_quote_symbols":
+                continue
+            if (
+                delayed_mode
+                and field == "quote_contract_failures"
+                and isinstance(val, dict)
+                and all(
+                    isinstance(reasons, list) and reasons == ["stale_info.regularMarketTime"]
+                    for reasons in val.values()
+                )
+            ):
+                continue
+            errors.append(f"daily_sync_report recomputed audit {field} is not empty")
     snapshots = payload.get("quote_snapshot")
     if not isinstance(snapshots, list):
         return {}, errors + ["daily_sync_report.quote_snapshot must be a list"]
@@ -346,7 +382,12 @@ def _validate_daily_sync_report(
                     holiday_table=holiday_table,
                 )
                 if source_contract["status"] != "matched":
-                    errors.extend(f"{symbol}: source quote {error}" for error in source_contract["errors"])
+                    contract_errs = [
+                        error
+                        for error in source_contract["errors"]
+                        if not (delayed_mode and error == "stale_info.regularMarketTime")
+                    ]
+                    errors.extend(f"{symbol}: source quote {error}" for error in contract_errs)
             if snapshot.get("market_state") != source_info.get("marketState"):
                 errors.append(f"{symbol}: market state does not match source observation")
             if str(source_info.get("currency") or "").upper() != str(snapshot.get("currency") or "").upper():
@@ -360,11 +401,13 @@ def _validate_daily_sync_report(
                 errors.append(f"{symbol}: selected timestamp does not match source observation")
         if price is None or price <= 0:
             errors.append(f"{symbol}: current_price must be positive and finite")
-        if snapshot.get("identity_status") != "matched":
+        id_errs = snapshot.get("identity_errors")
+        only_stale_id_err = delayed_mode and id_errs == ["stale_info.regularMarketTime"]
+        if snapshot.get("identity_status") != "matched" and not only_stale_id_err:
             errors.append(f"{symbol}: quote identity_status is not matched")
         if snapshot.get("record_status") != "success":
             errors.append(f"{symbol}: quote record_status is not success")
-        if snapshot.get("identity_errors") not in ([], None):
+        if id_errs not in ([], None) and not only_stale_id_err:
             errors.append(f"{symbol}: quote identity_errors is not empty")
         expected_currency = str(position.get("currency") or "").upper()
         quote_currency = str(snapshot.get("currency") or "").upper()
@@ -419,12 +462,22 @@ def _validate_daily_sync_report(
             errors.append(f"{symbol}: quote market_state is unknown")
         if quote_as_of is not None:
             actual_age = consumer_epoch - quote_as_of.astimezone(timezone.utc).timestamp()
+            effective_max_age = (
+                max(float(freshness["applied_max_age_seconds"]), 86400.0)
+                if (
+                    delayed_mode
+                    and freshness.get("applied_max_age_seconds") is not None
+                    and str(market_state).strip().upper() == "REGULAR"
+                )
+                else (
+                    float(freshness["applied_max_age_seconds"])
+                    if freshness.get("applied_max_age_seconds") is not None
+                    else None
+                )
+            )
             if actual_age < -MAX_QUOTE_FUTURE_SKEW_SECONDS:
                 errors.append(f"{symbol}: quote as_of exceeds allowed future skew")
-            elif (
-                freshness.get("applied_max_age_seconds") is not None
-                and actual_age > float(freshness["applied_max_age_seconds"])
-            ):
+            elif effective_max_age is not None and actual_age > effective_max_age:
                 errors.append(
                     f"{symbol}: quote is stale for market_state {str(market_state).strip().upper()}"
                 )
@@ -516,6 +569,7 @@ def recalculate_all_weights(
     now_epoch: float | None = None,
     max_report_age_seconds: int = MAX_DAILY_SYNC_REPORT_AGE_SECONDS,
     holiday_calendar_file: str | None = None,
+    allow_delayed_advisory: bool = False,
 ) -> dict[str, Any]:
     """Calculate current weights without fetching data or mutating holdings."""
 
@@ -659,6 +713,7 @@ def recalculate_all_weights(
             max_report_age_seconds=int(max_report_age_seconds),
             current_portfolio_binding=current_portfolio_binding,
             holiday_table=holiday_table,
+            allow_delayed_advisory=allow_delayed_advisory,
         )
         if quote_errors:
             return _fail(
@@ -827,6 +882,11 @@ def main() -> int:
             "replay output is labelled and must not be presented as current."
         ),
     )
+    parser.add_argument(
+        "--allow-delayed-advisory",
+        action="store_true",
+        help="Allow delayed REGULAR-session quotes for advisory/research_only weights.",
+    )
     args = parser.parse_args()
     report = recalculate_all_weights(
         args.filepath,
@@ -834,6 +894,7 @@ def main() -> int:
         policy_file=args.policy_file,
         now_epoch=args.as_of_epoch,
         holiday_calendar_file=args.holiday_calendar_file,
+        allow_delayed_advisory=bool(args.allow_delayed_advisory),
     )
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if report["status"] == "complete" else 1

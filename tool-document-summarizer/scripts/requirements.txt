@@ -1,7 +1,0 @@
-pypdf
-python-docx
-python-pptx
-openpyxl
-
-# Optional and only for an explicitly authorized --allow-external-model run:
-# google-generativeai

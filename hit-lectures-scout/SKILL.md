@@ -17,19 +17,20 @@ description: 检索与评估医疗AI及临床信息学论文/预印本，转化�
 
 ---
 
-## 2. 双轨自动化侦察工作流（`deepxiv` 脚本 + Pi `codemode` 并发）
+## 2. 双轨自动化侦察工作流（`deepxiv` 脚本 + 双宿主并发编排）
 
-详见 `references/research-workflow.md`。在 `formal_scout` 模式下，通过 `codemode` 并行调度以下三条证据轨道：
+详见 `references/research-workflow.md`。以下 `<SKILLS_ROOT>` 在 Antigravity 下取 `C:\Users\shich\.gemini\config\skills`，在 Pi 下取 `C:\Users\shich\.pi\agent\skills`。在 `formal_scout` 模式下，按宿主原生编排器并行调度以下三条证据轨道：
 
 1. **轨道一：arXiv 预印本自动化侦察（`assets/deepxiv_preprints_scout.py`）**
    ```powershell
-   python -X utf8 C:\Users\shich\.pi\agent\skills\hit-lectures-scout\assets\deepxiv_preprints_scout.py --window <DAYS> --output <temp_preprints.md>
+   python -X utf8 <SKILLS_ROOT>\hit-lectures-scout\assets\deepxiv_preprints_scout.py --window <DAYS> --output <temp_preprints.md>
    ```
-   - 当 `deepxiv-sdk` 可用时直接获取候选预印本结构化草稿；若通道受阻则按 `assets/task_preprints_fallback.md` 使用 Pi `web_search` / `google_search` 检索 arXiv / medRxiv / bioRxiv。
-2. **轨道二：国际同行评审期刊并发检索（`codemode` + `assets/task_journals_en.md`）**
-   - 在 `codemode` 中并发调用 `google_search` 与 `web_search(queries=[...])`，扫描 *Nature Medicine*、*npj Digital Medicine*、*The Lancet Digital Health*、*NEJM AI*、*JAMIA* 在 `[period_start, period_end]` 窗口内发表的临床 AI 与医疗信息化研究，并用 `fetch_content` 提取 DOI、发表日、研究设计与核心指标。
-3. **轨道三：中文权威期刊与规范指南检索（`codemode` + `assets/task_journals_cn.md`）**
-   - 扫描《中华医学杂志》《中国数字医学》《中国医院管理》及国家卫健委/医疗信息学会发布的医疗 AI 临床应用规范、评测标准与多中心研究。
+   - 当 `deepxiv-sdk` 可用时直接获取候选预印本结构化草稿；若通道受阻则按 `assets/task_preprints_fallback.md` 使用当前宿主搜索工具（Antigravity `search_web` / Pi `web_search` + `google_search`）检索 arXiv / medRxiv / bioRxiv。
+2. **轨道二：国际同行评审期刊并发检索（`assets/task_journals_en.md`）**
+   - **Antigravity 宿主**：通过 `run_workflow`（Python `parallel(...)`）并发调度 `search_web` 扫描 *Nature Medicine*、*npj Digital Medicine*、*The Lancet Digital Health*、*NEJM AI*、*JAMIA* 在 `[period_start, period_end]` 窗口内的研究并核验 DOI、发表日、研究设计与核心指标；
+   - **Pi 宿主**：在 `codemode` 中并发调用 `google_search`、`web_search(queries=[...])` 与 `fetch_content` 提取原文元数据。
+3. **轨道三：中文权威期刊与规范指南检索（`assets/task_journals_cn.md`）**
+   - 并发扫描《中华医学杂志》《中国数字医学》《中国医院管理》及国家卫健委/医疗信息学会发布的医疗 AI 临床应用规范、评测标准与多中心研究。
 4. **证据分层铁律**：
    - 严格区分 `已同行评审` 与 `预印本`；预印本及回顾性单中心模型基准测试**严禁**表述为“已证实临床有效性”或“可直接用于临床诊断”；
    - 每项入选研究的研发/产品转化建议必须表述为**可验证假设**（含验证指标与证伪条件）。
@@ -72,10 +73,10 @@ description: 检索与评估医疗AI及临床信息学论文/预印本，转化�
 
 1. **执行结构与日期门禁校验**：
    ```powershell
-   python -X utf8 C:\Users\shich\.pi\agent\skills\hit-lectures-scout\scripts\validate_lectures_scout.py --file <draft.md> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> --issue-date <YYYY-MM-DD> --cutoff <ISO-8601> --report-timezone Asia/Shanghai --window-mode <explicit|generated> --json
+   python -X utf8 <SKILLS_ROOT>\hit-lectures-scout\scripts\validate_lectures_scout.py --file <draft.md> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> --issue-date <YYYY-MM-DD> --cutoff <ISO-8601> --report-timezone Asia/Shanghai --window-mode <explicit|generated> --json
    ```
 2. **原子归档发布（`status=VALID` 时执行）**：
    ```powershell
-   python -X utf8 C:\Users\shich\.pi\agent\skills\shared\scripts\report_archive.py validate --source <draft.md> --target C:\Users\shich\MEMORY\raw\DigitalHealthLecturesScout\DHLS-<YYYYMMDD>.md --skill hit-lectures-scout
-   python -X utf8 C:\Users\shich\.pi\agent\skills\shared\scripts\report_archive.py commit --plan <plan.json> --target C:\Users\shich\MEMORY\raw\DigitalHealthLecturesScout\DHLS-<YYYYMMDD>.md
+   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py validate --source <draft.md> --target C:\Users\shich\MEMORY\raw\DigitalHealthLecturesScout\DHLS-<YYYYMMDD>.md --skill hit-lectures-scout
+   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py commit --plan <plan.json> --target C:\Users\shich\MEMORY\raw\DigitalHealthLecturesScout\DHLS-<YYYYMMDD>.md
    ```

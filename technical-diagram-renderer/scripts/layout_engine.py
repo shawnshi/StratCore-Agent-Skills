@@ -174,7 +174,15 @@ def wrap_text(text: Any, max_width: float, font_size: float = 18.0, max_lines: O
 
 
 def _canvas(data: Mapping[str, Any], template_type: str) -> Tuple[float, float]:
-    default_width, default_height = DEFAULT_CANVAS.get(str(template_type), (960.0, 600.0))
+    profile_name = str(data.get("profile", "standalone")).strip().lower()
+    if profile_name == "journal-single":
+        default_width, default_height = (336.0, 236.0)
+    elif profile_name == "journal-double":
+        default_width, default_height = (692.0, 400.0)
+    elif profile_name == "web-slide":
+        default_width, default_height = (1120.0, 580.0)
+    else:
+        default_width, default_height = DEFAULT_CANVAS.get(str(template_type), (960.0, 600.0))
     width = _number(data.get("width")) or default_width
     height = _number(data.get("height")) or default_height
     viewbox = data.get("viewBox")
@@ -185,7 +193,9 @@ def _canvas(data: Mapping[str, Any], template_type: str) -> Tuple[float, float]:
             parsed_height = _number(values[3])
             if parsed_width and parsed_height and parsed_width > 0 and parsed_height > 0:
                 width, height = parsed_width, parsed_height
-    return max(240.0, width), max(180.0, height)
+    min_w = 180.0 if profile_name.startswith("journal") else 240.0
+    min_h = 120.0 if profile_name.startswith("journal") else 180.0
+    return max(min_w, width), max(min_h, height)
 
 
 def _canvas_profile(width: float, height: float) -> str:
@@ -198,7 +208,13 @@ def _canvas_profile(width: float, height: float) -> str:
 
 
 def _title_bottom(data: Mapping[str, Any]) -> float:
-    # The renderer emits a default title even if `title` is omitted.
+    profile_name = str(data.get("profile", "standalone")).strip().lower()
+    show_header = data.get("show_header")
+    if show_header is False or (show_header is None and profile_name in {"web-slide", "journal-single", "journal-double"} and not data.get("title")):
+        return 20.0 if profile_name.startswith("journal") else 28.0
+    if profile_name.startswith("journal"):
+        return 42.0 if data.get("subtitle") else 28.0
+    # The renderer emits a default title even if `title` is omitted in standalone mode.
     bottom = 104.0 if data.get("subtitle") else 88.0
     if data.get("window_controls") or any(data.get(key) for key in ("meta_left", "meta_center", "meta_right")):
         bottom = max(bottom, 74.0)
@@ -210,11 +226,24 @@ def _node_auto(node: Mapping[str, Any]) -> bool:
     return isinstance(layout, Mapping) and layout.get("auto") is True
 
 
+def _inner_content_width(kind: str, width: float) -> float:
+    if kind in {"diamond", "milestone"}:
+        return max(36.0, width * 0.58)
+    if kind == "hexagon":
+        return max(40.0, width - 52.0)
+    if kind in {"ellipse", "terminator", "use-case", "circle"}:
+        return max(40.0, width * 0.74)
+    if kind == "user_avatar":
+        return max(36.0, width - 72.0)
+    return max(40.0, width - 32.0)
+
+
 def _node_size(
     node: MutableMapping[str, Any],
     *,
     update_dimensions: bool,
     update_text: bool,
+    profile_name: str = "standalone",
 ) -> Tuple[float, float, bool]:
     """Return a conservative node size and make requested defaults explicit.
 
@@ -225,40 +254,60 @@ def _node_size(
     rewrite labels unexpectedly.
     """
 
+    is_journal = profile_name.startswith("journal")
+    title_font = 9.4 if is_journal else 18.0
+    sub_font = 8.0 if is_journal else 12.0
+    line_h = 12.0 if is_journal else 18.0
+    sub_line_h = 10.0 if is_journal else 14.0
+    min_w = 68.0 if is_journal else 140.0
+    max_w = (146.0 if profile_name == "journal-single" else 210.0) if is_journal else 260.0
+    min_h = 28.0 if is_journal else 64.0
+    pad_w = 18.0 if is_journal else 44.0
+
     existing_width = _number(node.get("width"))
     existing_height = _number(node.get("height"))
     label = str(node.get("label", ""))
     sublabel = str(node.get("sublabel", ""))
+    kind = str(node.get("kind", node.get("shape", "rect")))
     changed_wrap = False
 
     if existing_width and existing_width > 0:
-        width = max(80.0, existing_width)
+        width = max(24.0 if is_journal else 80.0, existing_width)
     else:
-        desired = estimate_text_width(label, 18.0) + 44.0
-        width = min(260.0, max(140.0, desired))
+        raw_text_w = estimate_text_width(label, title_font)
+        if kind in {"diamond", "milestone"}:
+            desired = raw_text_w / 0.58 + pad_w
+        elif kind in {"ellipse", "terminator", "use-case"}:
+            desired = raw_text_w / 0.74 + pad_w
+        else:
+            desired = raw_text_w + pad_w
+        width = min(max_w, max(min_w, desired))
         if update_dimensions:
             node["width"] = _clean_number(width)
 
-    content_width = max(48.0, width - 32.0)
-    wrapped_label = wrap_text(label, content_width, 18.0)
+    content_width = _inner_content_width(kind, width) if not is_journal else max(28.0, width - 14.0)
+    wrapped_label = wrap_text(label, content_width, title_font)
     if update_text and wrapped_label != label.replace("\\n", "\n"):
         node["label"] = wrapped_label
         changed_wrap = True
     label_lines = max(1, len(wrapped_label.split("\n")))
 
-    wrapped_sub = wrap_text(sublabel, content_width, 12.0) if sublabel else ""
+    wrapped_sub = wrap_text(sublabel, content_width, sub_font) if sublabel else ""
     if update_text and sublabel and wrapped_sub != sublabel.replace("\\n", "\n"):
         node["sublabel"] = wrapped_sub
         changed_wrap = True
     sub_lines = len(wrapped_sub.split("\n")) if wrapped_sub else 0
 
     if existing_height and existing_height > 0:
-        height = max(40.0, existing_height)
+        height = max(18.0 if is_journal else 40.0, existing_height)
     else:
-        type_allowance = 14.0 if node.get("type_label") else 0.0
-        height = max(64.0, 30.0 + label_lines * 18.0 + sub_lines * 14.0 + type_allowance)
-        if str(node.get("kind", node.get("shape", "rect"))) == "cylinder":
-            height = max(height, 88.0)
+        type_allowance = (9.0 if is_journal else 14.0) if node.get("type_label") else 0.0
+        base_pad = 12.0 if is_journal else 30.0
+        height = max(min_h, base_pad + label_lines * line_h + sub_lines * sub_line_h + type_allowance)
+        if kind == "cylinder":
+            height = max(height, 44.0 if is_journal else 88.0)
+        elif kind in {"diamond", "milestone"}:
+            height = max(height, 46.0 if is_journal else 104.0)
         if update_dimensions:
             node["height"] = _clean_number(height)
     return width, height, changed_wrap
@@ -614,12 +663,18 @@ def apply_auto_layout(data: Mapping[str, Any], template_type: str) -> Dict[str, 
     raw_layout = result.get("layout")
     layout: Mapping[str, Any] = raw_layout if isinstance(raw_layout, Mapping) else {}
     force_auto = layout.get("auto") is True
+    profile_name = str(result.get("profile", "standalone")).strip().lower()
+    is_journal = profile_name.startswith("journal")
     width, height = _canvas(result, template_type)
     original_width, original_height = width, height
     profile = _canvas_profile(width, height)
-    horizontal_gap = max(24.0, _number(layout.get("horizontal_gap")) or 48.0)
-    vertical_gap = max(24.0, _number(layout.get("vertical_gap")) or 52.0)
-    minimum_gap = max(12.0, _number(layout.get("minimum_gap")) or 28.0)
+    default_hgap = 20.0 if is_journal else 48.0
+    default_vgap = 24.0 if is_journal else 52.0
+    default_mgap = 10.0 if is_journal else 28.0
+    min_gap_floor = 8.0 if is_journal else 12.0
+    horizontal_gap = max(min_gap_floor, _number(layout.get("horizontal_gap")) or default_hgap)
+    vertical_gap = max(min_gap_floor, _number(layout.get("vertical_gap")) or default_vgap)
+    minimum_gap = max(min_gap_floor, _number(layout.get("minimum_gap")) or default_mgap)
     direction_raw = str(layout.get("direction", "TB")).strip().upper().replace("-", "")
     direction = "LR" if direction_raw in {"LR", "LEFTTORIGHT", "HORIZONTAL"} else "TB"
 
@@ -666,6 +721,7 @@ def apply_auto_layout(data: Mapping[str, Any], template_type: str) -> Dict[str, 
             node,
             update_dimensions=True,
             update_text=index in eligible_set,
+            profile_name=profile_name,
         )
         sizes[index] = (node_width, node_height)
         wraps_applied += int(wrapped)
@@ -673,16 +729,17 @@ def apply_auto_layout(data: Mapping[str, Any], template_type: str) -> Dict[str, 
             before_height is None or before_height <= 0
         )
 
-    top = _title_bottom(result) + 20.0
-    bottom_reserve = 44.0
+    margin_x = 14.0 if is_journal else 48.0
+    top = _title_bottom(result) + (8.0 if is_journal else 20.0)
+    bottom_reserve = 18.0 if is_journal else 44.0
     legend = result.get("legend")
     if isinstance(legend, list) and legend:
         position = str(result.get("legend_position", "bottom-left"))
         if position.startswith("bottom"):
-            bottom_reserve += len(legend) * 22.0 + 16.0
+            bottom_reserve += len(legend) * (12.0 if is_journal else 22.0) + (8.0 if is_journal else 16.0)
     if result.get("footer"):
-        bottom_reserve += 26.0
-    main_region: Bounds = (48.0, top, width - 48.0, max(top + 80.0, height - bottom_reserve))
+        bottom_reserve += 14.0 if is_journal else 26.0
+    main_region: Bounds = (margin_x, top, width - margin_x, max(top + (40.0 if is_journal else 80.0), height - bottom_reserve))
 
     containers_value = result.get("containers")
     containers: List[MutableMapping[str, Any]] = (
@@ -774,7 +831,7 @@ def apply_auto_layout(data: Mapping[str, Any], template_type: str) -> Dict[str, 
                 current_layer_extent = max(current_layer_extent, bounds[2] if direction == "LR" else bounds[3])
                 if node.get("id") is not None:
                     moved_ids.add(str(node["id"]))
-                max_right = max(max_right, bounds[2] + 48.0)
+                max_right = max(max_right, bounds[2] + margin_x)
                 max_bottom = max(max_bottom, bounds[3] + bottom_reserve)
                 if group_key is not None:
                     _, _, region_right, region_bottom = region

@@ -36,16 +36,21 @@
 
 | 字段 | 类型 | 要求 |
 |---|---|---|
-| `title` | string | 可选；简短、事实性标题 |
+| `profile` | string | 可选；`standalone`（默认）、`web-slide`（MWG 1.0 双场 CSS 变量）、`journal-single`（89mm 单栏）或 `journal-double`（183mm 双栏） |
+| `show_header` | boolean | 可选；是否渲染图内顶部标题栏（`web-slide` 默认 `false` 以避让幻灯片 `<h1>`） |
+| `panel_label` | string | 可选；论文多面板左上角标号（如 `"a"`、`"b"`，8pt 粗体） |
+| `rounded_elbows` | boolean/number | 可选；正交连线圆角弯头半径（`web-slide` 默认 `8`，`standalone` 默认 `4`，`journal-*` 默认 `2`） |
+| `scoped_ids` | boolean | 可选；为 `<defs>` 与 `<style>` 添加内容哈希前缀防多图同 DOM 冲突（`web-slide` 强制开启） |
+| `title` | string | 可选；简短、事实性标题；文本支持 `_{下标}` 与 `^{上标}` 安全标记 |
 | `subtitle` | string | 可选；不确定性或范围可放在此处 |
 | `style` | integer/string | 可选；仅 1–7 或脚本声明的精确样式名，默认 1 |
 | `width`, `height` | finite number | 可选；必须大于 0 |
 | `containers` | array<object> | 可选；分组或层级容器 |
 | `nodes`, `arrows` | array<object> | 通用模式使用；必须是对象数组 |
 | `layout` | object | 可选；通用节点图的自动布局设置 |
-| `legend` | array<object> | 可选；使用两种及以上线型或颜色时建议提供 |
+| `legend` | array<object> | 可选；支持 `flow`、`label`、`dashed`、`stroke_dasharray`，默认同步图中同类型连线虚实样式 |
 | `footer` | string | 可选；可用于来源、版本或“待确认”说明 |
-| `style_overrides` | object | 可选；只接受渲染器白名单中的样式键和值，优先使用内置样式 |
+| `style_overrides` | object | 可选；只接受渲染器白名单中的样式键和值，仅在 `standalone` 模式生效 |
 
 所有坐标、尺寸、半径、透明度和路线点必须是有限数值；不得使用 `NaN`、`Infinity`、数字字符串或负尺寸。文本字段不得包含 XML 控制字符。颜色、滤镜、marker 和 dash 只能使用脚本允许的安全格式；禁止事件属性、`script`、`foreignObject`、外部 URL、`javascript:` 和任意 `url()`。
 
@@ -177,7 +182,7 @@
 }
 ```
 
-`steps[].type` 仅为 `start`、`end`、`process`、`decision`。必须至少有一个 start 和一个 end；decision 至少有两条出边。每条 `flows[]` 的 `from`、`to` 必须引用已存在的 step。
+`steps[].type` 仅为 `start`、`end`、`process`、`decision`、`exclusion`（CONSORT/PRISMA 侧向排除框，自动向右分栏排布）。必须至少有一个 start 和一个 end；decision 至少有两条出边。每条 `flows[]` 的 `from`、`to` 必须引用已存在的 step。
 
 ### Sequence
 

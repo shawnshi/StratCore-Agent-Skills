@@ -47,6 +47,19 @@ def _markdown_contains_payload(markdown: str, payload: dict) -> bool:
     return f"```json\n{canonical_json}\n```" in markdown
 
 
+def _markdown_binds_payload(
+    markdown: str,
+    payload: dict,
+    json_sha256: str,
+) -> bool:
+    if _markdown_contains_payload(markdown, payload):
+        return True
+    digest = str(json_sha256 or "").strip().lower()
+    if not _valid_sha256(digest):
+        return False
+    return f"<!-- pia-dashboard-json-sha256: {digest} -->" in markdown.lower()
+
+
 def canonical_symbol(value: object) -> str:
     if not isinstance(value, str):
         raise DashboardCatalogError("stock symbol must be a string")
@@ -399,12 +412,14 @@ def register_dashboard(
             "dashboard generation JSON failed the Dashboard gate: "
             + "; ".join(validation_errors)
         )
-    if not markdown.strip() or not _markdown_contains_payload(
+    json_digest = _sha256(json_bytes)
+    if not markdown.strip() or not _markdown_binds_payload(
         markdown,
         payload,
+        json_digest,
     ):
         raise DashboardCatalogError(
-            "dashboard generation Markdown does not contain the canonical JSON payload"
+            "dashboard generation Markdown does not contain or bind the canonical JSON payload"
         )
     if archived_at.tzinfo is None:
         raise DashboardCatalogError("archived_at must include a timezone")
@@ -705,9 +720,10 @@ def resolve_dashboards(root: str | Path, symbols: list[str]) -> dict:
                 }
             )
             continue
-        if not markdown.strip() or not _markdown_contains_payload(
+        if not markdown.strip() or not _markdown_binds_payload(
             markdown,
             payload,
+            expected_json_sha256,
         ):
             report["entries"].append(
                 {

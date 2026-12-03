@@ -286,6 +286,33 @@ class FreshnessWiringTests(unittest.TestCase):
         self.assertEqual(report["holiday_extension"]["reason"], "market_not_covered")
         self.assertEqual(report["status"], "failed")
 
+    def test_multi_year_exchange_and_hk_calendar_support_across_year_rollover(self):
+        root = Path(SCRIPT_DIR).parent / "references"
+        table = market_calendar.load_table(root / "market_holidays_sse_szse_2026.json")
+        # Add HK 2026-2027 closures and verify across 2026-12-31 -> 2027-01-03 weekend+holiday (79h > 72h)
+        table["markets"]["HK"] = {
+            "2026": ["2026-01-01", "2026-12-25"],
+            "2027": ["2027-01-01", "2027-02-08", "2027-02-09"],
+        }
+        now = datetime.datetime(2027, 1, 3, 15, 0, tzinfo=datetime.timezone.utc).timestamp()
+        quote_time = datetime.datetime(2026, 12, 31, 8, 0, tzinfo=datetime.timezone.utc).timestamp()
+        result = {"symbol": "0700.HK", "info": {"symbol": "0700.HK", "quoteType": "EQUITY", "currency": "HKD",
+                                                "exchange": "HKG", "marketState": "CLOSED",
+                                                "exchangeTimezoneName": "Asia/Hong_Kong",
+                                                "currentPrice": 410.0, "regularMarketPrice": 410.0,
+                                                "regularMarketTime": quote_time}}
+        position = {"symbol": "0700.HK", "market": "HK", "asset_type": "stock", "currency": "HKD"}
+        report = yf._quote_contract_report(result, position, now_epoch=now,
+                                           max_quote_age_seconds=259200, holiday_table=table)
+        self.assertTrue(report["holiday_extension"]["applied"])
+        self.assertEqual(report["holiday_extension"]["closed_days"], 3)
+        self.assertEqual(report["status"], "matched", report["errors"])
+        warnings = market_calendar.rollover_warnings(
+            market_calendar.load_table(root / "market_holidays_sse_szse_2026.json"),
+            datetime.date(2026, 11, 24),
+        )
+        self.assertIn("calendar_next_year_missing:SSE:2027", warnings)
+
 
 if __name__ == "__main__":
     unittest.main()

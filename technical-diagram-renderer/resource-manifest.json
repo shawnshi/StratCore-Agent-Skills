@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "technical-diagram-renderer",
-  "generated_at": "2026-11-14T07:48:33+08:00",
+  "generated_at": "2026-11-25T10:11:19+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "a7bf5878f7fe92ab52ce4bd8a641a135e067f6dc9d4377779f86848cc12b9103",
+  "skill_md_sha256": "da14bd85803b89d27e4e05c86269e7c77a0eb3448e7cfdd84f34a6b6149250e0",
   "top_level_files": [
     "LICENSE",
     "SKILL.md",
@@ -19,7 +19,7 @@
     },
     {
       "path": "SKILL.md",
-      "sha256": "a7bf5878f7fe92ab52ce4bd8a641a135e067f6dc9d4377779f86848cc12b9103"
+      "sha256": "da14bd85803b89d27e4e05c86269e7c77a0eb3448e7cfdd84f34a6b6149250e0"
     },
     {
       "path": "agentloop-core.svg",
@@ -68,31 +68,31 @@
     },
     {
       "path": "assets/samples/sample-style1-flat.png",
-      "sha256": "c1c47d91ec35ea0675aa5b89315ce1cff218661e476c98443535f7d3fb6230b1"
+      "sha256": "97f214ed175d0d1b256510fc50161c6560679bcf0339893d15bba5ba21dbaa98"
     },
     {
       "path": "assets/samples/sample-style2-dark.png",
-      "sha256": "f57a96a6a429b086602c81fe8e14d5f5d6f30686b139a30ccf0bf543ff9d817d"
+      "sha256": "5c87d76146320e176c93a7a5e27965b01b8ad05aa23e258edbfd84c216a4796a"
     },
     {
       "path": "assets/samples/sample-style3-blueprint.png",
-      "sha256": "9fbdaa8ce9a068baf219a36c94cbed36ab6a124a13a7846f0c7f6f420a67d87b"
+      "sha256": "9d836119b3a9fb25b2fa826beb3f7b65c1ec67ba84fc89c4de9382ddae31c656"
     },
     {
       "path": "assets/samples/sample-style4-notion.png",
-      "sha256": "5ea71c6bd3e19b927e41efdf4bda496050bfdf965a1a11d1ffdf1c4204220ce4"
+      "sha256": "bd687bf4f61e53eff4a29a691ed91ef9bd1af5b399c0e0b7d40cfc7fbb0c8bdc"
     },
     {
       "path": "assets/samples/sample-style5-glass.png",
-      "sha256": "93457ee799feca52e09d21953d5024e2b64142cf2cad7eb35939db2a7ec20fbc"
+      "sha256": "a713cd5c82f2084fcaa04c68a1242b22d2d39a4a53ff4e7075c140a37ac5e850"
     },
     {
       "path": "assets/samples/sample-style6-claude.png",
-      "sha256": "33b1723922bf6855efead445a4343284f21f640e458c4d51333ad8b09c99477e"
+      "sha256": "7aefe7b2cdf7f1e59c9d04da84f2b362ed9df0899a9ea3f1f0dc49bf94e3daa7"
     },
     {
       "path": "assets/samples/sample-style7-openai.png",
-      "sha256": "1a3de279af496eecfe0c0edd26422503c44bd618175fa7589119133336422e8b"
+      "sha256": "f77f322c011d9349f5a59ac30eeebeec381196ee1d89ef3d2b56c93c768ff6f7"
     },
     {
       "path": "fixtures/agent-memory-types-style4.json",
@@ -160,11 +160,11 @@
     },
     {
       "path": "references/input-schema.md",
-      "sha256": "eb88e5b5da6e6e788cf2d109ea74737b531421e0990ae47d418245c9639bcffa"
+      "sha256": "e4ad57b8b28c6f95b79c9a8b7437e3027895b3d62391452b6e591605c836a0cc"
     },
     {
       "path": "references/output-qa.md",
-      "sha256": "9bbd33cd841a67fafdf4149477769b6992ad652bb21ddfcc653612d99f812716"
+      "sha256": "eeae102d3f244df253afa856221f0f48cea4961af038476968ce9861f483d165"
     },
     {
       "path": "references/style-1-flat-icon.md",
@@ -184,7 +184,7 @@
     },
     {
       "path": "references/style-5-glassmorphism.md",
-      "sha256": "326a029c06995396190b96548f79135317a29457d207c1ef3db677777666ba2e"
+      "sha256": "208890211b529daf9b9eb2759e28099a28f3aa23314a407e6d802a92952711c3"
     },
     {
       "path": "references/style-6-claude-official.md",
@@ -212,23 +212,23 @@
     },
     {
       "path": "scripts/generate-from-template.py",
-      "sha256": "0c83a0f4bea197fcbe5945e0f5e85e3446b924caab7df16252e71e100e8107ac"
+      "sha256": "79045d8aa2a7316545678e0f565de776f3f035fb51c966ecb4cfb92e34b22cf3"
     },
     {
       "path": "scripts/layout_engine.py",
-      "sha256": "a7211cb46a36cae150458152ad68e456ff542e4b199ce267e20cf9d771f265f6"
+      "sha256": "da1528d21fb87ddbbe8948a09c4001a0be5679b8fcc8df94bcb4ba9f55e0e61d"
     },
     {
       "path": "scripts/README.md",
-      "sha256": "79432228dd41f2c6fa01d27eb4cc7222be5f6fd920f8e4fc0fddffe73476757a"
+      "sha256": "c10398038ac4675696c5e68916aa0629e8a4838a504700b77f2fffca59fd46f5"
     },
     {
       "path": "scripts/render-diagram.py",
-      "sha256": "4ab454d8f562fea86a26ce411c8432f2ae59787db52d56b20b54aaab24bbc5d6"
+      "sha256": "b8864aabdbdf02320bf99fca81edce7c6c2e416ece6316d78290ae61c019d1ae"
     },
     {
       "path": "scripts/semantic_diagrams.py",
-      "sha256": "bbcd001bf0369e1fb5619d49ce8fd935443c0a842b54db5107d48162be8ff6fc"
+      "sha256": "1dfd9451e8565ec21d795fe439a3d11e0623c1c26c2642f07e18c9557943a21e"
     },
     {
       "path": "scripts/test-all-styles.py",
@@ -236,7 +236,7 @@
     },
     {
       "path": "scripts/validate-svg.py",
-      "sha256": "594047a518400b64d6b68a11c1a6db15b8e27c3fa95816d32a4b6178d8b097f1"
+      "sha256": "8097f0a98131375caf75ed4eab66f31264d7e995cc54b7504ed0d854ba47cffb"
     },
     {
       "path": "templates/agent-architecture.svg",
@@ -311,6 +311,10 @@
       "sha256": "8e23fda9de4690be877124d78b8aa4e627465cede98de9a28e270f5aeb53fe44"
     },
     {
+      "path": "tests/test_profiles_and_exports.py",
+      "sha256": "e06c0ec2c83355ea40536b93d12c436d28883bc108363cbaad9ba21bc6f57201"
+    },
+    {
       "path": "tests/test_renderer_cli.py",
       "sha256": "3e694afdebcfa76f4383e8dbe3d154bfdb56ceff5c4ccfe51373a2c2833d1cc2"
     },
@@ -334,13 +338,13 @@
       "path": "references/input-schema.md",
       "exists": true,
       "resolved_path": "technical-diagram-renderer/references/input-schema.md",
-      "sha256": "eb88e5b5da6e6e788cf2d109ea74737b531421e0990ae47d418245c9639bcffa"
+      "sha256": "e4ad57b8b28c6f95b79c9a8b7437e3027895b3d62391452b6e591605c836a0cc"
     },
     {
       "path": "references/output-qa.md",
       "exists": true,
       "resolved_path": "technical-diagram-renderer/references/output-qa.md",
-      "sha256": "9bbd33cd841a67fafdf4149477769b6992ad652bb21ddfcc653612d99f812716"
+      "sha256": "eeae102d3f244df253afa856221f0f48cea4961af038476968ce9861f483d165"
     },
     {
       "path": "references/style-diagram-matrix.md",
@@ -352,7 +356,7 @@
       "path": "scripts/render-diagram.py",
       "exists": true,
       "resolved_path": "technical-diagram-renderer/scripts/render-diagram.py",
-      "sha256": "4ab454d8f562fea86a26ce411c8432f2ae59787db52d56b20b54aaab24bbc5d6"
+      "sha256": "b8864aabdbdf02320bf99fca81edce7c6c2e416ece6316d78290ae61c019d1ae"
     }
   ],
   "missing_declared_dependencies": []

@@ -3,13 +3,13 @@
 % ---------------------------------------------------------
 % 1. Layout & Packages
 % ---------------------------------------------------------
-% 2.6cm side margins keep the measure at ~90 characters per line at 11pt;
-% 1cm margins produced ~108.  Page numbers stay on: CVs are often 2+ pages.
-\usepackage[top=1.6cm, bottom=1.6cm, left=2.6cm, right=2.6cm]{geometry}
+% 2.8cm side margins keep the measure at ~86 English chars / 40 Chinese chars at 11pt.
+% Page numbers stay on: CVs are often 2+ pages.
+\usepackage[top=1.6cm, bottom=1.6cm, left=2.8cm, right=2.8cm]{geometry}
+\usepackage{amsmath, amssymb}
 \usepackage{graphicx}
 \usepackage{titlesec}
 \usepackage{enumitem}
-\usepackage[hidelinks]{hyperref}
 \usepackage[$if(cjk)$scheme=chinese,$else$scheme=plain,$endif$]{ctex}
 \usepackage{xcolor}
 \usepackage{fontawesome5} % Icons
@@ -19,6 +19,7 @@
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{calc}
+\usepackage{newunicodechar}
 $if(cjk)$$else$
 \usepackage[document]{ragged2e} % English body text is left-aligned
 $endif$
@@ -29,6 +30,12 @@ $endif$
 $if(linespread)$
 \linespread{$linespread$}\selectfont
 $endif$
+\newunicodechar{≈}{$$\approx$$}
+\newunicodechar{≤}{$$\le$$}
+\newunicodechar{≥}{$$\ge$$}
+\newunicodechar{±}{$$\pm$$}
+\newunicodechar{×}{$$\times$$}
+\newunicodechar{→}{$$\to$$}
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \providecommand{\passthrough}[1]{#1}
@@ -45,6 +52,18 @@ $endif$
   \else\usebox{\pandoc@box}%
   \fi}
 \def\fps@figure{htbp}
+\@ifundefined{pandocfootnotemark}{%
+  \protected\def\pandocfootnotemark#1{\footnotemark{}%
+    \expandafter\xdef\csname pandoc@fn@#1\endcsname{%
+      \noexpand\pandoc@fnrestore
+      {\unexpanded\expandafter{\@thefnmark}}%
+      {\ifdefined\Hy@footnote@currentHref
+         \unexpanded\expandafter{\Hy@footnote@currentHref}\fi}}}%
+  \def\pandoc@fnrestore#1#2{%
+    \gdef\@thefnmark{#1}%
+    \ifdefined\Hy@footnote@currentHref\gdef\Hy@footnote@currentHref{#2}\fi}%
+  \newcommand\pandocfootnotetext[1]{%
+    \csname pandoc@fn@#1\endcsname\@footnotetext}}{}
 % --citeproc citation commands and reference list
 \@ifundefined{citeproc}{%
   \NewDocumentCommand\citeproctext{}{}
@@ -104,6 +123,9 @@ $endif$
 
 % Compact lists
 \setlist[itemize]{leftmargin=*, noitemsep, topsep=0pt}
+
+% Hyperref loaded last for reliable bookmarks and table/section anchors
+\usepackage[hidelinks]{hyperref}
 
 \begin{document}
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Parametric Publication-Grade SVG Geometry Engine for tool-web-slide (v3.0 Six-Pillar Keynote × Consulting Edition).
-Enhancements in v2.6:
+Parametric Publication-Grade SVG Geometry Engine for tool-web-slide (v3.3 Six-Pillar Keynote × Consulting Edition, 18 Generators).
+Enhancements in v3.3:
 1. Industrial Vector <defs> Marker Library + Orthogonal Rounded Elbow Routing (eliminates Unicode '➔' glyphs & raw diagonal lines).
 2. Calm Peripheral Motion Discipline: restricts .svg-flow-line strictly to primary value trunks (solid structural pins elsewhere).
 3. True Port-Stacking & Flow-Conserving Sankey, Negative-Safe Waterfall Bridge, Data-Driven Smooth Scissors Divergence,
    1D Label Collision Relaxation (kaplan_meier_step & quadrant_sweetspot), and 2-Line CJK Auto-Wrap (workstation_copilot_ui).
-4. Four New Consulting Flagship Generators: bar_cagr_bridge, marimekko_matrix, horizon_roadmap, and swimlane_dag.
+4. Consulting & Benchmark Flagship Generators: bar_cagr_bridge, marimekko_matrix, horizon_roadmap, swimlane_dag, and multiplier_hammer.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import hashlib
 import html
 import json
 import math
+from pathlib import Path
 import sys
 from typing import Any, Sequence
 
@@ -24,7 +25,7 @@ def esc(text: Any) -> str:
 
 
 def short_uid(seed: str) -> str:
-    return hashlib.md5(seed.encode("utf-8")).hexdigest()[:6]
+    return hashlib.md5(seed.encode("utf-8"), usedforsecurity=False).hexdigest()[:6]
 
 
 def estimate_px_width(text: str, font_size: float = 16.0) -> float:
@@ -497,7 +498,12 @@ def radar_polygon(
 ) -> str:
     cx, cy = width / 2.0, height / 2.0 + 12.0
     radius = min(width, height) * 0.33
-    n = max(3, len(axes))
+    axes_list = [str(a) for a in axes]
+    while len(axes_list) < 3:
+        axes_list.append(f"维度 {len(axes_list) + 1}")
+    n = len(axes_list)
+    b_scores = [float(baseline_scores[i]) if i < len(baseline_scores) else 0.0 for i in range(n)]
+    t_scores = [float(target_scores[i]) if i < len(target_scores) else 0.0 for i in range(n)]
 
     def polar_xy(score: float, idx: int) -> tuple[float, float]:
         angle = -math.pi / 2.0 + (2.0 * math.pi * idx) / n
@@ -510,22 +516,22 @@ def radar_polygon(
         ring_pts = " ".join(f"{polar_xy(max_score * level, i)[0]:.1f},{polar_xy(max_score * level, i)[1]:.1f}" for i in range(n))
         parts.append(f'<polygon points="{ring_pts}" fill="none" stroke="var(--border-subtle)" stroke-width="1.3"/>')
 
-    for i, label in enumerate(axes):
+    for i, label in enumerate(axes_list):
         ex, ey = polar_xy(max_score, i)
         lx, ly = polar_xy(max_score * 1.22, i)
         anchor = "start" if (lx - cx > 18) else ("end" if (cx - lx > 18) else "middle")
         parts.append(f'<line x1="{cx:.1f}" y1="{cy:.1f}" x2="{ex:.1f}" y2="{ey:.1f}" stroke="var(--border-subtle)" stroke-width="1.3"/>')
         parts.append(f'<text x="{lx:.1f}" y="{ly + 5.5:.1f}" text-anchor="{anchor}" font-size="16" font-weight="600" fill="var(--text-primary)">{esc(label)}</text>')
 
-    base_pts = " ".join(f"{polar_xy(baseline_scores[i], i)[0]:.1f},{polar_xy(baseline_scores[i], i)[1]:.1f}" for i in range(n))
-    targ_pts = " ".join(f"{polar_xy(target_scores[i], i)[0]:.1f},{polar_xy(target_scores[i], i)[1]:.1f}" for i in range(n))
+    base_pts = " ".join(f"{polar_xy(b_scores[i], i)[0]:.1f},{polar_xy(b_scores[i], i)[1]:.1f}" for i in range(n))
+    targ_pts = " ".join(f"{polar_xy(t_scores[i], i)[0]:.1f},{polar_xy(t_scores[i], i)[1]:.1f}" for i in range(n))
 
     parts.extend([
         f'<polygon points="{base_pts}" fill="var(--accent-sec-soft)" stroke="var(--text-muted)" stroke-width="2.2" stroke-dasharray="5 3"/>',
         f'<polygon points="{targ_pts}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/>',
     ])
     for i in range(n):
-        tx, ty = polar_xy(target_scores[i], i)
+        tx, ty = polar_xy(t_scores[i], i)
         parts.append(f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="5" fill="var(--accent)"/>')
 
     parts.extend([
@@ -732,21 +738,22 @@ def architecture_d1(
                     parts.append(f'<rect x="{bx + 18:.1f}" y="{by - 5:.1f}" width="14" height="5" rx="2" fill="var(--accent)"/>')
                     parts.append(f'<rect x="{bx + 40:.1f}" y="{by - 5:.1f}" width="14" height="5" rx="2" fill="var(--accent)"/>')
 
-    i0, i1 = min(coupling_indices), max(coupling_indices)
-    if 0 <= i0 < n_layers and 0 <= i1 < n_layers:
-        cy_top = pad_y + i0 * (layer_h + gap_y) - 3.0
-        cy_bot = pad_y + i1 * (layer_h + gap_y) + layer_h + 3.0
-        parts.append(
-            f'<rect x="{main_x + 176:.1f}" y="{cy_top:.1f}" width="{main_w - 184:.1f}" height="{cy_bot - cy_top:.1f}" '
-            f'rx="11" fill="none" stroke="var(--accent)" stroke-width="2.2" class="svg-flow-line"/>'
-        )
-        mid_seam = pad_y + i0 * (layer_h + gap_y) + layer_h + gap_y / 2.0
-        bw_ban = max(290.0, estimate_px_width(coupling_banner, 15.5) + 40.0)
-        bx_ban = main_x + 176.0 + (main_w - 184.0 - bw_ban) / 2.0
-        parts.extend([
-            f'<rect x="{bx_ban:.1f}" y="{mid_seam - 13:.1f}" width="{bw_ban:.1f}" height="26" rx="13" fill="var(--svg-surface)" stroke="var(--accent)" stroke-width="1.8"/>',
-            f'<text x="{bx_ban + bw_ban/2:.1f}" y="{mid_seam + 5:.1f}" text-anchor="middle" font-size="15.5" font-weight="700" fill="var(--accent)">{esc(coupling_banner)}</text>',
-        ])
+    if coupling_indices:
+        i0, i1 = min(coupling_indices), max(coupling_indices)
+        if 0 <= i0 < n_layers and 0 <= i1 < n_layers:
+            cy_top = pad_y + i0 * (layer_h + gap_y) - 3.0
+            cy_bot = pad_y + i1 * (layer_h + gap_y) + layer_h + 3.0
+            parts.append(
+                f'<rect x="{main_x + 176:.1f}" y="{cy_top:.1f}" width="{main_w - 184:.1f}" height="{cy_bot - cy_top:.1f}" '
+                f'rx="11" fill="none" stroke="var(--accent)" stroke-width="2.2" class="svg-flow-line"/>'
+            )
+            mid_seam = pad_y + i0 * (layer_h + gap_y) + layer_h + gap_y / 2.0
+            bw_ban = max(290.0, estimate_px_width(coupling_banner, 15.5) + 40.0)
+            bx_ban = main_x + 176.0 + (main_w - 184.0 - bw_ban) / 2.0
+            parts.extend([
+                f'<rect x="{bx_ban:.1f}" y="{mid_seam - 13:.1f}" width="{bw_ban:.1f}" height="26" rx="13" fill="var(--svg-surface)" stroke="var(--accent)" stroke-width="1.8"/>',
+                f'<text x="{bx_ban + bw_ban/2:.1f}" y="{mid_seam + 5:.1f}" text-anchor="middle" font-size="15.5" font-weight="700" fill="var(--accent)">{esc(coupling_banner)}</text>',
+            ])
 
     parts.append("</svg>")
     return "".join(parts)
@@ -921,9 +928,13 @@ def scissors_divergence(
 ) -> str:
     """Data-driven smooth tangent-continuous Scissors Divergence chart (backward-compatible with zero-arg defaults)."""
     uid = short_uid(f"scis-{upper_label}")
-    u_vals = [float(v) for v in (upper_points or [18.0, 32.0, 56.0, 82.0, 96.0])]
-    l_vals = [float(v) for v in (lower_points or [18.0, 32.0, 32.0, 25.0, 18.0])]
-    n = max(2, min(len(u_vals), len(l_vals)))
+    u_vals = [float(v) for v in (upper_points if upper_points is not None and len(upper_points) > 0 else [18.0, 32.0, 56.0, 82.0, 96.0])]
+    l_vals = [float(v) for v in (lower_points if lower_points is not None and len(lower_points) > 0 else [18.0, 32.0, 32.0, 25.0, 18.0])]
+    if len(u_vals) == 1:
+        u_vals = [u_vals[0], u_vals[0]]
+    if len(l_vals) == 1:
+        l_vals = [l_vals[0], l_vals[0]]
+    n = min(len(u_vals), len(l_vals))
     u_vals, l_vals = u_vals[:n], l_vals[:n]
 
     pad_l, pad_r, pad_t, pad_b = 76.0, 85.0, 36.0, 54.0
@@ -1025,13 +1036,13 @@ def causal_kpi_tree(
 
 
 def workstation_copilot_ui(
-    window_title: str = "智慧工作站 · 伴随感知与高信噪比智能副驾",
+    window_title: str = "临床工作站 · 伴随感知与高信噪比临床副驾",
     left_title: str = "① 多模态伴随感知",
     voice_quote: str = "实时流式转写与临床要素结构化提取",
     center_title: str = "② 结构化文书生成",
     doc_header: str = "主诉与核心病史摘要自动映射预填",
     cta_label: str = "专家审阅一键签章",
-    right_title: str = "③ 高信噪比循证赋能",
+    right_title: str = "③ 高信噪比循证干预",
     alert_title: str = "⚡ 上下文精准联动",
     alert_body: str = "融合全景历史推送循证干预建议",
     right_tone: str = "indigo",
@@ -1048,7 +1059,7 @@ def workstation_copilot_ui(
     a_svg = "".join(f'<text x="658" y="{184 + i*24}" font-size="15.5" font-weight="400" fill="var(--text-primary)">{esc(ln)}</text>' for i, ln in enumerate(a_lines))
 
     return (
-        f'<svg viewBox="0 0 {width} {height}" class="w-full h-full overflow-visible" role="img" aria-label="智能工作站三栏协同微界面">'
+        f'<svg viewBox="0 0 {width} {height}" class="w-full h-full overflow-visible" role="img" aria-label="临床工作站三栏协同微界面">'
         f'<rect x="12" y="8" width="{width - 24}" height="{height - 16}" rx="12" fill="var(--svg-surface)" stroke="var(--border-strong)" stroke-width="2"/>'
         f'<rect x="12" y="8" width="{width - 24}" height="40" rx="12" fill="var(--svg-elevated)"/>'
         f'<circle cx="34" cy="28" r="5" fill="var(--border-strong)"/>'
@@ -1192,7 +1203,7 @@ def marimekko_matrix(
     ]
     for y_pct in (0, 50, 100):
         yy = pad_t + (1.0 - y_pct / 100.0) * ph
-        parts.append(f'<text x="{pad_l - 10:.1f}" y="{yy + 5:.1f}" text-anchor="end" font-size="15" font-weight="400" class="tabular-nums" fill="var(--text-muted)">{y_pct}%</text>')
+        parts.append(f'<text x="{pad_l - 10:.1f}" y="{yy + 5:.1f}" text-anchor="end" font-size="15.5" font-weight="400" class="tabular-nums" fill="var(--text-muted)">{y_pct}%</text>')
 
     cur_x = pad_l
     for col in columns:
@@ -1221,7 +1232,7 @@ def marimekko_matrix(
 
         parts.extend([
             f'<text x="{cur_x + cw/2:.1f}" y="{pad_t + ph + 24:.1f}" text-anchor="middle" font-size="16" font-weight="600" fill="var(--text-primary)">{esc(col["name"])}</text>',
-            f'<text x="{cur_x + cw/2:.1f}" y="{pad_t - 8:.1f}" text-anchor="middle" font-size="15" font-weight="600" class="tabular-nums" fill="var(--accent-secondary)">{c_share:g}%</text>',
+            f'<text x="{cur_x + cw/2:.1f}" y="{pad_t - 8:.1f}" text-anchor="middle" font-size="15.5" font-weight="600" class="tabular-nums" fill="var(--accent-secondary)">{c_share:g}%</text>',
         ])
         cur_x += cw + col_gap
 
@@ -1445,26 +1456,81 @@ CHART_DISPATCH = {
 }
 
 
+def _reject_non_finite(obj: Any, path: str = "spec") -> None:
+    if isinstance(obj, float) and (math.isnan(obj) or math.isinf(obj)):
+        raise ValueError(f"Non-finite numeric value ({obj!r}) at {path} -> Fix: supply finite real numbers.")
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            _reject_non_finite(v, f"{path}.{k}")
+    elif isinstance(obj, (list, tuple)):
+        for idx, v in enumerate(obj):
+            _reject_non_finite(v, f"{path}[{idx}]")
+
+
 def render_chart_spec(spec: dict[str, Any]) -> str:
+    import inspect
+    if not isinstance(spec, dict):
+        raise ValueError(f"SVG chart spec must be a JSON object/dict, got {type(spec).__name__} -> Fix: pass {{\"type\": \"...\", ...}}.")
+    _reject_non_finite(spec)
     kind = spec.get("type")
     if kind not in CHART_DISPATCH:
-        raise ValueError(f"Unsupported SVG chart type: {kind!r}. Supported: {sorted(CHART_DISPATCH)}")
+        raise ValueError(
+            f"Unsupported SVG chart type: {kind!r} -> Fix: choose one of {sorted(CHART_DISPATCH)}."
+        )
+    fn = CHART_DISPATCH[kind]
+    sig = inspect.signature(fn)
+    valid_keys = set(sig.parameters.keys())
     params = {k: v for k, v in spec.items() if k != "type"}
-    return CHART_DISPATCH[kind](**params)
+    # Intuitive alias normalization for LLM resilience
+    alias_map = {
+        "waterfall_bridge": {"items": "steps"},
+        "bar_cagr_bridge": {"items": "bars"},
+        "forest_plot": {"items": "studies"},
+        "horizon_roadmap": {"items": "horizons"},
+        "marimekko_matrix": {"items": "columns"},
+    }.get(kind, {})
+    for src_k, dst_k in alias_map.items():
+        if src_k in params and dst_k not in params:
+            params[dst_k] = params.pop(src_k)
+    # Strip optional decorative 'title'/'caption' when function has no title parameter
+    for meta_k in ("title", "subtitle", "caption"):
+        if meta_k in params and meta_k not in valid_keys:
+            params.pop(meta_k)
+    unknown = sorted(set(params.keys()) - valid_keys)
+    if unknown:
+        raise ValueError(
+            f"Chart {kind!r} received unsupported parameter(s) {unknown} -> Fix: allowed signature is {kind}{sig}."
+        )
+    missing = [
+        name for name, par in sig.parameters.items()
+        if par.default is inspect.Parameter.empty and name not in params
+    ]
+    if missing:
+        raise ValueError(
+            f"Chart {kind!r} missing required parameter(s) {missing} -> Fix: provide required fields per {kind}{sig}."
+        )
+    return fn(**params)
 
 
 def main() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        reconf = getattr(stream, "reconfigure", None)
+        if callable(reconf):
+            try:
+                reconf(encoding="utf-8")
+            except Exception:
+                pass
     parser = argparse.ArgumentParser(description="Compile parametric JSON chart specs into publication-grade dual-theme SVGs.")
     parser.add_argument("--spec", required=True, help="Path to JSON spec file or inline JSON string.")
     parser.add_argument("--out", help="Optional output .svg path.")
     args = parser.parse_args()
 
     raw = args.spec
-    spec = json.loads(raw) if raw.strip().startswith("{") else json.loads(open(raw, encoding="utf-8").read())
+    spec_text = raw if raw.strip().startswith("{") else Path(raw).read_text(encoding="utf-8")
+    spec = json.loads(spec_text)
     svg_markup = render_chart_spec(spec)
     if args.out:
-        with open(args.out, "w", encoding="utf-8") as f:
-            f.write(svg_markup)
+        Path(args.out).write_text(svg_markup, encoding="utf-8")
     else:
         sys.stdout.write(svg_markup + "\n")
 

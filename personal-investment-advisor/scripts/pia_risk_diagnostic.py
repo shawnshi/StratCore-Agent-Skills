@@ -48,7 +48,7 @@ def load_json(path: Path, label: str) -> dict[str, Any]:
     if not path.is_file():
         raise RiskError(f"{label} not found: {path}")
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = json.loads(path.read_text(encoding="utf-8-sig"))
     except (UnicodeError, ValueError) as exc:
         raise RiskError(f"{label} is not valid JSON: {exc}") from exc
     if not isinstance(payload, dict):
@@ -59,7 +59,7 @@ def load_json(path: Path, label: str) -> dict[str, Any]:
 def close_series(path: Path) -> dict[str, float]:
     """Return {date: close} from a yf.py price payload (single record or list)."""
 
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload = json.loads(path.read_text(encoding="utf-8-sig"))
     records = payload if isinstance(payload, list) else [payload]
     record = next((item for item in records if isinstance(item, dict)
                    and isinstance(item.get("history"), list) and item["history"]), None)
@@ -78,9 +78,14 @@ def close_series(path: Path) -> dict[str, float]:
     return series
 
 
-def daily_returns(series: dict[str, float], days: list[str]) -> list[float]:
+def horizon_returns(series: dict[str, float], days: list[str], step: int = 1) -> list[float]:
     values = [series[day] for day in days]
-    return [values[index] / values[index - 1] - 1 for index in range(1, len(values))]
+    step = max(1, int(step))
+    return [values[index] / values[index - step] - 1 for index in range(step, len(values), step)]
+
+
+def daily_returns(series: dict[str, float], days: list[str]) -> list[float]:
+    return horizon_returns(series, days, step=1)
 
 
 def sample_std(values: list[float]) -> float:
@@ -129,31 +134,87 @@ def cash_currency(row: dict[str, Any]) -> str:
 
 def compute(weights_payload: dict[str, Any], histories: dict[str, Path],
             *, now: datetime.datetime, fx_histories: dict[str, Path] | None = None,
-            base_currency: str = "CNY") -> dict[str, Any]:
+            base_currency: str = "CNY", return_horizon_days: int = 1) -> dict[str, Any]:
+    if type(return_horizon_days) is not int or return_horizon_days < 1 or return_horizon_days > 20:
+        raise RiskError("return_horizon_days must be an integer in 1..20")
     rows = [row for row in weights_payload.get("current_weights") or []
             if isinstance(row, dict) and row.get("symbol")]
     if not rows:
         raise RiskError("weights payload has no current_weights rows")
     market_value = {row["symbol"]: float(row.get("market_value_base") or 0) for row in rows}
     current_weight = {row["symbol"]: float(row.get("current_weight") or 0) for row in rows}
+    row_currency = {
+        str(row["symbol"]): str(row.get("currency") or "").strip().upper()
+        for row in rows
+    }
     non_cash = [symbol for symbol in market_value if not symbol.startswith("CASH")]
     non_cash_value = sum(market_value[symbol] for symbol in non_cash)
     if non_cash_value <= 0:
         raise RiskError("non-cash market value is zero; nothing to diagnose")
 
+    base_currency = (base_currency or "CNY").strip().upper()
     excluded: list[dict[str, str]] = []
     series: dict[str, dict[str, float]] = {}
     provenance: list[dict[str, Any]] = []
+    converted_equities: list[dict[str, Any]] = []
+    unconverted_equities: list[dict[str, Any]] = []
+    loaded_fx_cache: dict[str, tuple[dict[str, float], str]] = {}
+
     for symbol in sorted(non_cash):
         path = histories.get(symbol)
         if path is None:
             excluded.append({"symbol": symbol, "reason": "no_history_supplied"})
             continue
         try:
-            series[symbol] = close_series(path)
+            raw_series = close_series(path)
         except RiskError as exc:
             excluded.append({"symbol": symbol, "reason": f"unusable_history: {exc}"})
             continue
+        eq_ccy = row_currency.get(symbol) or base_currency
+        if eq_ccy != base_currency:
+            pair = f"{eq_ccy}{base_currency}"
+            fx_path = (fx_histories or {}).get(pair)
+            if fx_path is not None:
+                try:
+                    if pair not in loaded_fx_cache:
+                        loaded_fx_cache[pair] = (
+                            close_series(fx_path),
+                            hashlib.sha256(fx_path.read_bytes()).hexdigest(),
+                        )
+                    fx_map, fx_sha = loaded_fx_cache[pair]
+                    overlap_days = sorted(set(raw_series) & set(fx_map))
+                    if len(overlap_days) >= 30:
+                        raw_series = {d: raw_series[d] * fx_map[d] for d in overlap_days}
+                        converted_equities.append({
+                            "symbol": symbol,
+                            "from_currency": eq_ccy,
+                            "to_currency": base_currency,
+                            "pair": pair,
+                            "fx_file": str(fx_path),
+                            "fx_sha256": fx_sha,
+                        })
+                    else:
+                        unconverted_equities.append({
+                            "symbol": symbol,
+                            "currency": eq_ccy,
+                            "pair": pair,
+                            "reason": f"fx_overlap_too_short:{len(overlap_days)}",
+                        })
+                except RiskError as exc:
+                    unconverted_equities.append({
+                        "symbol": symbol,
+                        "currency": eq_ccy,
+                        "pair": pair,
+                        "reason": f"unusable_fx_history:{exc}",
+                    })
+            else:
+                unconverted_equities.append({
+                    "symbol": symbol,
+                    "currency": eq_ccy,
+                    "pair": pair,
+                    "reason": f"local_currency_series_no_fx_history_for_{pair}",
+                })
+        series[symbol] = raw_series
         provenance.append({"symbol": symbol, "file": str(path),
                            "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
     for symbol in sorted(market_value):
@@ -161,7 +222,6 @@ def compute(weights_payload: dict[str, Any], histories: dict[str, Path],
             continue  # classified below, once the base currency is known
 
     # ---- cash: every row gets a risk treatment, never a bare exclusion -------
-    base_currency = (base_currency or "CNY").strip().upper()
     cash_rows = [row for row in rows if str(row["symbol"]).startswith("CASH")]
     fx_series: dict[str, dict[str, float]] = {}
     base_currency_cash: list[dict[str, Any]] = []
@@ -201,12 +261,15 @@ def compute(weights_payload: dict[str, Any], histories: dict[str, Path],
     if len(covered) < 2:
         raise RiskError(f"need at least two usable histories, have {len(covered)}", excluded)
     common_days = sorted(set.intersection(*[set(series[symbol]) for symbol in covered]))
-    if len(common_days) < 31:
+    min_common = max(31, return_horizon_days * 10 + 1)
+    if len(common_days) < min_common:
         raise RiskError(
             f"only {len(common_days)} common observations across the covered set", excluded)
 
-    returns = {symbol: daily_returns(series[symbol], common_days) for symbol in covered}
-    annualized_volatility = {symbol: sample_std(returns[symbol]) * math.sqrt(ANNUALIZATION_FACTOR)
+    ann_scale = ANNUALIZATION_FACTOR / float(return_horizon_days)
+    returns = {symbol: horizon_returns(series[symbol], common_days, step=return_horizon_days)
+               for symbol in covered}
+    annualized_volatility = {symbol: sample_std(returns[symbol]) * math.sqrt(ann_scale)
                              for symbol in covered}
     correlation: dict[str, dict[str, float]] = {}
     for left in covered:
@@ -358,6 +421,11 @@ def compute(weights_payload: dict[str, Any], histories: dict[str, Path],
                                             for symbol, value in sorted(contribution.items())},
         "renormalized_weights_within_subset": {symbol: round(value, 6)
                                                for symbol, value in sorted(normalized.items())},
+        "equity_fx_treatment": {
+            "return_horizon_days": return_horizon_days,
+            "converted_to_base_currency": converted_equities,
+            "unconverted_foreign_equities": unconverted_equities,
+        },
         "history_provenance": provenance,
         "non_executable": True,
     }
@@ -370,10 +438,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--history", action="append", default=[],
                         help="symbol=path to a yf.py price payload, repeatable")
     parser.add_argument("--fx-history", action="append", default=[],
-                        help="PAIR=path fx payload for foreign-currency cash, e.g. USDCNY=usdcny.json")
+                        help="PAIR=path fx payload for foreign-currency cash or equities, e.g. USDCNY=usdcny.json")
     parser.add_argument("--base-currency",
                         help="portfolio base currency; defaults to the weights file's "
                              "base_currency, else CNY")
+    parser.add_argument("--return-horizon-days", type=int, default=1,
+                        help="return horizon in trading days (e.g. 5 for weekly cross-timezone covariance)")
     parser.add_argument("--out")
     args = parser.parse_args(argv)
     try:
@@ -383,6 +453,7 @@ def main(argv: list[str] | None = None) -> int:
         base_currency = args.base_currency or str(weights.get("base_currency") or "CNY")
         diagnostic = compute(weights, histories, fx_histories=fx_histories,
                              base_currency=base_currency,
+                             return_horizon_days=args.return_horizon_days,
                              now=datetime.datetime.now(datetime.timezone.utc))
     except RiskError as exc:
         payload = {"status": "failed", "detail_status": "risk_diagnostic_input_invalid",

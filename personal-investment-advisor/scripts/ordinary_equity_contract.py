@@ -158,8 +158,14 @@ def validate_ordinary_equity(data):
                     errors.append(f"{prefix}.{field} must match typed bridge; net_debt is not an adjustment plug")
         shares = case.get("share_basis")
         shares = shares if isinstance(shares, dict) else {}
-        if set(shares) != {"basis", "as_of_date", "ordinary_shares", "incremental_shares"} or shares.get("basis") not in ("current_diluted", "hypothetical_as_converted"):
+        allowed_share_keys = {"basis", "as_of_date", "ordinary_shares", "incremental_shares"}
+        optional_share_keys = {"ordinary_shares_per_unit"}
+        if not set(shares).issubset(allowed_share_keys | optional_share_keys) or not allowed_share_keys.issubset(set(shares)) or shares.get("basis") not in ("current_diluted", "hypothetical_as_converted"):
             errors.append(f"{prefix}.share_basis must explicitly declare current_diluted or hypothetical_as_converted")
+        shares_per_unit = shares.get("ordinary_shares_per_unit", 1.0)
+        if not number(shares_per_unit) or float(shares_per_unit) <= 0:
+            errors.append(f"{prefix}.share_basis.ordinary_shares_per_unit must be a positive finite number")
+            shares_per_unit = 1.0
         try:
             if iso_day(shares.get("as_of_date")) > iso_day(scenarios.get("as_of_date")):
                 errors.append(f"{prefix} future share basis date")
@@ -185,9 +191,9 @@ def validate_ordinary_equity(data):
         if not close(case.get("equity_value"), expected_equity):
             errors.append(f"{prefix}.equity_value must equal recomputed ordinary equity")
         if number(expected_equity) and number(total_shares) and total_shares > 0:
-            expected_per_share = expected_equity / total_shares
+            expected_per_share = (expected_equity / total_shares) * float(shares_per_unit)
             if expected_per_share < 0 or not close(case.get("per_share_value"), expected_per_share):
-                errors.append(f"{prefix}.per_share_value must equal nonnegative ordinary equity / diluted_shares")
+                errors.append(f"{prefix}.per_share_value must equal nonnegative ordinary equity / diluted_shares (* ordinary_shares_per_unit)")
             values[name] = expected_per_share
     if len(values) == 3 and not values["bear"] <= values["base"] <= values["bull"]:
         errors.append("stock3.0 values must satisfy bear <= base <= bull")

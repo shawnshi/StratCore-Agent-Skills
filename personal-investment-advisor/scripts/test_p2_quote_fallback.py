@@ -80,9 +80,19 @@ class ParseTests(unittest.TestCase):
         self.assertIsNone(parsed["exchange_evidence"])
         self.assertIn("exchange", parsed["unverifiable"])
 
-    def test_cn_after_hours_is_labelled_closed(self):
+    def test_cn_after_hours_and_exact_close_are_labelled_closed(self):
         parsed = qf.parse_payload(cn_payload(stamp="20260929153000"), "601899.SS", "CN")
         self.assertEqual(parsed["market_state"], "CLOSED")
+        exact_close = qf.parse_payload(cn_payload(stamp="20260929150000"), "601899.SS", "CN")
+        self.assertEqual(exact_close["market_state"], "CLOSED")
+        midday = qf.parse_payload(cn_payload(stamp="20260929113000"), "601899.SS", "CN")
+        self.assertEqual(midday["market_state"], "CLOSED")
+        # Even if last trade was 14:59:55 on Friday, evaluating on Saturday marks CLOSED.
+        sat_epoch = 1790848800.0  # 2026-10-01 / post-close evaluation
+        after_eval = qf.parse_payload(
+            cn_payload(stamp="20260925145955"), "601899.SS", "CN", now_epoch=sat_epoch
+        )
+        self.assertEqual(after_eval["market_state"], "CLOSED")
 
     def test_cn_weekend_is_labelled_closed(self):
         # 2026-09-26 is a Saturday.
@@ -214,10 +224,24 @@ class FetcherTests(unittest.TestCase):
 
     def test_unsupported_market_has_no_fallback(self):
         fetcher = qf.FallbackFetcher(http_get=FakeTransport({}), now=lambda: 1.0)
-        result = fetcher.fetch("0700.HK")
+        result = fetcher.fetch("7203.T", market="JP")
         self.assertIsNone(result["record"])
         self.assertEqual(result["health"], qf.HEALTH_EMPTY)
         self.assertEqual(result["error"], "no_secondary_source_for_symbol")
+
+    def test_hk_quote_fallback_parses_padded_symbol_and_hkd(self):
+        hk_fields = ["100", "腾讯控股", "00700", "412.200", "408.000", "410.000"]
+        hk_fields += [""] * (30 - len(hk_fields))
+        hk_fields += ["2026/09/29 16:08:12", "4.200", "1.03", "415.000", "409.000", "HKD"]
+        raw = _wrap("hk00700", hk_fields)
+        transport = FakeTransport({qf.source_url("0700.HK"): (200, raw)})
+        fetcher = qf.FallbackFetcher(http_get=transport, now=lambda: 1.0)
+        result = fetcher.fetch("0700.HK", market="HK")
+        self.assertEqual(result["health"], qf.HEALTH_OK)
+        self.assertEqual(result["record"]["price"], 412.2)
+        self.assertEqual(result["record"]["currency"], "HKD")
+        self.assertEqual(result["record"]["exchange"], "HKG")
+        self.assertEqual(result["record"]["market_state"], "CLOSED")
 
     def test_parse_failure_is_broken_not_a_price(self):
         transport = FakeTransport({qf.source_url("601899.SS"):
@@ -240,15 +264,17 @@ class FetcherTests(unittest.TestCase):
 
 
 class RegistryTests(unittest.TestCase):
-    def test_supported_markets_are_cn_and_us_only(self):
-        self.assertEqual(sorted(qf.MARKET_SOURCES), ["CN", "US"])
-        self.assertIsNone(qf.fallback_source_for("0700.HK"))
-        self.assertIsNone(qf.fallback_source_for("0700.HK", "HK"))
+    def test_supported_markets_are_cn_hk_and_us(self):
+        self.assertEqual(sorted(qf.MARKET_SOURCES), ["CN", "HK", "US"])
+        self.assertEqual(qf.fallback_source_for("0700.HK"), qf.SOURCE_TENCENT)
+        self.assertEqual(qf.fallback_source_for("0700.HK", "HK"), qf.SOURCE_TENCENT)
+        self.assertIsNone(qf.fallback_source_for("7203.T", "JP"))
         self.assertEqual(qf.fallback_source_for("601899.SS", "US"), None)
         self.assertEqual(qf.instrument_key("601899.SS"), "sh601899")
         self.assertEqual(qf.instrument_key("300253.SZ"), "sz300253")
+        self.assertEqual(qf.instrument_key("0700.HK"), "hk00700")
         self.assertEqual(qf.instrument_key("GOOG"), "usGOOG")
-        self.assertIsNone(qf.instrument_key("0700.HK"))
+        self.assertIsNone(qf.instrument_key("7203.T"))
 
 
 if __name__ == "__main__":

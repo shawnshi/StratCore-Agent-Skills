@@ -17,16 +17,18 @@ description: 检索指定周期医疗IT政策、厂商与采购阶段事件，�
 
 ---
 
-## 2. Pi `codemode` 并发取证与知识源协同
+## 2. 双宿主并发取证与知识源协同（Antigravity `run_workflow` / Pi `codemode`）
 
-在 `formal_radar` 模式下，优先使用 Pi **`codemode`** 在单回合内并发完成四大检索面的公开取证，并按需联动内部知识库（詳见 `references/research_contract.md` 与 `assets/intelligence_targets.json`）：
+在 `formal_radar` 模式下，按当前运行宿主选择原生并发编排能力，在单阶段内并发完成四大检索面的公开取证，并按需联动内部知识库（详见 `references/research_contract.md` 与 `assets/intelligence_targets.json`）：
 
-1. **四大检索面并发编排（`codemode` + `Promise.allSettled`）**：
+1. **四大检索面并发编排**：
    - **政策与监管面（`assets/Task_china_hit.md`）**：国家卫健委、国家医保局、国家疾控局、药监局及省级集采/电子病历评级/互联互通政策；
    - **招采与项目阶段面**：中国政府采购网、各省市公共资源交易中心医院 HIS/EMR/集成平台/医保 DRG/医疗 AI 招标、中标与合同公告；
-   - **国内厂商与基线面（`assets/Task_winning_baseline.md`）**：卫宁健康（WiNEX / WiNGPT）、东软集团、创业慧康、东华医为、嘉和美康、惠每科技、讯飞医疗等产品发布与大单动态（可结合 `mcp__Reson_KnowWeave_mcp__search_timeline` 核对历史演进）；
+   - **国内厂商与基线面（`assets/Task_winning_baseline.md`）**：卫宁健康（WiNEX / WiNGPT）、东软集团、创业慧康、东华医为、嘉和美康、惠每科技、讯飞医疗等产品发布与大单动态；
    - **全球医疗 IT 对标面（`assets/Task_global_hit.md`）**：Epic、Oracle Health、Meditech、InterSystems、FDA/ONC/CMS 最新动态。
-   - **工具组合**：在 `codemode` 中组合 `google_search`（实时时间线核验）、`web_search(queries=[...])`（多角度并发检索）与 `fetch_content(urls=[...])`（提取招标公告/政策原文日期与金额）。
+   - **宿主原生工具映射**：
+     - **Antigravity 宿主**：调用 `run_workflow`（Python `parallel(...)` 并发派生 4 路分面取证 `agent(..., schema=...)` 或 `call_tool("search_web", ...)`），历史演进通过读取 `Reson-KnowWeave-mcp/search_timeline.json` 后调用 `call_mcp_tool` 只读核对；
+     - **Pi 宿主**：在 `codemode`（`Promise.allSettled`）中组合 `google_search`、`web_search(queries=[...])`、`fetch_content(urls=[...])` 与 `mcp__Reson_KnowWeave_mcp__search_timeline`。
 2. **硬性事实与反伪造纪律**：
    - **严格区分采购阶段**：必须根据公告原文区分 `意向公开 / 预算立项 / 招标采购 / 中标成交 / 合同签署 / 上线验收`，严禁将预算或招标写成“已中标/已签单”；
    - **严格区分日期**：`事件日期`（实际发生/签署/成文日）与 `发布日期`（网页刊发日）均须落在 `[period_start, period_end]` 窗口内，不得把旧闻重发当作本期新事件。
@@ -64,12 +66,14 @@ description: 检索指定周期医疗IT政策、厂商与采购阶段事件，�
 
 ## 4. 一键校验与事务归档流程
 
+以下 `<SKILLS_ROOT>` 在 Antigravity 宿主下取 `C:\Users\shich\.gemini\config\skills`，在 Pi 宿主下取 `C:\Users\shich\.pi\agent\skills`：
+
 1. **写入草稿并执行结构与日期门禁校验**：
    ```powershell
-   python -X utf8 C:\Users\shich\.pi\agent\skills\hit-industry-radar\scripts\validate_industry_radar.py --file <draft.md> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> --window-mode <rolling7|natural_week|explicit> --issue-date <YYYY-MM-DD> --cutoff <ISO-8601> --report-timezone Asia/Shanghai --json
+   python -X utf8 <SKILLS_ROOT>\hit-industry-radar\scripts\validate_industry_radar.py --file <draft.md> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> --window-mode <rolling7|natural_week|explicit> --issue-date <YYYY-MM-DD> --cutoff <ISO-8601> --report-timezone Asia/Shanghai --json
    ```
 2. **原子归档发布（`status=VALID` 且 `检索状态` 为 `complete` 或 `partial` 时执行）**：
    ```powershell
-   python -X utf8 C:\Users\shich\.pi\agent\skills\shared\scripts\report_archive.py validate --source <draft.md> --target C:\Users\shich\MEMORY\raw\HealthcareIndustryRadar\DHWB-Radar-<YYYYMMDD>.md --skill hit-industry-radar
-   python -X utf8 C:\Users\shich\.pi\agent\skills\shared\scripts\report_archive.py commit --plan <plan.json> --target C:\Users\shich\MEMORY\raw\HealthcareIndustryRadar\DHWB-Radar-<YYYYMMDD>.md
+   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py validate --source <draft.md> --target C:\Users\shich\MEMORY\raw\HealthcareIndustryRadar\DHWB-Radar-<YYYYMMDD>.md --skill hit-industry-radar
+   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py commit --plan <plan.json> --target C:\Users\shich\MEMORY\raw\HealthcareIndustryRadar\DHWB-Radar-<YYYYMMDD>.md
    ```

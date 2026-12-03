@@ -13,7 +13,7 @@
     {
       "type": "marimekko_matrix",
       "x_label": "全院临床与运营工作负荷占比 (%)",
-      "y_label": "智能体可替代与赋能结构 (%)",
+      "y_label": "智能体可替代与人机协同结构 (%)",
       "columns": [
         {"name": "住院病历与护理文书", "share": 38, "segments": [
           {"label": "AI 伴随自动生成 (65%)", "value": 65, "role": "sweet"},
@@ -45,7 +45,7 @@
       "type": "horizon_roadmap",
       "horizons": [
         {"phase": "HORIZON 01 · 底座共生", "title": "存量不拆 · 高频单点破局", "desc": "WiNTalk 语音病历与端侧算力快速上线", "kpi": "书写压缩 -60%"},
-        {"phase": "HORIZON 02 · 专科贯通", "title": "三流合一 · 事中质控闭环", "desc": "重症预警、影像内涵质控与医保防线全面合龙", "kpi": "预警提前 3h"},
+        {"phase": "HORIZON 02 · 专科贯通", "title": "三流合一 · 事中质控闭环", "desc": "重症预警、影像内涵质控与医保防线全链路合龙", "kpi": "预警提前 3h"},
         {"phase": "HORIZON 03 · 原生自智", "title": "IHS 演进 · 主动协同医院", "desc": "MCP 总线驱动全院多智能体蜂群自治协同", "kpi": "1天级敏捷构建"}
       ]
     }

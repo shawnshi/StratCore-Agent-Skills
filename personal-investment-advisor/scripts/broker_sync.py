@@ -88,6 +88,54 @@ def _apply_quantity_semantics(position: dict, quantity: float) -> None:
         position.pop("current_weight", None)
 
 
+CSV_HEADER_ALIASES = {
+    "证券代码": "symbol", "股票代码": "symbol", "代码": "symbol", "ticker": "symbol",
+    "持仓数量": "quantity", "证券数量": "quantity", "股票余额": "quantity", "当前持仓": "quantity", "shares": "quantity",
+    "成本价": "avg_cost", "买入均价": "avg_cost", "参考成本价": "avg_cost", "cost": "avg_cost",
+    "币种": "currency", "交易币种": "currency",
+    "市场": "market", "交易市场": "market",
+    "资产类型": "asset_type", "证券类别": "asset_type",
+    "证券名称": "name", "股票名称": "name",
+}
+
+MARKET_ALIASES = {
+    "沪A": "CN", "深A": "CN", "京A": "CN", "A股": "CN", "沪市": "CN", "深市": "CN", "北交所": "CN",
+    "港股": "HK", "港股通": "HK", "深港通": "HK", "沪港通": "HK",
+    "美股": "US",
+}
+
+CURRENCY_ALIASES = {"人民币": "CNY", "港币": "HKD", "港元": "HKD", "美元": "USD"}
+
+
+def _canonicalize_broker_row(raw_row: dict) -> dict:
+    from instrument_gate import _normalize_cn, _normalize_hk
+    mapped = {}
+    for k, v in raw_row.items():
+        if k is None:
+            continue
+        clean_k = k.strip()
+        target_k = CSV_HEADER_ALIASES.get(clean_k, CSV_HEADER_ALIASES.get(clean_k.lower(), clean_k))
+        if target_k not in mapped or not str(mapped[target_k] or "").strip():
+            mapped[target_k] = v
+    raw_mkt = str(mapped.get("market") or "").strip()
+    if raw_mkt in MARKET_ALIASES:
+        mapped["market"] = MARKET_ALIASES[raw_mkt]
+    raw_ccy = str(mapped.get("currency") or "").strip()
+    if raw_ccy in CURRENCY_ALIASES:
+        mapped["currency"] = CURRENCY_ALIASES[raw_ccy]
+    sym = str(mapped.get("symbol") or "").strip().upper()
+    mkt = str(mapped.get("market") or "").strip().upper()
+    if sym and mkt == "CN" and "." not in sym:
+        norm = _normalize_cn(sym)
+        if norm:
+            mapped["symbol"] = norm
+    elif sym and mkt == "HK" and not sym.endswith(".HK"):
+        norm = _normalize_hk(sym)
+        if norm:
+            mapped["symbol"] = norm
+    return mapped
+
+
 def _stage_broker_rows(csv_path: str, positions: list[dict]) -> None:
     pos_map = {}
     for position in positions:
@@ -103,7 +151,8 @@ def _stage_broker_rows(csv_path: str, positions: list[dict]) -> None:
         reader = csv.DictReader(f)
         if not reader.fieldnames:
             raise ValueError("broker CSV must contain a header row")
-        for row_number, row in enumerate(reader, start=2):
+        for row_number, raw_row in enumerate(reader, start=2):
+            row = _canonicalize_broker_row(raw_row)
             symbol = normalize_symbol(_required_text(row, "symbol", row_number))
             if symbol in seen:
                 raise ValueError(f"broker row {row_number}: duplicate symbol {symbol}")
@@ -133,23 +182,59 @@ def _stage_broker_rows(csv_path: str, positions: list[dict]) -> None:
                 pos_map[symbol] = staged
 
 
-def sync_broker_data(csv_path: str, positions_file: str = None, cash_cny: float = None, cash_usd: float = None):
+def sync_broker_data(
+    csv_path: str = None,
+    positions_file: str = None,
+    cash_cny: float = None,
+    cash_usd: float = None,
+    cash_hkd: float = None,
+    *,
+    init_base_currency: str | None = None,
+    remove_symbols: list[str] | None = None,
+    exchange_rates: dict[str, float] | None = None,
+):
     pos_file = resolve_positions_file(positions_file)
-    data = copy.deepcopy(load_json(pos_file))
+    if init_base_currency and not pos_file.exists():
+        pos_file.parent.mkdir(parents=True, exist_ok=True)
+        data = {"base_currency": init_base_currency.strip().upper(), "positions": []}
+    else:
+        data = copy.deepcopy(load_json(pos_file))
     positions = data.get("positions")
     if not isinstance(positions, list):
         raise ValueError("positions file must contain a positions list")
-    if not csv_path and cash_cny is None and cash_usd is None:
-        raise ValueError("no broker CSV or cash update was supplied")
+    has_action = bool(
+        csv_path
+        or cash_cny is not None
+        or cash_usd is not None
+        or cash_hkd is not None
+        or init_base_currency
+        or remove_symbols
+        or exchange_rates
+    )
+    if not has_action:
+        raise ValueError("no broker CSV, init, removal, fx-rate, or cash update was supplied")
+
+    if exchange_rates:
+        rates_map = data.setdefault("exchange_rates", {})
+        if not isinstance(rates_map, dict):
+            raise ValueError("exchange_rates in positions file must be an object")
+        for ccy, rate in exchange_rates.items():
+            rates_map[str(ccy).strip().upper()] = float(rate)
 
     if csv_path:
         _stage_broker_rows(csv_path, positions)
+
+    if remove_symbols:
+        to_remove = {normalize_symbol(s) for s in remove_symbols if str(s or "").strip()}
+        positions = [p for p in positions if normalize_symbol(p.get("symbol")) not in to_remove]
 
     pos_map = {normalize_symbol(position.get("symbol")): position for position in positions}
     if cash_cny is not None:
         _update_cash(positions, pos_map, "CASH_CNY", "人民币现金", cash_cny, "CNY")
     if cash_usd is not None:
         _update_cash(positions, pos_map, "CASH_USD", "美元现金", cash_usd, "USD")
+    if cash_hkd is not None:
+        _update_cash(positions, pos_map, "CASH_HKD", "港币现金", cash_hkd, "HKD")
 
     data["positions"] = positions
     validation_errors = validate_portfolio_payload(data)
@@ -193,10 +278,29 @@ if __name__ == "__main__":
     parser.add_argument("--csv", help="Path to broker statement CSV")
     parser.add_argument("--cash-cny", type=float, help="Update CNY cash balance")
     parser.add_argument("--cash-usd", type=float, help="Update USD cash balance")
+    parser.add_argument("--cash-hkd", type=float, help="Update HKD cash balance")
+    parser.add_argument("--init", dest="init_base_currency", help="Initialize new positions file with base currency (e.g. CNY)")
+    parser.add_argument("--remove", action="append", default=[], help="Remove closed symbol(s) completely")
+    parser.add_argument("--fx-rate", action="append", default=[], help="CURRENCY=RATE in base currency (repeatable, e.g. HKD=0.92)")
     parser.add_argument("--positions-file", help="Positions JSON path; alternatively set PIA_POSITIONS_FILE")
     args = parser.parse_args()
+    fx_map = {}
+    for item in args.fx_rate:
+        ccy, sep, raw_rate = item.partition("=")
+        if not sep or not ccy.strip() or not raw_rate.strip():
+            parser.error(f"--fx-rate expects CURRENCY=RATE, got {item!r}")
+        fx_map[ccy.strip().upper()] = float(raw_rate)
     
     try:
-        sync_broker_data(args.csv, args.positions_file, args.cash_cny, args.cash_usd)
+        sync_broker_data(
+            args.csv,
+            args.positions_file,
+            args.cash_cny,
+            args.cash_usd,
+            args.cash_hkd,
+            init_base_currency=args.init_base_currency,
+            remove_symbols=args.remove,
+            exchange_rates=fx_map or None,
+        )
     except ValueError as exc:
         parser.error(str(exc))

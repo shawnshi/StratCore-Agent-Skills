@@ -17,11 +17,12 @@ python3 scripts/render-diagram.py \
   --validate
 ```
 
-`--output` 可以是输出基名、带 `.svg/.json/.png/.drawio` 后缀的文件名，或一个已经存在的目录。默认输出 `svg,json`；可用格式为：
+`--output` 可以是输出基名、带 `.svg/.json/.png/.pdf/.drawio` 后缀的文件名，或一个已经存在的目录。默认输出 `svg,json`；可用格式为：
 
-- `svg`：静态 SVG；
+- `svg`：静态 SVG（支持 `standalone`、`web-slide`、`journal-single`、`journal-double` 四种媒介 Profile）；
 - `json`：完成语义展开和布局后的规范化 JSON；
-- `png`：使用 `rsvg-convert`，缺失时自动尝试 Inkscape；
+- `pdf`：矢量 PDF（依次尝试 `rsvg-convert`、Inkscape 或无头 Chrome/Edge，并在 `pdffonts` 可用时核验全字体子集嵌入且零 Type 3 字体）；
+- `png`：精确物理 DPI 位图（依次尝试 `rsvg-convert`、Inkscape 或无头 Chromium + `pdftoppm`，并自动写入 PNG `pHYs` 物理分辨率元数据块）；
 - `drawio`：调用同目录下的 `export_drawio.py`。
 
 原始 JSON 的画布、显式几何、端口和布局控制会在语义展开及自动布局前先行校验，非法值不会被布局器“修好”后继续交付。输入文件不得同时作为任何输出目标；真实目录和特殊文件也不能作为目标。目标 symlink 只替换链接本身，不跟随或删除其指向内容。
@@ -33,8 +34,11 @@ PNG 导出存在字体门禁：输入含中日韩文字但系统没有可用 CJK
 常用参数：
 
 ```text
---style 1..7        覆盖输入中的自动风格
---png-width N       指定 PNG 宽度
+--profile NAME      媒介配置：standalone | web-slide | journal-single | journal-double
+--panel-label TEXT  论文多面板标号（如 a, b, c）
+--style 1..7        覆盖 standalone 模式下的风格（1-7）
+--dpi N             PNG 物理分辨率（journal-* 默认 600，其余默认 300）
+--png-width N       指定 PNG 像素宽度
 --no-validate       跳过验证，仅用于定位问题；正式交付不要使用
 ```
 

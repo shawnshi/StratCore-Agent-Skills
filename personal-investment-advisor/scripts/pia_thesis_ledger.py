@@ -114,6 +114,29 @@ def validate_conditions(raw: Any) -> list[dict[str, Any]]:
             entry["unit"] = str(condition["unit"]).strip()
         if condition.get("note"):
             entry["note"] = str(condition["note"]).strip()
+        if condition.get("next_catalyst_date") is not None:
+            entry["next_catalyst_date"] = iso_date(
+                condition["next_catalyst_date"], f"{prefix}.next_catalyst_date"
+            )
+        if condition.get("watch_entities") is not None:
+            raw_entities = condition["watch_entities"]
+            if not isinstance(raw_entities, list) or not raw_entities:
+                raise LedgerError(f"{prefix}.watch_entities must be a non-empty list when provided")
+            normalized_entities: list[dict[str, Any]] = []
+            for e_idx, entity in enumerate(raw_entities):
+                if isinstance(entity, str) and entity.strip():
+                    normalized_entities.append({"symbol": entity.strip().upper(), "relation": "related"})
+                elif isinstance(entity, dict) and str(entity.get("symbol") or "").strip():
+                    item: dict[str, Any] = {
+                        "symbol": str(entity["symbol"]).strip().upper(),
+                        "relation": str(entity.get("relation") or "related").strip(),
+                    }
+                    if entity.get("transmission_mechanism"):
+                        item["transmission_mechanism"] = str(entity["transmission_mechanism"]).strip()
+                    normalized_entities.append(item)
+                else:
+                    raise LedgerError(f"{prefix}.watch_entities[{e_idx}] must specify a symbol")
+            entry["watch_entities"] = normalized_entities
         conditions.append(entry)
     return conditions
 
@@ -221,6 +244,64 @@ def cmd_list(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     }
 
 
+def cmd_due(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
+    path = Path(args.file).expanduser().resolve()
+    ledger = load_ledger(path)
+    as_of_str = iso_date(args.as_of, "--as-of") if args.as_of else datetime.date.today().isoformat()
+    as_of_day = datetime.date.fromisoformat(as_of_str)
+    lookahead = int(args.lookahead_days if args.lookahead_days is not None else 14)
+    if lookahead < 0:
+        raise LedgerError("--lookahead-days must be >= 0")
+    horizon_day = as_of_day + datetime.timedelta(days=lookahead)
+    target_symbol = str(args.symbol or "").strip().upper() or None
+    due_items: list[dict[str, Any]] = []
+    inspected_symbols = 0
+    for symbol, entry in sorted(ledger["symbols"].items()):
+        if target_symbol and symbol != target_symbol:
+            continue
+        version = effective_version(entry, as_of_str)
+        if version is None:
+            continue
+        inspected_symbols += 1
+        for cond in version.get("conditions") or []:
+            triggers: list[tuple[str, str]] = []
+            due_val = str(cond.get("due") or "")
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", due_val):
+                triggers.append(("condition_due", due_val))
+            cat_val = str(cond.get("next_catalyst_date") or "")
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", cat_val):
+                triggers.append(("catalyst_due", cat_val))
+            for kind, date_text in triggers:
+                trigger_day = datetime.date.fromisoformat(date_text)
+                if trigger_day <= horizon_day:
+                    days_Delta = (trigger_day - as_of_day).days
+                    due_items.append({
+                        "symbol": symbol,
+                        "version": version["version"],
+                        "condition_id": cond["id"],
+                        "metric": cond["metric"],
+                        "channel": cond["channel"],
+                        "trigger_kind": kind,
+                        "target_date": date_text,
+                        "days_until_due": days_Delta,
+                        "due_state": "overdue" if days_Delta < 0 else "due_within_window",
+                        "watch_entities": cond.get("watch_entities") or [],
+                    })
+    due_items.sort(key=lambda item: (item["target_date"], item["symbol"], item["condition_id"]))
+    return 0, {
+        "status": "complete",
+        "detail_status": "due_conditions_scanned",
+        "decision_scope": DECISION_SCOPE,
+        "ledger": str(path),
+        "as_of": as_of_str,
+        "lookahead_days": lookahead,
+        "horizon_date": horizon_day.isoformat(),
+        "inspected_symbol_count": inspected_symbols,
+        "due_count": len(due_items),
+        "items": due_items,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="User-confirmed thesis condition ledger.")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -240,9 +321,14 @@ def main(argv: list[str] | None = None) -> int:
     show.add_argument("--as-of")
     listing = subparsers.add_parser("list", help="List symbols and version counts.")
     listing.add_argument("--file", required=True)
+    due = subparsers.add_parser("due", help="Scan conditions or catalysts due within lookahead days.")
+    due.add_argument("--file", required=True)
+    due.add_argument("--as-of")
+    due.add_argument("--lookahead-days", type=int, default=14)
+    due.add_argument("--symbol")
 
     args = parser.parse_args(argv)
-    handler = {"init": cmd_init, "append": cmd_append, "show": cmd_show, "list": cmd_list}[args.command]
+    handler = {"init": cmd_init, "append": cmd_append, "show": cmd_show, "list": cmd_list, "due": cmd_due}[args.command]
     try:
         code, payload = handler(args)
     except LedgerError as exc:

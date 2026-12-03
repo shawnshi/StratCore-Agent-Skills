@@ -6,6 +6,11 @@ from typing import Any
 
 
 MARKET_CURRENCY = {"CN": "CNY", "HK": "HKD", "US": "USD"}
+MARKET_ALLOWED_CURRENCIES = {
+    "CN": {"CNY", "USD", "HKD"},
+    "HK": {"HKD", "CNY", "USD"},
+    "US": {"USD"},
+}
 ASSET_TYPES = {"stock", "etf", "fund", "index", "other"}
 
 
@@ -16,11 +21,11 @@ def _normalize_cn(symbol: str) -> str | None:
     code, suffix = match.groups()
     if suffix:
         return f"{code}.{suffix}"
-    if code[0] in {"5", "6"}:
+    if code.startswith("900") or code[0] in {"5", "6"}:
         return f"{code}.SS"
     if code[0] in {"0", "1", "2", "3"}:
         return f"{code}.SZ"
-    if code[0] in {"4", "8", "9"}:
+    if code.startswith("920") or code[0] in {"4", "8"}:
         return f"{code}.BJ"
     return None
 
@@ -65,10 +70,10 @@ def validate_instrument(
         errors.append(f"symbol syntax is inconsistent with market {market}")
     if asset_type not in ASSET_TYPES:
         errors.append(f"asset_type must be one of {sorted(ASSET_TYPES)}")
-    expected_currency = MARKET_CURRENCY.get(market)
-    if expected_currency and currency != expected_currency:
+    allowed_currencies = MARKET_ALLOWED_CURRENCIES.get(market)
+    if allowed_currencies and currency not in allowed_currencies:
         errors.append(
-            f"currency {currency!r} is inconsistent with market {market}; expected {expected_currency}"
+            f"currency {currency!r} is inconsistent with market {market}; expected one of {sorted(allowed_currencies)}"
         )
 
     warnings.append(

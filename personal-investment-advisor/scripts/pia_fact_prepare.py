@@ -158,10 +158,10 @@ def project(spec, root):
     for selection in spec['selections']:
         metric = selection['metric']
         raw_pointer = selection['raw_pointer']
-        match = re.fullmatch(r'/facts/us-gaap/([^/]+)/units/([^/]+)/(0|[1-9][0-9]*)', raw_pointer)
+        match = re.fullmatch(r'/facts/(us-gaap|ifrs-full)/([^/]+)/units/([^/]+)/(0|[1-9][0-9]*)', raw_pointer)
         if not match:
             raise FactError('native_metric_pointer_required')
-        tag, unit_token, _ = match.groups()
+        _, tag, unit_token, _ = match.groups()
         unit = unit_token.replace('~1', '/').replace('~0', '~')
         row = pointer(documents['companyfacts'], raw_pointer)
         if not isinstance(row, dict) or 'val' not in row:
@@ -170,7 +170,8 @@ def project(spec, root):
             raise FactError('metric_semantics_mismatch')
         if unit not in sec.PREFERRED_UNITS[metric]:
             raise FactError('native_unit_not_supported')
-        if row.get('form') not in ('10-K', '10-K/A', '10-Q', '10-Q/A') or any(k in row for k in ('segment', 'dimensions', 'scope')):
+        allowed_forms = ('10-K', '10-K/A', '10-Q', '10-Q/A', '20-F', '20-F/A', '40-F', '40-F/A', '6-K', '6-K/A')
+        if row.get('form') not in allowed_forms or any(k in row for k in ('segment', 'dimensions', 'scope')):
             raise FactError('unsupported_form_or_scope')
         if selection.get('scope') != 'consolidated' or selection.get('unit') != unit:
             raise FactError('scope_or_unit_mismatch')
@@ -229,19 +230,38 @@ def native_spec(snapshot, ticker_receipt, company_receipt, raw):
     """Produce native selections automatically, without asking users to type known facts."""
     import sec_edgar_fundamentals as sec
     payload = load(raw)
-    gaap = payload.get('facts', {}).get('us-gaap', {})
+    facts_root = payload.get('facts', {})
+    merged_concepts = sec._merged_concepts(facts_root) if hasattr(sec, '_merged_concepts') else facts_root.get('us-gaap', {})
+    as_of_val = sec.parse_as_of(snapshot['as_of'])
+    ni_fact = sec._latest_annual_fact(merged_concepts, sec.TAG_CANDIDATES['net_income'], sec.PREFERRED_UNITS['net_income'], as_of_val)
+    annual_end = ni_fact.get('period_end') if isinstance(ni_fact, dict) else None
     selections = []
-    for metric in sec.TAG_CANDIDATES:
-        select = sec._latest_instant_fact if metric == 'stockholders_equity' else sec._latest_annual_fact
-        chosen = select(gaap, sec.TAG_CANDIDATES[metric], sec.PREFERRED_UNITS[metric], sec.parse_as_of(snapshot['as_of']))
+    for metric in ('diluted_eps', 'net_income', 'stockholders_equity', 'operating_cash_flow', 'diluted_shares'):
+        if metric == 'stockholders_equity':
+            chosen = (
+                sec._latest_instant_fact(merged_concepts, sec.TAG_CANDIDATES[metric], sec.PREFERRED_UNITS[metric], as_of_val,
+                                         forms=sec.ANNUAL_FORMS, target_period_end=annual_end)
+                if annual_end else None
+            ) or sec._latest_instant_fact(merged_concepts, sec.TAG_CANDIDATES[metric], sec.PREFERRED_UNITS[metric], as_of_val)
+        else:
+            chosen = sec._latest_annual_fact(merged_concepts, sec.TAG_CANDIDATES[metric], sec.PREFERRED_UNITS[metric], as_of_val)
         if chosen is None:
             continue
         tag, unit = chosen['concept'], chosen['unit']
-        for index, row in enumerate(gaap[tag]['units'][unit]):
-            if sec._fact_payload(tag, unit, row) == chosen:
-                token = unit.replace('~', '~0').replace('/', '~1')
-                selections.append({'metric': metric, 'raw_pointer': f'/facts/us-gaap/{tag}/units/{token}/{index}',
-                                   'period': period_label(row), 'unit': unit, 'scope': 'consolidated'})
+        matched = False
+        for taxonomy in ('us-gaap', 'ifrs-full'):
+            tax_map = facts_root.get(taxonomy) or {}
+            units_map = (tax_map.get(tag) or {}).get('units') or {}
+            if unit not in units_map:
+                continue
+            for index, row in enumerate(units_map[unit]):
+                if sec._fact_payload(tag, unit, row) == chosen:
+                    token = unit.replace('~', '~0').replace('/', '~1')
+                    selections.append({'metric': metric, 'raw_pointer': f'/facts/{taxonomy}/{tag}/units/{token}/{index}',
+                                       'period': period_label(row), 'unit': unit, 'scope': 'consolidated'})
+                    matched = True
+                    break
+            if matched:
                 break
     return {'transform': TRANSFORM, 'symbol': snapshot['symbol'], 'cik': snapshot['cik'],
             'as_of': snapshot['as_of'], 'captures': {'ticker_map': ticker_receipt, 'companyfacts': company_receipt},

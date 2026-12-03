@@ -535,7 +535,12 @@ def build_outcome_update(
             sensitivity_only = resolution.get("sensitivity_only") is True
             break
         if stop_hit:
-            exit_price, exit_date, outcome_status = stop_loss, row_date, stop_status
+            row_open = _finite_float(row.get("Open"))
+            if row_open is not None and row_open > 0:
+                fill_stop = min(float(stop_loss), row_open) if direction == "long" else max(float(stop_loss), row_open)
+            else:
+                fill_stop = stop_loss
+            exit_price, exit_date, outcome_status = fill_stop, row_date, stop_status
             resolution_method = "daily_single_trigger"
             break
         if target_hit:

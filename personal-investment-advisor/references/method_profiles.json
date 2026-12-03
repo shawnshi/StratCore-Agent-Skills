@@ -142,6 +142,28 @@
         "boundary": "Calendar-day NAV age at research cutoff; not a business-calendar guarantee. Valuation <= publication <= retrieval <= cutoff. Quote retains market-state age limits.",
         "ancillary_coverage": "Evidence or explicit gap; missing ancillary data cannot support a complete claim for that metric."
       }
+    },
+    "open_ended_fund_research": {
+      "profile_version": "1.0",
+      "description": "Evidence-only open-ended mutual fund and money-market/bond fund research contract.",
+      "applicable_markets": [
+        "CN",
+        "HK",
+        "US"
+      ],
+      "applicable_asset_types": [
+        "fund"
+      ],
+      "screening_mode": "evidence_only",
+      "alpha_validation_status": "not_validated",
+      "required_evidence_checks": [
+        "instrument_identity_and_share_class",
+        "manager_tenure_and_mandate_drift",
+        "total_expense_and_redemption_penalty_schedule",
+        "nav_history_and_benchmark_tracking",
+        "assets_under_management_and_redemption_gate"
+      ],
+      "thresholds": {}
     }
   }
 }

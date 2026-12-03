@@ -134,6 +134,22 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(payload["channel_results"][0]["reason"], "no_announcement_in_window")
         self.assertEqual(payload["channel_results"][0]["health"], ec.HEALTH_EMPTY)
 
+    def test_szse_empty_overrides_cninfo_broken(self):
+        broken = listing("cninfo_fulltext", [], url="http://www.cninfo.com.cn/query",
+                         body=b'{"announcements":null,"totalAnnouncement":0}',
+                         fetched_at=1_799_000_000.0, health=ec.HEALTH_BROKEN)
+        empty = listing("szse_announcements", [], url="http://www.szse.cn/api",
+                        body=b'{"announceCount":0,"data":[]}',
+                        fetched_at=1_799_000_000.0, health=ec.HEALTH_EMPTY)
+        with mock.patch.object(pia_evidence.ec, "cninfo_fulltext", return_value=broken), \
+             mock.patch.object(pia_evidence.ec, "szse_announcements", return_value=empty):
+            code, payload = self.run_main([
+                "--task-dir", str(self.task), "--symbols", "300253.SZ",
+                "--window-start", WINDOW_START, "--window-end", WINDOW_END])
+        self.assertEqual(code, 1)
+        self.assertEqual(payload["channel_results"][0]["reason"], "no_announcement_in_window")
+        self.assertEqual(payload["channel_results"][0]["health"], ec.HEALTH_EMPTY)
+
     def test_declared_scopes_are_required_for_completeness(self):
         cninfo = listing("cninfo_fulltext",
                          [record("卫宁健康：回购股份进展公告", "2026-09-21T16:22:10+08:00",

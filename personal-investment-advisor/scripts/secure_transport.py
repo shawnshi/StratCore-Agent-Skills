@@ -21,34 +21,47 @@ def reject_credentials(headers):
         raise ValueError('anonymous source credential header forbidden')
 
 
-def anonymous_session():
+def anonymous_session(*, allow_env_proxy: bool = False):
     import requests
     session = requests.Session()
-    session.trust_env = False
+    session.trust_env = bool(allow_env_proxy)
     return session
 
 
-def anonymous_policy(session, headers=None):
-    session.trust_env = False
+def anonymous_policy(session, headers=None, *, allow_env_proxy: bool = False):
+    if not allow_env_proxy:
+        session.trust_env = False
     reject_credentials(session.headers)
     reject_credentials(headers or {})
-    if session.auth is not None or session.cert is not None or session.proxies or session.cookies:
+    if session.auth is not None or session.cert is not None or (not allow_env_proxy and session.proxies) or session.cookies:
         raise ValueError('anonymous source session credentials/cookies/proxies forbidden')
 
 
-def request(session, method, url, **kwargs):
+def request(session, method, url, *, allow_env_proxy: bool = False,
+            follow_same_host_https_redirects: bool = False, **kwargs):
     require_https(url)
-    anonymous_policy(session, kwargs.get('headers'))
+    anonymous_policy(session, kwargs.get('headers'), allow_env_proxy=allow_env_proxy)
     if set(kwargs) & {'auth', 'cookies', 'cert', 'proxies', 'verify', 'allow_redirects'}:
         raise ValueError('anonymous source credential/security parameters forbidden')
     if kwargs.get('headers', {}).get('Referer'):
         require_https(kwargs['headers']['Referer'])
     try:
-        response = getattr(session, method.lower())(url, allow_redirects=False, verify=True, **kwargs)
-        if 300 <= response.status_code < 400:
-            response.close()
-            raise ValueError('source redirect refused (no request to redirect target)')
-        return response
+        current_url = url
+        for _ in range(4 if follow_same_host_https_redirects else 1):
+            response = getattr(session, method.lower())(current_url, allow_redirects=False, verify=True, **kwargs)
+            if 300 <= response.status_code < 400:
+                loc = response.headers.get('Location') or ''
+                response.close()
+                if follow_same_host_https_redirects and loc:
+                    from urllib.parse import urljoin
+                    next_url = urljoin(current_url, loc)
+                    require_https(next_url)
+                    if urlsplit(next_url).hostname == urlsplit(url).hostname:
+                        current_url = next_url
+                        continue
+                raise ValueError('source redirect refused (no request to redirect target)')
+            return response
+        raise ValueError('source redirect limit exceeded')
     finally:
         session.cookies.clear()
 

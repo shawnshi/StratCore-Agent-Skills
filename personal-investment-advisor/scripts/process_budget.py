@@ -136,6 +136,8 @@ def owned_popen(command, *, deadline, **kwargs):
     job = WindowsJob() if os.name == 'nt' else None
     process = None
     env = dict(os.environ)
+    env.setdefault("PYTHONUTF8", "1")
+    env.setdefault("PYTHONIOENCODING", "utf-8")
     env[DEADLINE_ENV] = str(deadline)
     try:
         process = subprocess.Popen(command, env=env, shell=False,

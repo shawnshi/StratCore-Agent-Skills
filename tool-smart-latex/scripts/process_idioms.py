@@ -87,11 +87,31 @@ def smarten_apostrophes(text):
 
 
 ITEM_PREFIX_RE = re.compile(r"^(?:\\item\b\s*)+")
+CJK_CHECK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+LATEX_ESCAPE_RE = re.compile(r"([\\{}&%$#_~^])")
+LATEX_ESCAPE_MAP = {
+    "\\": r"\textbackslash{}",
+    "{": r"\{",
+    "}": r"\}",
+    "&": r"\&",
+    "%": r"\%",
+    "$": r"\$",
+    "#": r"\#",
+    "_": r"\_",
+    "~": r"\textasciitilde{}",
+    "^": r"\textasciicircum{}",
+}
 
 
-def as_list_item(example):
+def escape_latex(text):
+    """Escape plain-text LaTeX special characters so entry prose compiles safely."""
+    return LATEX_ESCAPE_RE.sub(lambda m: LATEX_ESCAPE_MAP[m.group(1)], text)
+
+
+def as_list_item(example, *, escape=False):
     """Return one example as exactly one LaTeX list item."""
-    return "\\item " + ITEM_PREFIX_RE.sub("", example)
+    body = ITEM_PREFIX_RE.sub("", example)
+    return "\\item " + (escape_latex(body) if escape else body)
 
 
 def clean_text(text):
@@ -168,8 +188,8 @@ def parse_tex(file_path):
     return idioms
 
 
-HEADER = r"""\documentclass[10pt, openany]{book}
-\usepackage[UTF8, scheme=plain]{ctex}
+HEADER = r"""\documentclass[10.5pt, openany]{book}
+\usepackage[UTF8, scheme=@@SCHEME@@]{ctex}
 \usepackage[a5paper, margin=2cm]{geometry}
 \usepackage{graphicx}
 \usepackage{fancyhdr}
@@ -189,10 +209,10 @@ HEADER = r"""\documentclass[10pt, openany]{book}
 % Idiom Environment
 \newcommand{\idiomentry}[4]{
     \section{#1. #2}
-    \begin{tcolorbox}[colback=lightgray, colframe=mainblue, title=Definition and Origin, arc=2mm]
+    \begin{tcolorbox}[colback=lightgray, colframe=mainblue, title=@@DEF_LABEL@@, arc=2mm]
         #3
     \end{tcolorbox}
-    \textbf{Examples:}
+    \textbf{@@EX_LABEL@@}
     \begin{itemize}
         #4
     \end{itemize}
@@ -219,7 +239,7 @@ HEADER = r"""\documentclass[10pt, openany]{book}
 
 
 def generate_latex(idioms, output_path, title="Most Common American Idioms", author="Dictionary"):
-    """Write the collected entries as a standalone LaTeX document."""
+    """Write the collected entries as a standalone LaTeX document with escaped prose."""
     def sort_key(item):
         try:
             return (0, int(item["id"]))
@@ -227,17 +247,34 @@ def generate_latex(idioms, output_path, title="Most Common American Idioms", aut
             return (1, 0)
 
     ordered = sorted(idioms, key=sort_key)
+    corpus = " ".join(
+        [title, author]
+        + [
+            " ".join([it["term"], *it["definition"], *it["examples"]])
+            for it in ordered
+        ]
+    )
+    has_cjk = bool(CJK_CHECK_RE.search(corpus))
+    safe_title = escape_latex(title)
+    safe_author = escape_latex(author)
 
     parts = [
-        HEADER.replace("@@TITLE@@", title)
-        .replace("@@AUTHOR@@", author)
-        .replace("@@RUNNINGHEAD@@", title)
+        HEADER.replace("@@SCHEME@@", "chinese" if has_cjk else "plain")
+        .replace("@@DEF_LABEL@@", "释义与来源" if has_cjk else "Definition and Origin")
+        .replace("@@EX_LABEL@@", "例句：" if has_cjk else "Examples:")
+        .replace("@@TITLE@@", safe_title)
+        .replace("@@AUTHOR@@", safe_author)
+        .replace("@@RUNNINGHEAD@@", safe_title)
     ]
     for item in ordered:
-        definition = "\n\n".join(item["definition"])
-        examples = "".join(f"{as_list_item(example)}\n" for example in item["examples"])
+        safe_id = escape_latex(str(item["id"]))
+        safe_term = escape_latex(item["term"])
+        definition = "\n\n".join(escape_latex(line) for line in item["definition"])
+        examples = "".join(
+            f"{as_list_item(example, escape=True)}\n" for example in item["examples"]
+        )
         parts.append(
-            f"\\idiomentry{{{item['id']}}}{{{item['term']}}}"
+            f"\\idiomentry{{{safe_id}}}{{{safe_term}}}"
             f"{{{definition}}}{{{examples}}}\n"
         )
     parts.append(r"\end{document}")

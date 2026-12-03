@@ -21,10 +21,21 @@ class WritingContractTests(unittest.TestCase):
         self.assertIn("只覆盖冲突条款", self.skill)
         self.assertIn("预置模板本身不构成覆盖理由", self.skill)
     def test_scopes_typography_to_language_and_protects_literals(self):
-        for literal in ("中文与混排", "英文正文", "10–12 pt", "120–145%", "45–90"):
+        for literal in (
+            "中文与混排",
+            "中文独立版式",
+            "10.5–11 pt",
+            "160–175%",
+            "34–42",
+            "18–24",
+            "英文正文",
+            "10–12 pt",
+            "120–145%",
+            "45–90",
+        ):
             with self.subTest(literal=literal):
                 self.assertIn(literal, self.skill)
-        for literal in ("代码", "URL", "引用键", "数学", "全局替换", "中文字符数"):
+        for literal in ("代码", "URL", "引用键", "数学", "全局替换", "中文字符数", r"\$"):
             with self.subTest(literal=literal):
                 self.assertIn(literal, self.skill)
 
@@ -45,7 +56,15 @@ class WritingContractTests(unittest.TestCase):
         self.assertIn("actual baseline", self.styles)
 
     def test_discloses_measured_values_and_limitations(self):
-        for literal in ("120.0%", "124.2%", "Chinese chars/line", "Language routing"):
+        for literal in (
+            "120.0%",
+            "124.2%",
+            "163.2%",
+            "161.5%",
+            "Chinese chars/line",
+            "Language routing",
+            "pandocfootnotemark",
+        ):
             with self.subTest(literal=literal):
                 self.assertIn(literal, self.styles)
         # The two-column table filter cannot split a table across pages.
@@ -61,6 +80,8 @@ class WritingContractTests(unittest.TestCase):
             "INCOMPLETE.pdf",
             "最多三遍",
             "`--lang {auto,zh,en}`",
+            "`--tex-only`",
+            "`--compile-only`",
         ):
             with self.subTest(literal=literal):
                 self.assertIn(literal, self.skill)

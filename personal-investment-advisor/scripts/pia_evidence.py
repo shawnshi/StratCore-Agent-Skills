@@ -255,9 +255,14 @@ def collect_symbol(
 
     report['records'] = []
     if not candidates:
+        empty = [row for row in report['attempts'] if row['health'] == ec.HEALTH_EMPTY]
         broken = [row for row in report['attempts'] if row['health'] == ec.HEALTH_BROKEN]
-        report["reason"] = "channel_broken" if broken else "no_announcement_in_window"
-        report["health"] = ec.HEALTH_BROKEN if broken else ec.HEALTH_EMPTY
+        if empty:
+            report["reason"] = "no_announcement_in_window"
+            report["health"] = ec.HEALTH_EMPTY
+        else:
+            report["reason"] = "channel_broken" if broken else "no_announcement_in_window"
+            report["health"] = ec.HEALTH_BROKEN if broken else ec.HEALTH_EMPTY
         return report
 
     for _, chosen, listing in sorted(candidates, key=lambda entry: entry[0]):

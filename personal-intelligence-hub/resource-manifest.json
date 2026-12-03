@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "personal-intelligence-hub",
-  "generated_at": "2026-11-14T07:48:25+08:00",
+  "generated_at": "2026-11-17T06:19:42+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "b1f419ba6465f92efb3eb90276166848c3c8822b92ab409aecfbdf829a782b7b",
+  "skill_md_sha256": "8664b8ab7af91b3ae79205738d6c7461eca28817e22d677f0976de7a5df59145",
   "top_level_files": [
     "SKILL.md",
     "requirements.txt"
@@ -13,7 +13,7 @@
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "b1f419ba6465f92efb3eb90276166848c3c8822b92ab409aecfbdf829a782b7b"
+      "sha256": "8664b8ab7af91b3ae79205738d6c7461eca28817e22d677f0976de7a5df59145"
     },
     {
       "path": "requirements.txt",

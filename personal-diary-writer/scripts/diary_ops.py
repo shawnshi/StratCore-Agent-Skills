@@ -46,9 +46,14 @@ PERSONAL_DIARY_H2 = (
 )
 DEFAULT_ROOT = Path("C:/Users/shich/MEMORY/raw/privacy/Diary")
 SESSION_ROOT = Path("C:/Users/shich/.pi/agent/sessions")
-WEEKLY_GATE = Path(
+AGY_BRAIN_ROOT = Path("C:/Users/shich/.gemini/antigravity/brain")
+_PI_WEEKLY_GATE = Path(
     "C:/Users/shich/.pi/agent/skills/personal-cognitive-auditor/scripts/audit_gate.py"
 )
+_AGY_WEEKLY_GATE = Path(
+    "C:/Users/shich/.gemini/config/skills/personal-cognitive-auditor/scripts/audit_gate.py"
+)
+WEEKLY_GATE = _AGY_WEEKLY_GATE if _AGY_WEEKLY_GATE.exists() else _PI_WEEKLY_GATE
 PERIODIC_TOPOLOGY = WEEKLY_GATE.with_name("periodic_topology.py")
 CONFIRMATION_PREFIXES = ("确认写入", "确认保存")
 PERSONAL_DIARY_AUTOSAVE_DENY_KEYWORDS = (
@@ -648,40 +653,78 @@ def _message_text(message: dict[str, Any], *, preserve_whitespace: bool = False)
     return text if preserve_whitespace else text.strip()
 
 
+def _agy_user_request_text(raw: Any, *, preserve_whitespace: bool = False) -> str:
+    if not isinstance(raw, str):
+        return ""
+    match = re.search(r"<USER_REQUEST>\r?\n?(.*?)\r?\n?</USER_REQUEST>", raw, re.DOTALL)
+    text = match.group(1) if match else raw
+    return text if preserve_whitespace else text.strip()
+
+
 def _protected_user_event(
     event_id: Any, *, preserve_whitespace: bool = False
 ) -> tuple[dict[str, Any], str]:
     if not isinstance(event_id, str) or not event_id.strip():
         raise DiaryError("protected user event id is required")
     session_value = os.environ.get("PI_SESSION_FILE")
-    if not session_value:
-        raise DiaryError("PI_SESSION_FILE is required for protected request evidence")
-    session = Path(session_value).resolve()
-    try:
-        session.relative_to(SESSION_ROOT.resolve())
-    except ValueError as exc:
-        raise DiaryError(
-            "session evidence is outside the protected Pi session root"
-        ) from exc
-    try:
-        lines = session.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeError) as exc:
-        raise DiaryError(f"unable to read protected session evidence: {exc}") from exc
-    for line in lines:
+    agy_value = os.environ.get("AGY_TRANSCRIPT_FILE")
+    if session_value:
+        session = Path(session_value).resolve()
         try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if event.get("id") != event_id or event.get("type") != "message":
-            continue
-        message = event.get("message")
-        if not isinstance(message, dict) or message.get("role") != "user":
-            break
-        text = _message_text(message, preserve_whitespace=preserve_whitespace)
-        if not text:
-            break
-        return event, text
-    raise DiaryError("protected user request event was not found")
+            session.relative_to(SESSION_ROOT.resolve())
+        except ValueError as exc:
+            raise DiaryError(
+                "session evidence is outside the protected Pi session root"
+            ) from exc
+        try:
+            lines = session.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeError) as exc:
+            raise DiaryError(f"unable to read protected session evidence: {exc}") from exc
+        for line in lines:
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if event.get("id") != event_id or event.get("type") != "message":
+                continue
+            message = event.get("message")
+            if not isinstance(message, dict) or message.get("role") != "user":
+                break
+            text = _message_text(message, preserve_whitespace=preserve_whitespace)
+            if not text:
+                break
+            return event, text
+        raise DiaryError("protected user request event was not found")
+    if agy_value:
+        transcript = Path(agy_value).resolve()
+        try:
+            transcript.relative_to(AGY_BRAIN_ROOT.resolve())
+        except ValueError as exc:
+            raise DiaryError(
+                "session evidence is outside the protected Antigravity brain root"
+            ) from exc
+        try:
+            lines = transcript.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeError) as exc:
+            raise DiaryError(f"unable to read protected session evidence: {exc}") from exc
+        for line in lines:
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if str(event.get("step_index")) != event_id or event.get("type") != "USER_INPUT":
+                continue
+            text = _agy_user_request_text(
+                event.get("content"), preserve_whitespace=preserve_whitespace
+            )
+            if not text:
+                break
+            normalized_event = dict(event)
+            if "timestamp" not in normalized_event and isinstance(event.get("created_at"), str):
+                normalized_event["timestamp"] = event["created_at"]
+            return normalized_event, text
+        raise DiaryError("protected user request event was not found")
+    raise DiaryError("PI_SESSION_FILE or AGY_TRANSCRIPT_FILE is required for protected request evidence")
 
 
 def _verify_user_confirmation(value: dict[str, Any], receipt: dict[str, Any]) -> None:

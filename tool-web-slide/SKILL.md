@@ -1,71 +1,83 @@
 ---
 name: tool-web-slide
-description: 构建符合MWG 1.0规范、支持暗亮双场色板、SVG架构图、提词器与16:9 PDF导出的出版级单文件交互式网页PPT（Standalone HTML Deck），含多视角交叉审计精修。
+description: 构建、逆向拆包编辑与审计符合 MWG 1.0 无障碍规范的单文件交互式网页演示文稿（Standalone HTML Deck），并支持旁路导出高保真可编辑 PowerPoint（.pptx）。融合四幕叙事弧线、light-dark() 双场光学色板、18 类参数化 SVG 图谱、真实 DOM 几何溢出探针与独立子代理视觉找茬闭环。当用户要求制作网页 PPT、HTML 幻灯片、发布会 Keynote、战略汇报课件、修改存量 HTML 课件或双模导出可编辑 PPTX 时触发。
 ---
-# Web Slide Builder (v3.1 Six-Pillar Keynote × Consulting × MWG 1.0 Flagship Edition)
+# Web Slide Builder (v3.4 Live DOM-Geometry PPTX Bridge & DESIGN.md v2.10.0 Edition)
 
-将大纲、调研纪要、讲稿或结构化方案构建为**融合“戏剧化叙事弧线、3秒极简高对比画布、破屏数字视觉锤、端到端 `[data-live-demo]` 实战回放、Apple 标志性拍照级 `bento-summary` 总览墙与 5–8 分钟波浪式舞台控场”六大发布会核心要素**，兼具麦肯锡/埃森哲/普华永道因果严谨性、**GoogleChrome/modern-web-guidance (MWG 1.0)** 原生 Web 平台与无障碍合规标准，并支持无损分页 PDF 导出的单文件交互式网页 PPT（Standalone HTML Deck）。
+构建兼具麦肯锡因果论证密度、发布会级舞台控场与 **GoogleChrome/modern-web-guidance (MWG 1.0)** 无障碍合规的单文件离线交互式网页演示文稿（Standalone HTML Deck），支持存量单文件 HTML 无损拆包修订、零第三方依赖原生 CDP 无头浏览器 DOM 盒子溢出探测、独立子代理视觉质检及原生可编辑 `.pptx` 双栈旁路导出。
 
-## 何时触发与场景边界
+## 任务路由矩阵（按场景选择唯一管线）
 
-- 当用户要求制作网页 PPT、交互式幻灯片、HTML 演示文稿、Apple/Microsoft/Tesla 级产品与技术发布会 Keynote、战略咨询汇报、售前赋能课件或学术报告幻灯片时触发。
-- 默认保持通用品牌中立（`swiss` 纯正碳黑/克莱因蓝画廊白，或 `magazine` 暖纸社论风）；仅当任务明确指定卫宁健康 / WiNEX / WiNGPT 或要求临床专属品牌体系时，才读取 `built-in-skills/style-winning-clinical.md` 启用 `winning-clinical` 主题。
+| 任务类型 | 标准执行路径 |
+| :--- | :--- |
+| **从零新建演示文稿** | 规划四幕波浪节律 → 编写 `<section class="slide">` 源片段或 `deck.spec.json` → `build_standalone.py` 编译 → 四道 QA 门禁 |
+| **读取或摘要存量 HTML 课件** | 运行 `python scripts/deck_text.py deck.html`（剥离 CSS/JS 与 Base64 载荷，节省 99% 上下文 Token），严禁直接读取 MB 级单文件源码 |
+| **局部修改/增删存量 HTML 课件** | `unpack_deck.py deck.html -o work_dir/` → 编辑或 `--duplicate` 目标页 → `--clean-only` 清孤儿 → `build_standalone.py --project-dir work_dir/` → `audit_deck.py --baseline deck.html` |
+| **附带交付客户可编辑 PPTX** | 主交付件定稿后，运行 `python scripts/export_pptx.py dist/deck.html -o dist/deck.pptx`（自动注入 OOXML 12 槽位主题色与 2x 高清图谱） |
 
-## 1. Apple × Microsoft × Tesla 发布会六大核心机制
+默认启用品牌中立主题（`swiss` 碳黑/克莱因蓝，或 `magazine` 社论风）；仅当明确指定卫宁健康 / WiNEX / WiNGPT 或临床专属风格时，读取 `built-in-skills/style-winning-clinical.md` 启用 `winning-clinical` 主题。
 
-1. **要素一：四幕戏剧化叙事弧线与转折短标题特权**
-   - 打破“目录—背景—功能—总结”平铺直叙，按 **`现状痛点立靶 (pain) → 现有方案的伪解法妥协 (compromise) → 新范式破局揭示 (pivot/reveal) → 改变后的新图景 (vision)`** 层层推进。
-   - **双轨标题制**：常规分析页（`data-page-role="content"`）使用 `20–36` 字麦肯锡因果判断标题；而在戏剧转折页、3秒宣言页与压轴揭幕页（声明 `data-page-role="pivot" | "reveal" | "breather"` 或 `data-layout="billboard" | "reveal" | "focus"`），开放 **6–18 字悬念/揭幕短标题特权**（审计器自动豁免长动词限制）。
+## 脚本工具链速查（路径相对于技能根目录）
 
-2. **要素二：极简高对比画布与分角色双轨密度门禁（3 秒锁焦点）**
-   - **黑曜石镜面暗场（`#060A12`）× 抗投影冷铂金亮场（`#F1F5F9`）**，通过根级 `color-scheme` 与 CSS `light-dark()` 原生切换，全舞台最小字号硬底线 `17px`（零 `#hex`/`rgb()` 硬编码色值，单页非红线色彩熵 `<4` 族）。
-   - **分角色预算**：极简宣言页（`billboard` / `focus`）严控 `<=240` 字与 `<=4` 框；常规内容页（`content`）严控 `<=380` 字与 `<=8` 框且图表优先挂载于无外框 `.stage-open`；章节总览页（`bento-summary`）专属放宽至 `<=14` 拼图格与 `<=460` 字。
+| 脚本路径 | 核心参数与职责 |
+| :--- | :--- |
+| `scripts/build_standalone.py` | `--slides-html` / `--spec` / `--project-dir` `--theme` `--theme-mode` `--out`：四档字宽校准、数值单位 `.nowrap` 绑定、防越界媒体内联与单文件编译 |
+| `scripts/deck_text.py` | `deck.html [--json] [--check-placeholders]`：按页提取标题、正文、表格、SVG 标签与讲稿为轻量 Markdown，或扫描 `TODO`/`lorem`/省略占位符残留 |
+| `scripts/unpack_deck.py` | `deck.html -o dir/` · `--duplicate dir slide_id` · `--clean-only dir`：将单文件 HTML 逆向还原为模块化工程目录、克隆注册单页或清理孤儿媒体 |
+| `scripts/audit_deck.py` | `deck.html --dual-audit [--strict] [--baseline orig.html] [--dom-probe] [--screenshots-dir dir --slides all]`：MWG 1.0 门禁、波浪节律、差分基线、零依赖 CDP 真实 DOM 溢出探针与无遮挡截图 |
+| `scripts/svg_charts.py` | 编译 `<script type="application/json" data-svg-chart>` 为 18 类自适应语义色矢量图谱 |
+| `scripts/export_pptx.py` | `deck.html -o out.pptx [--layout-mode dom\|template] [--theme ...] [--theme-mode ...] [--no-raster]`：通过原生 CDP 实时采集 1920×1080 DOM 几何坐标、`<img>` 转码、多页签展开及 2x 高清图谱裁切，经 `pptxgenjs` + `_ooxml_theme.py` 生成原生主题色（`<p:clrMap>`）绑定且支持一键换肤的 `.pptx` |
+| `scripts/_ooxml_theme.py` | 单点真源 OOXML 主题引擎：与 `assets/*.css` 对齐 12 槽位色板、`majorFont`/`minorFont`（含 `<a:ea>`）及 `slideMaster1.xml` `<p:clrMap>` 暗/亮极性注入，内置 Zip-Slip、XXE 与 `<a:srgbClr>` 校验 |
+| `scripts/apply_theme.js` | `node scripts/apply_theme.js deck.pptx theme.json`：Node 独立 CLI 包装器，委托 `scripts/_ooxml_theme.py` 完成安全主题色与字体注入 |
 
-3. **要素三：具象化破屏数字视觉锤与 `1x vs Nx` 倍率碾压条**
-   - 单页聚焦最具冲击力的单一核心跨越指标，使用 `.c-hammer-mega`（`8.2rem / 131px` 破屏巨锤）或 `.c-metric-hammer`，搭配 `.c-multiplier-bar`（`1x` 冷灰短基线条 vs `Nx` 贯通发光长条）或参数化 `"type": "multiplier_hammer"` 图表。
+## 初稿必避十大静默陷阱（Fragment & Compiler Gotchas）
 
-4. **要素四：端到端真实实战演示（声明式 `[data-live-demo]` 时序仿真器）**
-   - 对核心产品/临床/业务工作流使用 `.c-live-demo[data-live-demo]`（内设 `[data-demo-play]` 播放/暂停键、`[data-demo-clock]` 毫秒计时器与多步 `.c-demo-step[data-demo-ms]`）。现场点击按钮或按 **`D` 键**即可流式回放或随时暂停展开全流，静止态与导出 PDF 默认 100% 完整可见。
+编写任何 HTML 片段或 SVG 图谱前，必须逐条遵守以下防崩溃约束（每条违规均会被 `audit_deck.py` 拦截）：
 
-5. **要素五：模块化章节拍照总览页（`bento-summary` / `.c-bento-grid`）**
-   - 在核心篇章收尾或全篇实战汇总处，使用 `data-layout="bento-summary" data-page-role="summary"` 搭配 `.c-bento-grid`（`12` 列非对称跨行跨列拼图），浓缩为一屏适合现场观众举起手机拍照传播的“一图看懂”总览墙。
+1. **严禁直接热修补编译产物**：绝不手工编辑或正则替换 `dist/deck.html`；一切修改必须在源片段或 `deck.spec.json` 中完成并重跑 `build_standalone.py`。
+2. **严禁硬编码任何色值与通用颜色类**：幻灯片内禁止出现 `#hex`、`rgb()`、`hsl()` 及 `text-white`、`bg-slate-*` 等类名（破坏暗/亮双场切换）；统一使用 `.t-primary`、`.t-secondary`、`.t-muted`、`.t-accent`、`.t-indigo`、`var(--accent)`、`var(--text-muted)`。
+3. **SVG `fill`/`stroke` 严禁引用渐变背景变量**：在 SVG 属性中写入 `var(--surface-card-bg)`、`var(--surface-elevated-bg)` 或 `linear-gradient()` 会导致图形渲染为纯黑死块；SVG 内部底色只能使用纯色语义变量 `var(--svg-card)`、`var(--svg-elevated)` 或 `var(--svg-surface)`。
+4. **SVG 有效渲染字号与汉字字重上限**：SVG `<text>` 原始字号不得小于 `14`，且按 `font_size * (容器像素宽 / viewBox宽)` 折算后的屏幕等效字号不得小于 `15px`；SVG 内汉字 `font-weight` 严禁设为 `800`/`900`（发虚糊字），封顶 `700`，连线箭头必须使用 `<defs><marker>` 而非 `→`/`➔` 字符。
+5. **严禁汉字伪斜体**：禁止在包含中文的标签或祖先容器上挂载 `.italic` 或 `font-style: italic`；西文专用斜体使用 `<span class="en-italic">`。
+6. **相邻内容页禁止重复同一 `data-layout`**：连续两页常规页不可共用相同的 `data-layout`（`hero` 与 `section-divider` 除外），须在 `split`、`bimodal-swimlane`、`table1-scorecard`、`pathway`、`bento-summary` 等原型间交替切换。
+7. **分角色标题语法与字数硬边界**：常规页（`data-page-role="content"`）`<h1>` 须为 `20–36` 字麦肯锡因果判断句（含“重构/压降/打通/跃升/阻断”等因果动词，严禁“背景分析：”式短名词冒号标签）；若需使用 `6–18` 字悬念短句，必须显式声明 `data-page-role="pivot" | "reveal" | "breather"`。
+8. **去套娃容器上限与色彩熵克制**：常规页带框卡片（`.surface-card` 等）不超过 `8` 个（图表与对比行优先使用无框 `.stage-open` / `.c-open-row`）；高密度拼图页必须声明 `data-layout="bento-summary" data-page-role="summary"`（上限 `14` 格）。单页彩色语义族不超过 `3` 种，全篇使用玫瑰红警戒色（`.is-rose` / `--accent-rose`）的页数占比不超过 `25%`。
+9. **MWG 1.0 无障碍铁律**：严禁内联 `on*` 事件；严禁正数 `tabindex`；严禁在含可聚焦控件的未 `inert` 容器上加 `aria-hidden="true"`；所有 `<button>` 必须有可见文本或 `aria-label`（仅靠 `title` 无效）；普通无 `role` 的 `<div>`/`<span>` 严禁挂 `aria-label`；所有 `<img>` 必须带 `alt`；`[data-tab-target]` 按钮不写冗余 `aria-controls`。
+10. **必填演讲者逐字稿与尾页禁令**：每页 `<section class="slide">` 必须填写非空 `data-notes`（答辩口径，溢出的长段正文一律下沉至此）与 `data-time="MM:SS"`；声明 `data-evidence="required"` 的页面必须在 `<footer>` 内包含 `.source-note`；尾页严禁出现“谢谢大家 / 感谢聆听”。
 
-6. **要素六：5–8 分钟波浪式舞台节奏与 `reveal` 压轴惊喜揭幕**
-   - 每隔 `5–8 分钟`（累计 `data-time` 约 `360s`）必须切换信息密度与叙事模式（`ARCH 硬核拆解` ⇄ `LIVE-DEMO 实战演示` ⇄ `PROOF 标杆实证` ⇄ `BENTO 拍照总览` ⇄ `REVEAL 悬念揭幕`），严禁连续 `>=6` 页高文字紧绷；压轴发布使用 `data-layout="reveal" data-page-role="reveal"` 天光聚光灯舞台。
+## 六大舞台控场机制与 18 类参数化 SVG 路由
 
-## 2. MWG 1.0 现代 Web 平台契约与三大固定画布领域豁免（v3.1 核心升级）
+1. **四幕戏剧化叙事弧线**：按 `痛点立靶 (pain) → 伪解法妥协 (compromise) → 破局揭示 (pivot/reveal) → 新图景实证 (vision)` 推进，每隔累计 `5–8 分钟`（约 `360s`）切换叙事模式（`ARCH` ⇄ `LIVE-DEMO` ⇄ `PROOF` ⇄ `BENTO` ⇄ `REVEAL`），严禁连续 6 页高文字密度架构平铺。
+2. **三大固定画布领域豁免**：固定 `1920×1080` 逻辑画布与 `--deck-scale` 等比缩放（保障全屏、缩略图与 `20in × 11.25in` 打印 PDF 几何一致）；`standalone` 单文件 WebP Base64 内联；多 `<section class="slide">` 独立 `<h1>`（运行态由 `inert` 与 `hidden="until-found"` 隔离）。
+3. **版式原型与 `svg_charts.py` 路由矩阵**：
 
-- **浏览器支持策略（Browser Support Target）**：对齐 **`Baseline Widely Available`**，原生采用 `<meta name="color-scheme">`、CSS `light-dark()`、顶层非模态 `<dialog id="notes-drawer" popover="manual">`、`inert` 焦点边界隔离、`:focus-visible` 高对比焦点环、`@media (forced-colors: active)` 高对比度回退及 `@media (prefers-reduced-motion: no-preference)` 渐进开启动效；并以渐进增强方式启用 `document.startViewTransition()`、`hidden="until-found"`（支持 `Ctrl+F` 跨隐藏幻灯片与隐藏 Tab 自动跳页定位）及 `focusgroup="tablist nomemory"`。
-- **编写幻灯片片段的无障碍硬约束**：
-  1. 严禁在包含按钮、链接或可聚焦控件的容器上挂载 `aria-hidden="true"`，严禁使用正数 `tabindex`；
-  2. 所有 `<button>` 必须具备可见文本或显式 `aria-label`（严禁仅靠 `title` 命名），严禁在无 `role` 的裸 `<div>`/`<span>` 上添加 `aria-label`；
-  3. 所有 `<img>` 必须显式提供 `alt`（装饰图设 `alt=""`），数据表头统一使用 `<th scope="col">`，`[data-tab-target]` 不写冗余 `aria-controls`。
-- **三大领域物理豁免（严禁套用通用流式网页规则破坏演示几何）**：
-  1. **固定 `1920×1080` 画布与 `--deck-scale` 等比缩放**：豁免 `320px` 流式重排与禁固定高度规则，确保投影舞台、16:9 鸟瞰缩略图与 `20in × 11.25in` 打印 PDF 几何严格一致；
-  2. **单文件离线 WebP Base64 内联媒体**：`standalone` 模式豁免外部多文件 `<picture>` / `srcset`，统一由 `build_standalone.py` 压缩为 `image/webp` Data URI；
-  3. **多 `<section class="slide">` 各自保留独立 `<h1>`**：运行态通过 `inert` 与 `hidden="until-found"` 隔离非激活页，任一时刻可访问性树仅暴露当前页唯一 `<h1>`。
-
-## 3. 版式原型路由树与 18 类参数化 SVG 引擎 (`scripts/svg_charts.py`)
-
-| 舞台职责 / 信息拓扑 | 推荐原型 (`data-layout`) | 内置生成器 (`svg_charts.py`) / 核心舞台组件 | 参考文件 |
+| 舞台职责 / 信息拓扑 | 推荐 `data-layout` | 内置生成器 (`data-svg-chart`) / 核心舞台组件 | 规范参考 |
 | :--- | :--- | :--- | :--- |
-| 首尾殿堂舞台 / 篇章过渡 | `hero` / `section-divider` | `.keynote-bg-stage` + `keynote_pulse_wave` + `.is-single-line` / `.c-sec-numeral` | `references/layout-patterns.md` |
-| 3秒巨锤宣言 / 基准碾压 | `billboard` / `focus` | `.c-hammer-mega` + `.c-multiplier-bar` / `multiplier_hammer` | `references/layout-patterns.md` |
-| 端到端真实产品实战回放 | `bimodal-swimlane` / `split` | `.c-live-demo[data-live-demo]`（`D` 键回放/暂停） / `swimlane_dag` | `references/archetypes/arch-systems.md` |
+| 首尾巨幕 / 篇章过渡 | `hero` / `section-divider` | `.keynote-bg-stage` + `keynote_pulse_wave`（全篇限用 <=3 次） + `.is-single-line` / `.c-sec-numeral` | `references/layout-patterns.md` |
+| 3秒巨锤宣言 / 倍率碾压 | `billboard` / `focus` | `.c-hammer-mega` + `.c-multiplier-bar` / `multiplier_hammer` | `references/layout-patterns.md` |
+| 端到端产品/临床实战回放 | `bimodal-swimlane` / `split` | `.c-live-demo[data-live-demo]`（`D` 键回放） / `swimlane_dag` / `workstation_copilot_ui` | `references/archetypes/arch-systems.md` |
 | 拍照级模块化总览墙 | `bento-summary` | `data-page-role="summary"` + `.c-bento-grid`（`<=14` 非对称拼图格） | `references/layout-patterns.md` |
-| One More Thing 压轴揭幕 | `reveal` | `data-page-role="reveal"` + `.c-reveal-kicker` 天光聚光舞台 | `references/layout-patterns.md` |
-| 增长桥条形图 / 利润池矩阵 | `bar-cagr` / `mekko-matrix` | `bar_cagr_bridge`（椭圆CAGR弧） / `marimekko_matrix` | `references/archetypes/data-charts.md` |
-| 三波次演进路线 / 进阶阶梯 | `horizon-roadmap` / `maturity-staircase` | `horizon_roadmap` S曲线 / `.c-staircase-grid` 四阶物理递升 | `references/archetypes/strategy-models.md` |
-| 波特价值链 / 因果钩稽树 | `pathway` / `policy-grid` | `value_chain_porter` / `causal_kpi_tree`（正交圆角矢量箭头） | `references/archetypes/strategy-models.md` |
-| 剪刀差 / 阶梯曲线 / 森林图 | `biostat-split` / `clinical-forest` | `scissors_divergence` / `kaplan_meier_step` / `forest_plot` | `references/archetypes/data-charts.md` |
-| 瀑布归因桥 / 流量守恒桑基 | `waterfall-bridge` / `sankey-funnel` | `waterfall_bridge`（负值安全） / `sankey_flow`（端口堆叠） | `references/archetypes/data-charts.md` |
-| 企业双翼总体架构 / 蜂群网 | `architecture-d1` / `agent-swarm` | `architecture_d1`（实线铆钉治理栓） / `agent_swarm_polar` | `references/archetypes/arch-systems.md` |
-| 微图表记分卡 / 话术靶场 | `table1-scorecard` / `role-pitch` | `.c-table-editorial`（`th[scope=col]`） + `.c-sparkbar` + `.c-harvey` / `data-tabs` | `references/archetypes/data-charts.md` |
+| 压轴揭幕 / 增长与利润池 | `reveal` / `bar-cagr` / `mekko-matrix` | `.c-reveal-kicker` / `bar_cagr_bridge` / `marimekko_matrix` | `references/archetypes/data-charts.md` |
+| 演进路线 / 价值链 / 因果树 | `horizon-roadmap` / `pathway` / `policy-grid` | `horizon_roadmap` / `.c-staircase-grid` / `value_chain_porter` / `causal_kpi_tree` | `references/archetypes/strategy-models.md` |
+| 剪刀差 / 生存曲线 / 森林图 | `biostat-split` / `clinical-forest` | `scissors_divergence` / `kaplan_meier_step` / `forest_plot` | `references/archetypes/data-charts.md` |
+| 瀑布归因 / 桑基流 / 架构网 | `waterfall-bridge` / `sankey-funnel` / `architecture-d1` | `waterfall_bridge` / `sankey_flow` / `architecture_d1` / `agent_swarm_polar` | `references/archetypes/arch-systems.md` |
+| 四象限甜点区 / 多维能力雷达 | `quadrant-sweetspot` / `emr-radar` | `quadrant_sweetspot` / `radar_polygon` | `references/archetypes/strategy-models.md` |
+| 微图表记分卡 / 多视角切换 | `table1-scorecard` / `role-pitch` | `.c-table-editorial`（`th[scope=col]`） + `.c-sparkbar` + `.c-harvey` / `data-tabs` | `references/archetypes/data-charts.md` |
 
-## 4. 强制五步构建、三轨审计与精修输出工作流
+## 强制四步构建与对抗式质检工作流（4-Gate QA Loop）
 
-1. **四幕叙事与波浪节奏规划**：确定主题（`--theme`）与初始明暗模式（`--theme-mode dark|light|system`），生成首尾 16:9 双模高清背景图，规划四幕递进弧线、每 5–8 分钟的密度波峰/波谷切换及 `[data-live-demo]` / `bento-summary` / `reveal` 高潮落点。
-2. **构建片段并零损耗编译**：编写符合 MWG 无障碍约束的 `<section class="slide">` 片段（严禁手抄 CSS/JS），调用 `scripts/build_standalone.py` 编译（背景图自动以 WebP 压缩内联）。
-3. **执行 v3.1 双视角 × 波浪节律 × MWG 1.0 静态审计**：运行 `scripts/audit_deck.py <draft.html> --dual-audit` 核验 8 项 MWG 1.0 门禁、`[STAGE WAVE RHYTHM]`、分角色框/字门禁、矢量工艺与色彩熵。
-4. **手术级精修与满分定稿**：修复所有告警，确认达成 **`[QA PASS] | Errors: 0, Warnings: 0`、`[MWG 1.0 PASS: 8/8 Gates]` 且 `Overall >= 90/100`**。
-5. **精炼呈现终版交付物**：将终版单文件 HTML 展示给用户，聊天区保持精炼直达重点。
+初次编译几乎必然存在局部留白失衡、窄栏挤压或潜在裁切，必须把 QA 当作主动找茬而非走过场确认：
+
+1. **构建与编译**：编写符合上述十大陷阱防呆规则的源片段或 JSON Spec，调用 `python scripts/build_standalone.py` 编译单文件 HTML（存量修订走 `deck_text.py` → `unpack_deck.py` → 修改单页 → `build_standalone.py --project-dir`）。
+2. **执行内容占位符与真实 DOM 盒子探针审计**：
+   ```bash
+   python scripts/deck_text.py dist/deck.html --check-placeholders
+   python scripts/audit_deck.py dist/deck.html --dual-audit --strict --dom-probe --screenshots-dir intermediate/shots --slides all
+   ```
+   若为存量课件局部修订，追加 `--baseline orig.html` 屏蔽未改动历史页既有告警。根据报错中的 `-> Fix:` 处方回写源片段重编，直至 `Errors: 0, Warnings: 0`、`[MWG 1.0 PASS: 8/8 Gates]` 且 `Overall >= 90/100`。
+3. **独立子代理视觉找茬（Fresh-Eyes Subagent Visual QA，必选）**：只要渲染出了 `intermediate/shots/slide-*.png`（哪怕只有 2–3 页），优先委派未参与代码编写的独立子代理（或独立看图审查轮次）逐张检查截图，对抗式排查：
+   - 文本在卡片或画布边缘被截断、`scrollHeight` 隐性溢出、正文与底部 `<footer>` 贴死或重叠；
+   - 标题折行超过 2 行、相邻同型页标题基线高度漂移、数值与单位跨行拆碎；
+   - 卡片间距不均（局部大片空洞而另一侧拥挤）、暗色背景下低对比度图标或灰字。
+   发现问题后回改源片段、重编并仅复验受影响页面，直至视觉零瑕疵。
+4. **交付呈现（含按需 `.pptx` 双模导出）**：输出终版单文件 HTML（若用户需要内部流转改字版本，同步运行 `scripts/export_pptx.py` 输出 `.pptx`），聊天回复保持精炼直给结论。

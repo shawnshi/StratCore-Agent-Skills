@@ -34,7 +34,10 @@ HEALTH_BROKEN = "broken"
 CN_TZ = datetime.timezone(datetime.timedelta(hours=8))
 HK_TZ = datetime.timezone(datetime.timedelta(hours=8))
 
-DEFAULT_USER_AGENT = os.environ.get("PIA_SEC_USER_AGENT") or "PersonalInvestmentAdvisor/1.0 (research@investor.local)"
+DEFAULT_USER_AGENT = (
+    os.environ.get("PIA_SEC_USER_AGENT")
+    or "PersonalInvestmentAdvisor/1.0 (+https://www.sec.gov/os/accessing-edgar-data; configure PIA_SEC_USER_AGENT)"
+)
 
 # Channels that were observed answering HTTP 200 without usable data.  They stay
 # listed so a caller never reads "no data" out of a channel that is simply down.
@@ -268,7 +271,7 @@ class ChannelFetcher:
         cache_dir: Path,
         max_cache_age_seconds: float = 3600.0,
         timeout: float = 30.0,
-        user_agent: str = DEFAULT_USER_AGENT,
+        user_agent: str | None = None,
         clock: Callable[[], float] | None = None,
     ) -> None:
         self.session = session
@@ -280,7 +283,7 @@ class ChannelFetcher:
             raise ValueError('cache TTL must be finite and non-negative')
         if not math.isfinite(self.timeout) or self.timeout <= 0:
             raise ValueError('request timeout must be finite and positive')
-        self.user_agent = user_agent
+        self.user_agent = user_agent or os.environ.get("PIA_SEC_USER_AGENT") or DEFAULT_USER_AGENT
         self.bypass_cache = False
         self._clock = clock or (lambda: datetime.datetime.now(datetime.timezone.utc).timestamp())
 
@@ -407,19 +410,74 @@ def cninfo_fulltext(fetcher: ChannelFetcher, *, code: str, date_from: str, date_
     return {"channel": "cninfo_fulltext", "health": health, "records": records, "meta": meta}
 
 
+def _split_monthly_windows(date_from: str, date_to: str) -> list[tuple[str, str]]:
+    try:
+        start = datetime.date.fromisoformat(date_from)
+        end = datetime.date.fromisoformat(date_to)
+    except ValueError:
+        return [(date_from, date_to)]
+    if end <= start or (end - start).days <= 28 and start.month == end.month:
+        return [(date_from, date_to)]
+    windows: list[tuple[str, str]] = []
+    cursor = start
+    while cursor <= end:
+        if cursor.month == 12:
+            month_end = datetime.date(cursor.year, 12, 31)
+        else:
+            month_end = datetime.date(cursor.year, cursor.month + 1, 1) - datetime.timedelta(days=1)
+        chunk_end = min(end, month_end)
+        windows.append((cursor.isoformat(), chunk_end.isoformat()))
+        cursor = chunk_end + datetime.timedelta(days=1)
+    return windows
+
+
 def szse_announcements(fetcher: ChannelFetcher, *, code: str, date_from: str, date_to: str
                        ) -> dict[str, Any]:
-    body = json.dumps({"seDate": [date_from, date_to], "stock": [code],
-                       "channelCode": ["listedNotice_disc"], "pageSize": 30, "pageNum": 1})
-    meta = fetcher.request("POST", SZSE_ANNLIST_URL,
-                           key=f"szse_annlist_{code}_{date_from}_{date_to}", json_body=body,
-                           referer="https://www.szse.cn/disclosure/listed/notice/index.html")
-    if meta.get("http_status") != 200:
-        return {"channel": "szse_announcements", "health": HEALTH_BROKEN, "records": [],
-                "meta": meta, "error": meta.get("transport_error") or
-                f"http_status={meta.get('http_status')}"}
-    health, records = classify_szse_announcements(fetcher.json_payload(meta))
-    return {"channel": "szse_announcements", "health": health, "records": records, "meta": meta}
+    windows = _split_monthly_windows(date_from, date_to)
+    merged: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+    raw_records_seen = 0
+    last_meta: dict[str, Any] = {}
+    for w_from, w_to in windows:
+        page_num = 1
+        while page_num <= 10:
+            body = json.dumps({"seDate": [w_from, w_to], "stock": [code],
+                               "channelCode": ["listedNotice_disc"], "pageSize": 30, "pageNum": page_num})
+            key_suffix = f"_p{page_num}" if page_num > 1 else ""
+            meta = fetcher.request("POST", SZSE_ANNLIST_URL,
+                                   key=f"szse_annlist_{code}_{w_from}_{w_to}{key_suffix}", json_body=body,
+                                   referer="https://www.szse.cn/disclosure/listed/notice/index.html")
+            last_meta = meta
+            if meta.get("http_status") != 200:
+                return {"channel": "szse_announcements", "health": HEALTH_BROKEN, "records": [],
+                        "meta": meta, "error": meta.get("transport_error") or
+                        f"http_status={meta.get('http_status')}"}
+            payload = fetcher.json_payload(meta)
+            health, records = classify_szse_announcements(payload)
+            if health == HEALTH_BROKEN:
+                return {"channel": "szse_announcements", "health": HEALTH_BROKEN, "records": [], "meta": meta}
+            raw_records_seen += len(records)
+            for row in records:
+                dedup_key = str(
+                    row.get("document_url")
+                    or row.get("attachment_path")
+                    or f"{row.get('sec_code')}|{row.get('published_at')}|{row.get('title')}"
+                ).strip()
+                if dedup_key and dedup_key not in seen_keys:
+                    seen_keys.add(dedup_key)
+                    merged.append(row)
+            total_count = payload.get("announceCount") if isinstance(payload, dict) else 0
+            if not records or not isinstance(total_count, int) or page_num * 30 >= total_count:
+                break
+            page_num += 1
+    if raw_records_seen > 0 and not merged:
+        return {"channel": "szse_announcements", "health": HEALTH_BROKEN, "records": [], "meta": last_meta}
+    return {
+        "channel": "szse_announcements",
+        "health": HEALTH_OK if merged else HEALTH_EMPTY,
+        "records": merged,
+        "meta": last_meta,
+    }
 
 
 def hkex_stock_id(fetcher: ChannelFetcher, *, code: str) -> dict[str, Any]:

@@ -41,6 +41,9 @@ $endif$
 \newunicodechar{≈}{$$\approx$$}
 \newunicodechar{≤}{$$\le$$}
 \newunicodechar{≥}{$$\ge$$}
+\newunicodechar{±}{$$\pm$$}
+\newunicodechar{×}{$$\times$$}
+\newunicodechar{→}{$$\to$$}
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \providecommand{\passthrough}[1]{#1}
@@ -57,6 +60,18 @@ $endif$
   \else\usebox{\pandoc@box}%
   \fi}
 \def\fps@figure{htbp}
+\@ifundefined{pandocfootnotemark}{%
+  \protected\def\pandocfootnotemark#1{\footnotemark{}%
+    \expandafter\xdef\csname pandoc@fn@#1\endcsname{%
+      \noexpand\pandoc@fnrestore
+      {\unexpanded\expandafter{\@thefnmark}}%
+      {\ifdefined\Hy@footnote@currentHref
+         \unexpanded\expandafter{\Hy@footnote@currentHref}\fi}}}%
+  \def\pandoc@fnrestore#1#2{%
+    \gdef\@thefnmark{#1}%
+    \ifdefined\Hy@footnote@currentHref\gdef\Hy@footnote@currentHref{#2}\fi}%
+  \newcommand\pandocfootnotetext[1]{%
+    \csname pandoc@fn@#1\endcsname\@footnotetext}}{}
 % --citeproc citation commands and reference list
 \@ifundefined{citeproc}{%
   \NewDocumentCommand\citeproctext{}{}
@@ -159,7 +174,7 @@ $endif$
 % ---------------------------------------------------------
 % Hyperref (Clean)
 % ---------------------------------------------------------
-\usepackage[hidelinks, colorlinks=true, linkcolor=black, urlcolor=oreillyRed, citecolor=black]{hyperref}
+\usepackage[colorlinks=true, pdfborder={0 0 0}, linkcolor=black, urlcolor=oreillyRed, citecolor=black]{hyperref}
 
 % ---------------------------------------------------------
 % Document
@@ -181,23 +196,20 @@ $endif$
 \frontmatter
 
 $if(title)$
-% Custom O'Reilly-Style Cover
+% Low-glare editorial cover (no unprompted English slogans)
 \begin{titlepage}
-    \begin{tikzpicture}[remember picture, overlay]
-        \fill[oreillyRed] (current page.north west) rectangle ([yshift=-3cm]current page.north east);
-    \end{tikzpicture}
-    
-    \vspace*{3cm} 
-    
+    \vspace*{2.5cm}
+    \noindent{\color{oreillyRed}\rule{\textwidth}{2.5pt}}
+    \vspace{2cm}
     \begin{center}
         \sffamily
-        {\Large\color{gray} \textbf{TECHNICAL SERIES} \par} 
-        \vspace{2cm}
         {\Huge\bfseries\color{black} $title$ \par}
+$if(subtitle)$
+        \vspace{1cm}
+        {\Large\color{gray!70!black} $subtitle$ \par}
+$endif$
         \vspace{1.5cm}
-        \noindent\rule{0.6\textwidth}{1pt}
-        \vspace{1.5cm}
-        {\Large Professional Guide \par}
+        \noindent{\color{gray!40!white}\rule{0.5\textwidth}{0.6pt}}
         \vfill
 $if(author)$
         {\Large\bfseries $author$ \par}

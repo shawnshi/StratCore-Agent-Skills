@@ -9,8 +9,8 @@ description: 开展证券财报估值研究、持仓与观察清单风险审计�
 
 1. **职责边界**：面向个人投资者提供基于一手财报、监管披露与可核验行情的深度证券研究、持仓与观察清单审计、Daily Sync 边界监测、主动筛选（Rank & Yank）与事前/事后复盘。**严禁代客下单、登录券商或执行任何交易指令**。
 2. **隐私隔离（`PRIVACY-SESSION-02`）**：
-   - 公开行情与披露检索（包括调用 `yf.py`、`sec_edgar_fundamentals.py`、Pi `web_search` / `google_search` / `fetch_content`）**仅允许发送公开证券代码（Ticker/Symbol）与公开市场查询词**；
-   - **严禁**将用户的持仓股数、持仓成本、账户金额、现金余额或私有 Thesis 原文发送至外部网络搜索或第三方行情服务；
+   - 公开行情、披露与知识库检索（包括 `yf.py`、`sec_edgar_fundamentals.py`、`Reson-KnowWeave-mcp`、Antigravity `search_web`、Pi `web_search` / `google_search` / `fetch_content`）**仅允许发送公开证券代码（Ticker/Symbol）与公开行业/公司查询词**；
+   - **严禁**将用户的持仓股数、持仓成本、账户金额、现金余额或私有 Thesis 原文发送至外部网络搜索、`browser` 子代理或第三方服务；
    - 未经用户显式提供或授权，禁止跨目录自动扫描发现本地持仓或 Dashboard 文件。
 3. **三级决策范围（`decision_scope`）**：
    - `research_only`：输出研究事实、财务与估值分析，并基于既有 Thesis、一手证据与观察边界给出明确的研究性买卖建议（供用户参考，系统不下单、不改持仓）；
@@ -19,13 +19,14 @@ description: 开展证券财报估值研究、持仓与观察清单风险审计�
 
 ---
 
-## 2. 模型与 Pi 工具链协同范式
+## 2. 模型、知识底座与双宿主工具链协同
 
 | 能力层 | 核心职责 | 推荐工具与入口 |
 | :--- | :--- | :--- |
-| **定量底座与门禁（Python CLI）** | 行情与汇率抓取、点时（Point-in-Time）财务提取、权重与风险计算、Schema 与哈希校验 | `python -X utf8 scripts/pia.py <subcommand>`、`scripts/yf.py` |
-| **公开市场取证（Pi `codemode`）** | 并发检索最新财报原文、管理层业绩会纪要、行业竞争格局、监管公告与反方证据 | `codemode` 编排 `google_search`、`web_search(queries=[...])`、`fetch_content` |
-| **专业投研推演（LLM 核心区）** | 商业模式与护城河拆解、ROIC/自由现金流质量审计、核心假设与预期差、估值锚与安全边际、证伪条件（Kill Criteria） | 结构化研究报告、Dashboard 7.2（`.json` + `.md`） |
+| **高层意图门面（Python CLI）** | 六大高频意图收敛（探针、财报包、看板归档、主动管线、持仓护栏、到期复核）及底层原子契约校验 | `python -X utf8 scripts/pia.py <intent>` |
+| **纵向行业与历史记忆（本地优先）** | 检索公开公司/产业链既有研究与事件时间线（严禁传入持仓数量/成本） | `Reson-KnowWeave-mcp`（`search_vector_lake`、`search_timeline`） |
+| **公开市场取证（双宿主并发）** | 并发检索最新财报原文、业绩会纪要、竞争格局、监管公告与反方证据 | Antigravity：`run_workflow`（`parallel` + `search_web`）；Pi：`codemode`（`google_search`、`web_search`、`fetch_content`） |
+| **专业投研推演（LLM 核心区）** | 商业模式与护城河拆解、ROIC/SBC 调整后自由现金流审计、预期差、估值锚、产业链传导证伪条件 | 结构化研究报告、Dashboard 7.2（`.json` + SHA-256 紧凑绑定 `.md`） |
 
 ---
 
@@ -33,39 +34,38 @@ description: 开展证券财报估值研究、持仓与观察清单风险审计�
 
 详细命令参数见 [references/command-catalog.md](references/command-catalog.md)。
 
-### 工作流 A：Daily Sync 日常行情与观察边界同步
+### 工作流 A：Daily Sync 日常行情、风险与催化前瞻同步
 详见 [references/daily-sync.md](references/daily-sync.md)。
 - **一键执行闭环**：
   ```powershell
-  # 1. 采集公开披露证据（可选，用于闭合 Thesis 红队门禁）
-  python -X utf8 scripts/pia.py collect-evidence --task-dir <run_dir> --symbols <SYM1> <SYM2> --window-start <ISO> --window-end <ISO>
-  # 2. 执行固定时点 Daily Run 并自动渲染报告（支持主源 Yahoo + 腾讯/备用源无缝权重计算）
-  python -X utf8 scripts/pia.py daily-run --positions-file <positions.json> --task-dir <run_dir> --dashboard-root <dash_dir> --render-report
+  # 1. 扫描未来 14 天内即将到期的财报/催化与待复盘触发器（可配合 /schedule 登记周期提醒）
+  python -X utf8 scripts/pia.py review due --thesis-ledger <thesis_ledger.json> --trigger-ledger <trigger_ledger.jsonl> --lookahead-days 14
+  # 2. 执行固定时点 Daily Run（内置热驻留进程池，支持 --auto-risk-history 自动拉取本币穿透风险序列并渲染报告）
+  python -X utf8 scripts/pia.py daily-run --positions-file <positions.json> --task-dir <run_dir> --dashboard-root <dash_dir> --holiday-calendar-file references/market_holidays_2026_2027_multi.json --auto-risk-history --render-report
   ```
-- **范围控制**：`--analysis-scope all`（默认，含零股未购观察清单双轨研究）或 `held_only`（仅实仓）；支持 `--holiday-calendar-file references/market_holidays_sse_szse_2026.json` 放宽法定休市日行情时效。
+- **范围与跨市场控制**：覆盖 A 股（沪深京 `.SS`/`.SZ`/`.BJ` 及 B 股）、港股多柜台（`HKD`/`CNY`/`USD`）与美股（含 ADR 换算比）；`--analysis-scope all`（默认，含零股未购观察清单）或 `held_only`（仅实仓）。
 
-### 工作流 B：个股与 ETF 深度投研（Company & ETF Research）
+### 工作流 B：个股、ETF 与场外基金深度投研
 详见 [references/company-research.md](references/company-research.md) 与 [references/p1p2-research-workflow.md](references/p1p2-research-workflow.md)。
 1. **快速事实与披露探针（局部任务）**：
-   - 用户仅要求查询某标的的**基础事实与披露**时，直接调用 `pia.py research`、`pia.py edgar-fundamentals` 或 `yf.py`，**不要求 Brief、预期差或公司估值**，交付时明确标注为局部数据核查，**不得称为完整深度研究**。
-2. **完整深度个股/ETF 研究**：
-   - **定量数据采集**：
-     - 美股财务与披露：`pia.py edgar-fundamentals <SYM> --as-of <YYYY-MM-DD> --artifact-dir <dir>` 与 `pia.py research --symbol <SYM> [--allow-foreign-issuer]`；
-     - 多市场行情与指标：`python -X utf8 scripts/yf.py <SYM> --cache-dir <cache_dir> --json`（A 股补充指标可结合 `akshare_fetcher.py`；ETF 净值与历史完整性使用 `pia.py etf-packet`）。
-   - **公开定性取证**：使用 Pi `codemode` 并发调用 `google_search` / `web_search` 与 `fetch_content` 抓取最新财报电话会、行业竞争动态与看空反例。
-   - **财务诊断与研究合成**：
-     - 运行 `pia.py fact-prepare` $\rightarrow$ `pia.py fundamental-diagnostic` $\rightarrow$ `pia.py research-workflow`；
-     - 撰写/更新 Dashboard 时，通过 `dashboard_gate.py` 与 `dashboard_math_gate.py` 双门校验后使用 `save_dashboard.py` 持久化。
+   - 用户仅要求查询某标的的**基础事实与披露**（含实时/缓存行情）时，直接调用 `pia.py probe --symbol <SYM> [--market US|CN|HK] [--allow-foreign-issuer]`，**不要求 Brief、预期差或公司估值**，交付时明确标注为局部数据核查，**不得称为完整深度研究**。
+2. **完整深度个股/ETF/基金研究**：
+   - **一键数据包组装**：运行 `pia.py company-pack --symbol <SYM> --as-of <YYYY-MM-DD> --task-dir <dir> [--thesis-ledger <file>] [--guidance-ledger <file>]`，自动采集行情快照、SEC EDGAR 点时财务（含 `us-gaap`/`ifrs-full`、营收、CapEx、SBC 调整后 FCF 与同期末对齐 ROE）及管理层指引兑现历史（A 股补充指标可结合 `akshare_fetcher.py`，场外基金净值使用 `fund_nav_ledger.py`，ETF 历史完整性使用 `pia.py etf-packet`）。
+   - **本地知识湖与公开定性取证**：先查 `KnowWeave` 既有行业/公司脉络，再并发抓取最新财报电话会、竞争动态与看空反例；管理层定量承诺通过 `management_claim_tracker.py --append-ledger` 持续追踪口径漂移（`metric_definition_drift`）。
+   - **看板门禁与零双倍税归档**：运行 `pia.py dashboard-commit <dashboard.json> --dashboard-root <dash_dir> --compact-markdown --append-journal`，自动串联 `dashboard_gate`（7.2 严格契约）、`dashboard_math_gate`、紧凑 SHA-256 绑定归档与复盘日志追加。
 
-### 工作流 C：持仓全景与未购观察清单审计（Portfolio & Watchlist Audit）
+### 工作流 C：持仓维护、穿透护栏与未购观察清单审计
 详见 [references/portfolio-audit.md](references/portfolio-audit.md)。
-- 结合 `pia.py portfolio-audit`、`rebalance_weights.py`、`watchlist_gate.py`、`pia.py risk-diagnostic` 与 `pia.py dilution`（A 股股本稀释/回购经济变动评估），全面审查组合集中度、单标的权重偏离、汇率暴露与基本面破位信号。
+- **持仓初始化与券商对账**：`pia.py positions --positions-file <positions.json> [--init] [--csv <export.csv>] [--cash-cny <n>] [--cash-usd <n>] [--cash-hkd <n>] [--employer-sector <tag>] [--monthly-expense <n>]`，支持中英文券商表头合并，并逐项核查发行人穿透上限（单发行人 ≤ 30%、前三大 ≤ 65%）、应急现金流跑道与雇主行业重叠敞口（≤ 15%）。
+- **本币风险、ETF 覆核与公司行为对账**：`pia.py risk-diagnostic`（支持 UTF-8 BOM 容错、`--fx-history` 外币资产本币波动合成与 `--return-horizon-days 5` 跨时区周频协方差）、`pia.py dilution`（A 股股本稀释/回购评估）；A 股 ETF 分红/拆合覆核包优先使用 `pia_etf_packet.py auto-cn-etf --symbol <SYM> --as-of-date <YYYY-MM-DD> --task-dir <dir>`（或 `coverage-probe --channel akshare_cn_etf`），批量个股/ETF 分红送转对账使用 `pia.py reconcile-actions --symbol <SYM> ... --start-date <YYYY-MM-DD> --end-date <YYYY-MM-DD>`。
 
 ### 工作流 D：主动机会筛选与组合构建（Active Research / Rank & Yank）
 详见 [references/active-research.md](references/active-research.md)。
-- 遵循四阶段不可变交接链：`pia.py alpha-validate` $\rightarrow$ `pia.py alpha-scan`（Rank & Yank 关注池）$\rightarrow$ `pia.py portfolio-construct` $\rightarrow$ `pia.py rebalance-proposal`。
+- **一键四阶段收敛**：`pia.py active-pipeline --package <pkg.json> --promotion-policy <p1.json> --scan-policy <p2.json> --construction-policy <p3.json> --proposal-policy <p4.json> --task-dir <dir>`，顺序执行 `alpha-validate` $\rightarrow$ `alpha-scan`（保守下界排序）$\rightarrow$ `portfolio-construct`（ERC + 近端软阈值稀疏换手控制）$\rightarrow$ `rebalance-proposal`，任一门禁未过立即失败关闭。
+- **免费数据 PIT 硬边界**：仅基于现存持仓的免费行情严禁伪造 `survivorship_bias_control: true`；若无付费/机构级含退市 PIT 投资域库，`alpha-validate` 必须保持 `experimental_only` 阻断下游，并自动切换为“全覆盖 `risk-diagnostic` + `scenario` 压力测试”交付。
 
-### 工作流 E：情景压力测试与投资判断复盘（Scenario & Calibration）
-详见 [references/calibration.md](references/calibration.md)。
-- **压力测试**：`pia.py scenario --portfolio <file> --assumptions <file> --output <out.json>`；
-- **预期反馈与校准复盘**：`pia.py expectation-feedback`、`pia.py calibrate`、`pia.py history {index,diff}` 与 `pia.py trigger-ledger`。
+### 工作流 E：情景压力测试、产业链传导验证与复盘校准
+详见 [references/calibration.md](references/calibration.md) 与 [references/research-loop.md](references/research-loop.md)。
+- **压力测试**：`pia.py scenario <portfolio.json> <assumptions.json> [--output <out.json>]`；
+- **产业链交叉验证**：`pia.py research-loop` 与 `pia_thesis_ledger.py` 支持在 `watch_entities` 声明上下游/竞品代码（如 `TSM` 月度营收或竞品集采事件），直接绑定验证目标持仓的证伪条件；
+- **复盘校准与双宿主独立复核**：`pia.py review calibrate --journal-path <jsonl> --output-path <out.md>`（含跳空止损成交修正与时间聚类有效独立样本量 $N_{\text{eff}}$ 折算）及 `pia.py review pack --lane <lane> --run-dir <dir> --host antigravity|pi`。

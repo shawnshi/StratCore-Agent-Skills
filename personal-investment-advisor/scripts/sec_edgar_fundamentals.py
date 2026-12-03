@@ -24,31 +24,64 @@ RESERVED_EMAIL_DOMAINS = {
     "localhost",
 }
 EMAIL_PATTERN = re.compile(r"[A-Z0-9._%+-]+@([A-Z0-9.-]+)", re.IGNORECASE)
+ANNUAL_FORMS = {"10-K", "10-K/A", "20-F", "20-F/A", "40-F", "40-F/A"}
+INSTANT_FORMS = ANNUAL_FORMS | {"10-Q", "10-Q/A", "6-K", "6-K/A"}
+TAXONOMIES = ("us-gaap", "ifrs-full")
+
 TAG_CANDIDATES = {
     "diluted_eps": (
         "EarningsPerShareDiluted",
         "EarningsPerShareBasicAndDiluted",
         "IncomeLossFromContinuingOperationsPerDilutedShare",
+        "DilutedEarningsLossPerShare",
     ),
     "net_income": (
         "NetIncomeLoss",
         "NetIncomeLossAttributableToParent",
         "ProfitLoss",
         "NetIncomeLossAvailableToCommonStockholdersBasic",
+        "ProfitLossAttributableToOwnersOfParent",
     ),
     "stockholders_equity": (
         "StockholdersEquity",
         "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
         "StockholdersEquityAttributableToParent",
+        "EquityAttributableToOwnersOfParent",
+        "Equity",
     ),
     "operating_cash_flow": (
         "NetCashProvidedByUsedInOperatingActivities",
         "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+        "CashFlowsFromUsedInOperatingActivities",
     ),
     "diluted_shares": (
         "WeightedAverageNumberOfDilutedSharesOutstanding",
         "WeightedAverageNumberOfSharesOutstandingDiluted",
+        "AdjustedWeightedAverageShares",
         "WeightedAverageNumberOfSharesOutstandingBasic",
+    ),
+}
+SUPPLEMENTAL_TAG_CANDIDATES = {
+    "revenue": (
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "Revenues",
+        "SalesRevenueNet",
+        "SalesRevenueGoodsNet",
+        "Revenue",
+    ),
+    "capital_expenditure": (
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+        "PaymentsToAcquireProductiveAssets",
+        "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+    ),
+    "share_based_compensation": (
+        "ShareBasedCompensation",
+        "AllocatedShareBasedCompensationExpense",
+        "ExpenseFromSharebasedPaymentTransactionsInWhichGoodsOrServicesReceivedDidNotQualifyForRecognitionAsAssets",
+    ),
+    "basic_shares": (
+        "WeightedAverageNumberOfSharesOutstandingBasic",
+        "WeightedAverageShares",
     ),
 }
 PREFERRED_UNITS = {
@@ -57,6 +90,10 @@ PREFERRED_UNITS = {
     "stockholders_equity": ("USD",),
     "operating_cash_flow": ("USD",),
     "diluted_shares": ("shares",),
+    "revenue": ("USD",),
+    "capital_expenditure": ("USD",),
+    "share_based_compensation": ("USD",),
+    "basic_shares": ("shares",),
 }
 
 
@@ -137,36 +174,57 @@ def _fact_payload(tag: str, unit: str, fact: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _merged_concepts(facts_root: Any, us_gaap_override: dict[str, Any] | None = None) -> dict[str, dict[str, Any]]:
+    if us_gaap_override is not None:
+        return us_gaap_override
+    if not isinstance(facts_root, dict):
+        return {}
+    merged: dict[str, dict[str, Any]] = {}
+    for taxonomy in reversed(TAXONOMIES):
+        ns = facts_root.get(taxonomy)
+        if isinstance(ns, dict):
+            for tag, concept in ns.items():
+                if isinstance(concept, dict):
+                    merged[tag] = concept
+    return merged
+
+
 def _latest_annual_fact(
     us_gaap: dict[str, Any],
     candidates: tuple[str, ...],
     preferred_units: tuple[str, ...],
     as_of: date | datetime,
+    *,
+    target_period_end: str | None = None,
 ) -> dict[str, Any] | None:
     cutoff = _filed_cutoff(as_of)
-    for tag in candidates:
+    pooled: list[tuple[date, date, int, int, str, str, dict[str, Any]]] = []
+    for tag_rank, tag in enumerate(candidates):
         concept = us_gaap.get(tag)
         if not isinstance(concept, dict):
             continue
-        eligible: list[tuple[date, date, str, dict[str, Any]]] = []
-        for unit, facts in _unit_lists(concept, preferred_units):
+        for unit_rank, (unit, facts) in enumerate(_unit_lists(concept, preferred_units)):
             for raw in facts:
                 if not isinstance(raw, dict) or raw.get("val") is None:
+                    continue
+                if any(k in raw for k in ("segment", "dimensions")):
                     continue
                 start = _parse_date(raw.get("start"))
                 end = _parse_date(raw.get("end"))
                 filed = _parse_date(raw.get("filed"))
                 if start is None or end is None or filed is None or filed > cutoff:
                     continue
-                if raw.get("form") not in {"10-K", "10-K/A"}:
+                if raw.get("form") not in ANNUAL_FORMS:
                     continue
                 if not 250 <= (end - start).days <= 430:
                     continue
-                eligible.append((end, filed, unit, raw))
-        if eligible:
-            _, _, unit, fact = max(eligible, key=lambda item: (item[0], item[1]))
-            return _fact_payload(tag, unit, fact)
-    return None
+                if target_period_end is not None and raw.get("end") != target_period_end:
+                    continue
+                pooled.append((end, filed, -tag_rank, -unit_rank, tag, unit, raw))
+    if not pooled:
+        return None
+    _, _, _, _, tag, unit, fact = max(pooled, key=lambda item: (item[0], item[1], item[2], item[3]))
+    return _fact_payload(tag, unit, fact)
 
 
 def _latest_instant_fact(
@@ -174,28 +232,36 @@ def _latest_instant_fact(
     candidates: tuple[str, ...],
     preferred_units: tuple[str, ...],
     as_of: date | datetime,
+    *,
+    forms: set[str] | None = None,
+    target_period_end: str | None = None,
 ) -> dict[str, Any] | None:
     cutoff = _filed_cutoff(as_of)
-    for tag in candidates:
+    allowed_forms = forms if forms is not None else INSTANT_FORMS
+    pooled: list[tuple[date, date, int, int, str, str, dict[str, Any]]] = []
+    for tag_rank, tag in enumerate(candidates):
         concept = us_gaap.get(tag)
         if not isinstance(concept, dict):
             continue
-        eligible: list[tuple[date, date, str, dict[str, Any]]] = []
-        for unit, facts in _unit_lists(concept, preferred_units):
+        for unit_rank, (unit, facts) in enumerate(_unit_lists(concept, preferred_units)):
             for raw in facts:
                 if not isinstance(raw, dict) or raw.get("val") is None or raw.get("start"):
+                    continue
+                if any(k in raw for k in ("segment", "dimensions")):
                     continue
                 end = _parse_date(raw.get("end"))
                 filed = _parse_date(raw.get("filed"))
                 if end is None or filed is None or filed > cutoff:
                     continue
-                if raw.get("form") not in {"10-K", "10-K/A", "10-Q", "10-Q/A"}:
+                if raw.get("form") not in allowed_forms:
                     continue
-                eligible.append((end, filed, unit, raw))
-        if eligible:
-            _, _, unit, fact = max(eligible, key=lambda item: (item[0], item[1]))
-            return _fact_payload(tag, unit, fact)
-    return None
+                if target_period_end is not None and raw.get("end") != target_period_end:
+                    continue
+                pooled.append((end, filed, -tag_rank, -unit_rank, tag, unit, raw))
+    if not pooled:
+        return None
+    _, _, _, _, tag, unit, fact = max(pooled, key=lambda item: (item[0], item[1], item[2], item[3]))
+    return _fact_payload(tag, unit, fact)
 
 
 def extract_company_snapshot(
@@ -209,21 +275,53 @@ def extract_company_snapshot(
 ) -> dict[str, Any]:
     _validate_as_of(as_of, datetime.now(timezone.utc))
     facts_root = companyfacts.get("facts")
-    us_gaap = facts_root.get("us-gaap", {}) if isinstance(facts_root, dict) else {}
+    concepts = _merged_concepts(facts_root)
     selected: dict[str, Any] = {}
     for name in ("diluted_eps", "net_income", "operating_cash_flow", "diluted_shares"):
         selected[name] = _latest_annual_fact(
-            us_gaap,
+            concepts,
             TAG_CANDIDATES[name],
             PREFERRED_UNITS[name],
             as_of,
         )
-    selected["stockholders_equity"] = _latest_instant_fact(
-        us_gaap,
+    annual_end = (
+        selected["net_income"].get("period_end")
+        if isinstance(selected.get("net_income"), dict)
+        else None
+    )
+    aligned_equity = (
+        _latest_instant_fact(
+            concepts,
+            TAG_CANDIDATES["stockholders_equity"],
+            PREFERRED_UNITS["stockholders_equity"],
+            as_of,
+            forms=ANNUAL_FORMS,
+            target_period_end=annual_end,
+        )
+        if annual_end
+        else None
+    )
+    latest_any_equity = _latest_instant_fact(
+        concepts,
         TAG_CANDIDATES["stockholders_equity"],
         PREFERRED_UNITS["stockholders_equity"],
         as_of,
     )
+    selected["stockholders_equity"] = aligned_equity if aligned_equity is not None else latest_any_equity
+
+    supplemental: dict[str, Any] = {}
+    for name, tags in SUPPLEMENTAL_TAG_CANDIDATES.items():
+        fact = _latest_annual_fact(
+            concepts,
+            tags,
+            PREFERRED_UNITS[name],
+            as_of,
+            target_period_end=annual_end,
+        ) or _latest_annual_fact(concepts, tags, PREFERRED_UNITS[name], as_of)
+        if fact is not None:
+            supplemental[name] = fact
+    if latest_any_equity is not None:
+        supplemental["latest_instant_equity"] = latest_any_equity
     missing = sorted(
         name
         for name, fact in selected.items()
@@ -251,7 +349,7 @@ def extract_company_snapshot(
             continue
         aligned = numerator["period_end"] == denominator["period_end"]
         if equity_ratio:
-            aligned = aligned and denominator["form"] in {"10-K", "10-K/A"}
+            aligned = aligned and denominator["form"] in ANNUAL_FORMS
         else:
             aligned = aligned and numerator["period_start"] == denominator["period_start"]
         if not aligned:
@@ -266,6 +364,38 @@ def extract_company_snapshot(
             continue
         derived[metric] = value
         derived_units[metric] = "ratio" if equity_ratio else f"{currency}/shares"
+
+    supplemental_derived: dict[str, float] = {}
+    ocf_fact = selected.get("operating_cash_flow")
+    capex_fact = supplemental.get("capital_expenditure")
+    sbc_fact = supplemental.get("share_based_compensation")
+    if (
+        isinstance(ocf_fact, dict)
+        and isinstance(capex_fact, dict)
+        and ocf_fact.get("period_end") == capex_fact.get("period_end")
+        and ocf_fact.get("unit") == capex_fact.get("unit")
+        and isinstance(ocf_fact.get("value"), (int, float))
+        and isinstance(capex_fact.get("value"), (int, float))
+    ):
+        fcf = float(ocf_fact["value"]) - abs(float(capex_fact["value"]))
+        if math.isfinite(fcf):
+            supplemental_derived["free_cash_flow"] = fcf
+            if (
+                isinstance(sbc_fact, dict)
+                and sbc_fact.get("period_end") == ocf_fact.get("period_end")
+                and sbc_fact.get("unit") == ocf_fact.get("unit")
+                and isinstance(sbc_fact.get("value"), (int, float))
+            ):
+                sbc_fcf = fcf - float(sbc_fact["value"])
+                if math.isfinite(sbc_fcf):
+                    supplemental_derived["sbc_adjusted_fcf"] = sbc_fcf
+
+    shares_fact = selected.get("diluted_shares")
+    diluted_basis = (
+        "basic_fallback"
+        if isinstance(shares_fact, dict) and shares_fact.get("concept") == "WeightedAverageNumberOfSharesOutstandingBasic"
+        else "diluted"
+    )
     complete = not missing and not unavailable
     return {
         "symbol": symbol,
@@ -282,8 +412,11 @@ def extract_company_snapshot(
             "filed_date_before_cutoff_day" if isinstance(as_of, datetime) else "filed_date"
         ),
         "cutoff_day_complete": False,
+        "diluted_shares_basis": diluted_basis,
         "facts": selected,
+        "supplemental_facts": supplemental,
         "derived": derived,
+        "supplemental_derived": supplemental_derived,
         "derived_units": derived_units,
         "unavailable_derivations": unavailable,
         "missing_facts": missing,

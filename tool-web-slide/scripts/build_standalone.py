@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """
-Zero-Token-Waste Deck Compiler for tool-web-slide (v3.1 Six-Pillar Keynote × Consulting × MWG 1.0 Edition).
-Enhancements in v3.1:
-1. WebP Next-Gen Stage Background Compression: encodes 1920x1080 cover/closing backgrounds as WebP (`image/webp`,
-   quality=82) with automatic progressive JPEG fallback, cutting standalone HTML payload by ~35%-50%.
-2. Single-Node `.keynote-bg-stage` + Root `color-scheme` Sync: emits unified stage background nodes in JSON mode
-   while preserving full CSS parity for legacy `.keynote-bg-dark` / `.keynote-bg-light` slides.
-3. Supports `themeMode` (`dark` | `light` | `system`) on both `<html>` and `<body>` alongside `<meta name="color-scheme">`.
+Zero-Token-Waste Deck Compiler for tool-web-slide (v3.2 Six-Pillar Keynote × Consulting × MWG 1.0 Edition).
+Enhancements in v3.2:
+1. 4-Tier Optical Width Calibration: distinguishes CJK ideographs (1.0), wide uppercase Latin M/W/% (0.86),
+   standard uppercase A-Z (0.76), digits/lowercase (0.56), and narrow glyphs (0.34) with an 8% cross-OS font slack,
+   scaling `.is-single-line` hero titles across 4 tiers (default -> .is-title-md -> .is-title-lg -> .is-title-xl).
+2. Compile-Time Figure-Unit Non-Breaking Guard: binds separated numbers and adjacent units/quantifiers (e.g. `31.5 %`,
+   `1,280 万`, `40 ms`, `Stage 7`) into `<span class="nowrap">...</span>` outside `<svg>`/`<script>`/`<style>`/`<h1>`
+   so figures never split across two lines in narrow cards.
+3. Reversible Project-Dir Stage Background Reloading: restores `stageBgs` from `deck.config.json` produced by
+   `unpack_deck.py` for lossless `HTML -> unpack -> surgical slide edit -> standalone HTML` round-trips.
 """
 
 from __future__ import annotations
 import argparse
 import base64
 import hashlib
+from html.parser import HTMLParser
 import io
 import json
 import mimetypes
@@ -24,7 +28,9 @@ from typing import Any
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _cdp_host  # noqa: E402
 import svg_charts  # noqa: E402
+import unpack_deck  # noqa: E402
 
 THEME_STYLESHEETS = {
     "swiss": ["assets/core.css"],
@@ -42,39 +48,152 @@ CHART_TAG_RE = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 
-LOCAL_SRC_RE = re.compile(r'((?:src|href)=["\'])([^"\']+)(["\'])')
-CSS_URL_RE = re.compile(r'(url\(\s*["\']?)([^"\')]+)(["\']?\s*\))')
-CJK_RE = re.compile(r"[\u2E80-\u9FFF\uF900-\uFAFF]")
+LOCAL_SRC_RE = re.compile(r'((?:src|href)=)(["\'])(.*?)\2', re.DOTALL)
+CSS_URL_RE = re.compile(r'(url\(\s*)(["\']?)([^"\')]+)\2(\s*\))')
+CJK_RE = re.compile(r"[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]")
+WIDE_UPPER_SET = set("MW@%&")
+NARROW_ASCII_SET = set("IJLijlfrt1.,:;'/|()[] ")
 SINGLE_LINE_H1_RE = re.compile(
-    r'(<h1\b[^>]*class=["\'])([^"\']*\bis-single-line\b[^"\']*)(["\'][^>]*>)(.*?)(</h1>)',
+    r'(<h1\b[^>]*class=(["\']))((?:(?!\2).)*?\bis-single-line\b(?:(?!\2).)*?)(\2[^>]*>)(.*?)(</h1>)',
     re.DOTALL | re.IGNORECASE,
 )
 HAMMER_TAG_RE = re.compile(
-    r'(<(?:div|span)\b[^>]*class=["\'])([^"\']*\b(?:c-hammer-mega|c-metric-hammer(?:-sm)?|kn-hammer(?:-sm)?)\b[^"\']*)(["\'][^>]*>)(.*?)(</(?:div|span)>)',
+    r'(<(?:div|span)\b[^>]*class=(["\']))((?:(?!\2).)*?\b(?:c-hammer-mega|c-metric-hammer(?:-sm)?|kn-hammer(?:-sm)?)\b(?:(?!\2).)*?)(\2[^>]*>)(.*?)(</(?:div|span)>)',
     re.DOTALL | re.IGNORECASE,
 )
+SLIDE_LAYOUT_SYNC_RE = re.compile(r"<section\b([^>]*)>", re.IGNORECASE)
 STRIP_INNER_TAGS_RE = re.compile(r"<[^>]+>")
+
+# Matches separated figure + unit/quantifier pairs (e.g. `31.5 %`, `1,280 万`, `40 ms`, `Stage 7`)
+FIGURE_UNIT_SPLIT_RE = re.compile(
+    r"(?<![A-Za-z0-9_/-])"
+    r"([+-]?\d{1,3}(?:,\d{3})*(?:\.\d+)?|\b(?:Stage|Level|Phase|Tier|Grade|EMRAM)\b)"
+    r"([ \t]+)"
+    r"(%|‰|bps|ms|s|sec|min|hr|h|d|wk|mo|yr|x|X|倍|万|亿|元|万元|亿元|秒|分钟|小时|天|个月|年|家|例|项|页|步|层|级|个|\d+\b)"
+    r"(?![A-Za-z0-9_])"
+)
 
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def estimate_optical_units(plain_text: str, safety_slack: float = 1.08) -> float:
+    """Estimate optical width in CJK-character equivalents across mixed CJK + Uppercase/Lowercase Latin strings."""
+    total = 0.0
+    for ch in plain_text:
+        if CJK_RE.match(ch):
+            total += 1.00
+        elif ch in WIDE_UPPER_SET:
+            total += 0.86
+        elif "A" <= ch <= "Z":
+            total += 0.76
+        elif ch in NARROW_ASCII_SET:
+            total += 0.34
+        else:
+            total += 0.56
+    return total * safety_slack
+
+
+class _FigureUnitBinder(HTMLParser):
+    """Safely wrap separated figure-unit pairs in `<span class="nowrap">` inside regular DOM text nodes."""
+
+    SKIP_TAGS = {"script", "style", "svg", "code", "pre", "h1", "textarea"}
+    VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.out: list[str] = []
+        self._skip_stack: list[str] = []
+        self._nowrap_depth = 0
+        self._tag_nowrap_flags: list[bool] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        raw = self.get_starttag_text() or f"<{tag}>"
+        self.out.append(raw)
+        tag_l = tag.lower()
+        if tag_l in self.VOID_TAGS:
+            return
+        if tag_l in self.SKIP_TAGS or self._skip_stack:
+            self._skip_stack.append(tag_l)
+            self._tag_nowrap_flags.append(False)
+            return
+        cls_str = dict((k.lower(), v or "") for k, v in attrs).get("class", "")
+        has_nw = "nowrap" in cls_str.split()
+        self._tag_nowrap_flags.append(has_nw)
+        if has_nw:
+            self._nowrap_depth += 1
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.out.append(self.get_starttag_text() or f"<{tag}/>")
+
+    def handle_endtag(self, tag: str) -> None:
+        self.out.append(f"</{tag}>")
+        tag_l = tag.lower()
+        if tag_l in self.VOID_TAGS:
+            return
+        if self._skip_stack:
+            self._skip_stack.pop()
+        if self._tag_nowrap_flags:
+            if self._tag_nowrap_flags.pop() and self._nowrap_depth > 0:
+                self._nowrap_depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_stack or self._nowrap_depth > 0 or not data.strip():
+            self.out.append(data)
+            return
+        replaced = FIGURE_UNIT_SPLIT_RE.sub(r'<span class="nowrap">\1\2\3</span>', data)
+        self.out.append(replaced)
+
+    def handle_entityref(self, name: str) -> None:
+        self.out.append(f"&{name};")
+
+    def handle_charref(self, name: str) -> None:
+        self.out.append(f"&#{name};")
+
+    def handle_comment(self, data: str) -> None:
+        self.out.append(f"<!--{data}-->")
+
+
+def _sync_slide_layout_class(html_fragment: str) -> str:
+    """Ensure `<section class="slide" data-layout="X">` carries `.layout-X` so CSS layout selectors always match."""
+    def _sec_repl(m: re.Match[str]) -> str:
+        attrs = m.group(1)
+        cls_m = re.search(r'class=(["\'])(.*?)\1', attrs, re.IGNORECASE | re.DOTALL)
+        lyt_m = re.search(r'data-layout=(["\'])(.*?)\1', attrs, re.IGNORECASE | re.DOTALL)
+        if not cls_m or not lyt_m:
+            return m.group(0)
+        classes = cls_m.group(2).split()
+        if "slide" not in classes:
+            return m.group(0)
+        lyt_cls = f"layout-{lyt_m.group(2).strip()}"
+        if lyt_m.group(2).strip() and lyt_cls not in classes:
+            classes.append(lyt_cls)
+            q = cls_m.group(1)
+            new_cls_attr = f"class={q}{' '.join(classes)}{q}"
+            attrs = attrs[:cls_m.start()] + new_cls_attr + attrs[cls_m.end():]
+        return f"<section{attrs}>"
+
+    return SLIDE_LAYOUT_SYNC_RE.sub(_sec_repl, html_fragment, count=1)
+
+
 def stamp_optical_typography_classes(html_fragment: str) -> str:
-    """Stamp length-adaptive hero title classes and CJK-safe hammer classes at compile time."""
+    """Stamp 4-tier length-adaptive hero title classes, CJK-safe hammer classes, layout classes, and figure-unit nowrap spans."""
     def _h1_repl(m: re.Match[str]) -> str:
-        p1, cls_str, p3, inner, p5 = m.groups()
+        p1, _q, cls_str, p3, inner, p5 = m.groups()
         plain = STRIP_INNER_TAGS_RE.sub("", inner).strip()
-        units = sum(1.0 if CJK_RE.match(ch) else 0.56 for ch in plain)
-        tokens = [c for c in cls_str.split() if c not in ("is-title-md", "is-title-lg")]
-        if units > 22.0:
+        units = estimate_optical_units(plain)
+        tokens = [c for c in cls_str.split() if c not in ("is-title-md", "is-title-lg", "is-title-xl")]
+        if units > 26.0:
+            tokens.append("is-title-xl")
+        elif units > 21.0:
             tokens.append("is-title-lg")
-        elif units > 16.5:
+        elif units > 16.0:
             tokens.append("is-title-md")
         return f"{p1}{' '.join(tokens)}{p3}{inner}{p5}"
 
     def _hammer_repl(m: re.Match[str]) -> str:
-        p1, cls_str, p3, inner, p5 = m.groups()
+        p1, _q, cls_str, p3, inner, p5 = m.groups()
         direct_only = re.sub(r"<small\b[^>]*>.*?</small>", "", inner, flags=re.DOTALL | re.IGNORECASE)
         plain = STRIP_INNER_TAGS_RE.sub("", direct_only).strip()
         tokens = cls_str.split()
@@ -82,8 +201,12 @@ def stamp_optical_typography_classes(html_fragment: str) -> str:
             tokens.append("is-cjk-hammer")
         return f"{p1}{' '.join(tokens)}{p3}{inner}{p5}"
 
-    out = SINGLE_LINE_H1_RE.sub(_h1_repl, html_fragment)
-    return HAMMER_TAG_RE.sub(_hammer_repl, out)
+    out = _sync_slide_layout_class(html_fragment)
+    out = SINGLE_LINE_H1_RE.sub(_h1_repl, out)
+    out = HAMMER_TAG_RE.sub(_hammer_repl, out)
+    binder = _FigureUnitBinder()
+    binder.feed(out)
+    return "".join(binder.out)
 
 
 def encode_compressed_bg_uri(img_path: Path, quality: int = 82) -> str:
@@ -149,28 +272,40 @@ def expand_embedded_charts(html_fragment: str) -> str:
     return CHART_TAG_RE.sub(_repl, html_fragment)
 
 
-def inline_local_media(text: str, base_dir: Path) -> str:
-    """Convert relative image/media paths inside HTML src/href or CSS url(...) into Base64 data URIs."""
+def _resolve_contained_media(url: str, base_dir: Path, allowed_root: Path) -> Path | None:
+    candidate = (base_dir / url).resolve()
+    root_real = allowed_root.resolve()
+    if not candidate.is_relative_to(root_real):
+        raise ValueError(
+            f"Blocked local media path traversal outside {root_real}: {url!r} -> {candidate}"
+        )
+    return candidate if candidate.is_file() else None
+
+
+def inline_local_media(text: str, base_dir: Path, allowed_root: Path | None = None) -> str:
+    """Convert relative image/media paths inside HTML src/href or CSS url(...) into Base64 data URIs with containment checks."""
+    sandbox_root = allowed_root or base_dir
+
     def _attr_repl(match: re.Match[str]) -> str:
-        prefix, url, suffix = match.group(1), match.group(2).strip(), match.group(3)
+        attr_eq, quote, url = match.group(1), match.group(2), match.group(3).strip()
         if url.startswith(("http://", "https://", "data:", "blob:", "#", "mailto:")):
             return match.group(0)
-        candidate = (base_dir / url).resolve()
-        if not candidate.is_file():
+        candidate = _resolve_contained_media(url, base_dir, sandbox_root)
+        if candidate is None:
             return match.group(0)
         mime, _ = mimetypes.guess_type(str(candidate))
         mime = mime or "application/octet-stream"
         b64 = base64.b64encode(candidate.read_bytes()).decode("ascii")
-        return f"{prefix}data:{mime};base64,{b64}{suffix}"
+        return f"{attr_eq}{quote}data:{mime};base64,{b64}{quote}"
 
     def _css_repl(match: re.Match[str]) -> str:
-        prefix, url, suffix = match.group(1), match.group(2).strip(), match.group(3)
+        prefix, quote, url, suffix = match.group(1), match.group(2), match.group(3).strip(), match.group(4)
         if url.startswith(("http://", "https://", "data:", "blob:", "#")):
             return match.group(0)
-        candidate = (base_dir / url).resolve()
-        if not candidate.is_file():
+        candidate = _resolve_contained_media(url, base_dir, sandbox_root)
+        if candidate is None:
             return match.group(0)
-        return f"{prefix}{encode_compressed_bg_uri(candidate)}{suffix}"
+        return f"{prefix}{quote}{encode_compressed_bg_uri(candidate)}{quote}{suffix}"
 
     out = LOCAL_SRC_RE.sub(_attr_repl, text)
     return CSS_URL_RE.sub(_css_repl, out)
@@ -179,7 +314,7 @@ def inline_local_media(text: str, base_dir: Path) -> str:
 def render_json_slide(slide_spec: dict[str, Any], index: int, total: int, org_footer: str) -> str:
     """Compile a structured JSON slide entry when using JSON deck spec input."""
     sid = slide_spec.get("id") or f"slide-{index:02d}"
-    role = slide_spec.get("pageRole", "cover" if index == 1 else "content")
+    role = slide_spec.get("pageRole") or slide_spec.get("role") or ("cover" if index == 1 else "content")
     default_layout = "section-divider" if role == "section" else ("hero" if role in ("cover", "closing") else "split")
     layout = slide_spec.get("layout", default_layout)
     evidence = slide_spec.get("evidence", "none" if role in ("cover", "section", "closing") else "advisory")
@@ -289,9 +424,27 @@ def render_json_slide(slide_spec: dict[str, Any], index: int, total: int, org_fo
     )
 
 
+def _require_contained_file(rel_path: str, base_dir: Path, allowed_root: Path) -> Path:
+    resolved = _resolve_contained_media(rel_path, base_dir, allowed_root)
+    if resolved is None:
+        raise FileNotFoundError(f"Referenced project file not found: {rel_path!r} (under {base_dir})")
+    return resolved
+
+
+def merge_stage_bgs(cli_bgs: dict[str, Path | None], cfg_bgs: dict[str, str] | None, root_dir: Path) -> dict[str, Path | None]:
+    merged = dict(cli_bgs)
+    if cfg_bgs:
+        for k, rel in cfg_bgs.items():
+            if not merged.get(k) and rel:
+                p = _resolve_contained_media(rel, root_dir, root_dir)
+                if p is not None:
+                    merged[k] = p
+    return merged
+
+
 def load_build_inputs(args: argparse.Namespace) -> dict[str, Any]:
     """Load deck metadata and slide sections from --spec JSON, --slides-html, or --project-dir."""
-    cli_bgs = {
+    cli_bgs: dict[str, Path | None] = {
         "cover_dark": Path(args.cover_bg_dark).resolve() if getattr(args, "cover_bg_dark", None) else None,
         "cover_light": Path(args.cover_bg_light).resolve() if getattr(args, "cover_bg_light", None) else None,
         "closing_dark": Path(args.closing_bg_dark).resolve() if getattr(args, "closing_bg_dark", None) else None,
@@ -307,7 +460,7 @@ def load_build_inputs(args: argparse.Namespace) -> dict[str, Any]:
         slides_html_list = []
         for i, item in enumerate(raw_slides, start=1):
             if isinstance(item, str):
-                frag_path = (base_dir / item).resolve()
+                frag_path = _require_contained_file(item, base_dir, base_dir)
                 slides_html_list.append(stamp_optical_typography_classes(expand_embedded_charts(frag_path.read_text(encoding="utf-8"))))
             else:
                 slides_html_list.append(stamp_optical_typography_classes(render_json_slide(item, i, len(raw_slides), org_footer)))
@@ -324,18 +477,24 @@ def load_build_inputs(args: argparse.Namespace) -> dict[str, Any]:
             "deliveryProfile": cfg.get("deliveryProfile", "standard-client"),
             "evidencePolicy": cfg.get("evidencePolicy", "advisory"),
             "offlineRequired": bool(cfg.get("offlineRequired", True)),
-            "designSystemCss": (base_dir / cfg["designSystemCss"]).resolve() if cfg.get("designSystemCss") else None,
-            "stageBgs": cli_bgs,
+            "designSystemCss": (
+                Path(args.design_css).resolve()
+                if args.design_css
+                else (_require_contained_file(cfg["designSystemCss"], base_dir, base_dir) if cfg.get("designSystemCss") else None)
+            ),
+            "stageBgs": merge_stage_bgs(cli_bgs, cfg.get("stageBgs"), base_dir),
             "baseDir": base_dir,
+            "allowedRoot": base_dir,
             "slides": slides_html_list,
         }
 
     if args.slides_html:
         frag_file = Path(args.slides_html).resolve()
-        raw_html = stamp_optical_typography_classes(expand_embedded_charts(frag_file.read_text(encoding="utf-8")))
-        sections = re.findall(r"<section\b[^>]*class=[\"'][^\"']*\bslide\b.*?<\/section>", raw_html, flags=re.DOTALL)
-        if not sections:
+        expanded_html = expand_embedded_charts(frag_file.read_text(encoding="utf-8"))
+        raw_sections = unpack_deck.extract_slide_sections(expanded_html)
+        if not raw_sections:
             raise ValueError(f"No <section class='slide'> blocks found in {frag_file}")
+        sections = [stamp_optical_typography_classes(sec) for sec in raw_sections]
         return {
             "title": args.title or "Presentation Deck",
             "lang": args.lang,
@@ -352,16 +511,24 @@ def load_build_inputs(args: argparse.Namespace) -> dict[str, Any]:
             "designSystemCss": Path(args.design_css).resolve() if args.design_css else None,
             "stageBgs": cli_bgs,
             "baseDir": frag_file.parent,
+            "allowedRoot": frag_file.parent,
             "slides": sections,
         }
 
     if args.project_dir:
         proj = Path(args.project_dir).resolve()
+        proj_real = proj.resolve()
         cfg_file = proj / "deck.config.json"
         cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
-        slides_dir = proj / cfg.get("slides", {}).get("directory", "src/slides")
+        slides_dir_rel = cfg.get("slides", {}).get("directory", "src/slides")
+        slides_dir = (proj / slides_dir_rel).resolve()
+        if not slides_dir.is_relative_to(proj_real):
+            raise ValueError(f"Blocked slides.directory path traversal outside {proj_real}: {slides_dir_rel!r}")
         order = cfg.get("slides", {}).get("order") or sorted(p.name for p in slides_dir.glob("*.html"))
-        sections = [stamp_optical_typography_classes(expand_embedded_charts((slides_dir / name).read_text(encoding="utf-8"))) for name in order]
+        sections = []
+        for name in order:
+            slide_file = _require_contained_file(name, slides_dir, proj_real)
+            sections.append(stamp_optical_typography_classes(expand_embedded_charts(slide_file.read_text(encoding="utf-8"))))
         ds_rel = cfg.get("designSystem", {}).get("stylesheet")
         return {
             "title": cfg.get("title", "Presentation Deck"),
@@ -376,9 +543,14 @@ def load_build_inputs(args: argparse.Namespace) -> dict[str, Any]:
             "deliveryProfile": cfg.get("deliveryProfile", "standard-client"),
             "evidencePolicy": cfg.get("evidencePolicy", "advisory"),
             "offlineRequired": bool(cfg.get("offlineRequired", True)),
-            "designSystemCss": (proj / ds_rel).resolve() if ds_rel else None,
-            "stageBgs": cli_bgs,
+            "designSystemCss": (
+                Path(args.design_css).resolve()
+                if args.design_css
+                else (_require_contained_file(ds_rel, proj, proj_real) if ds_rel else None)
+            ),
+            "stageBgs": merge_stage_bgs(cli_bgs, cfg.get("stageBgs"), proj),
             "baseDir": slides_dir,
+            "allowedRoot": proj,
             "slides": sections,
             "defaultMode": cfg.get("output", {}).get("mode", "standalone"),
             "defaultOutDir": proj / cfg.get("output", {}).get("dir", "dist"),
@@ -398,8 +570,9 @@ def compile_deck(data: dict[str, Any], mode: str, out_path: Path, emit_manifest:
         raise ValueError("Deck must contain at least 1 slide.")
 
     joined_slides = "\n\n    ".join(data["slides"])
+    allowed_root = data.get("allowedRoot") or data["baseDir"]
     if mode == "standalone":
-        joined_slides = inline_local_media(joined_slides, data["baseDir"])
+        joined_slides = inline_local_media(joined_slides, data["baseDir"], allowed_root)
 
     css_files = [SKILL_ROOT / rel for rel in THEME_STYLESHEETS[theme]]
     if data.get("designSystemCss") and Path(data["designSystemCss"]).is_file():
@@ -412,15 +585,15 @@ def compile_deck(data: dict[str, Any], mode: str, out_path: Path, emit_manifest:
     if mode == "standalone":
         style_parts = []
         for p in css_files:
-            css_txt = p.read_text(encoding="utf-8")
+            css_txt = p.read_text(encoding="utf-8").replace("</style", "<\\/style")
             if p == data.get("designSystemCss"):
-                css_txt = inline_local_media(css_txt, p.parent)
+                css_txt = inline_local_media(css_txt, p.parent, allowed_root)
             style_parts.append(f'<style data-web-slide-asset="{p.name}">\n{css_txt}\n  </style>')
         if bg_override_css:
             style_parts.append(f'<style data-web-slide-asset="stage-backgrounds.css">\n{bg_override_css}\n  </style>')
         styles_block = "\n  ".join(style_parts)
         scripts_block = "\n  ".join(
-            f'<script data-web-slide-asset="{p.name}">\n{p.read_text(encoding="utf-8")}\n  </script>'
+            f'<script data-web-slide-asset="{p.name}">\n{p.read_text(encoding="utf-8").replace("</script", "<\\/script")}\n  </script>'
             for p in js_files
         )
     else:
@@ -459,13 +632,13 @@ def compile_deck(data: dict[str, Any], mode: str, out_path: Path, emit_manifest:
         "<!-- WEB_SLIDE_SCRIPTS -->": scripts_block,
     }
 
-    final_html = skeleton
-    for k, v in replacements.items():
-        final_html = final_html.replace(k, v)
-
+    skeleton_pre = skeleton
     if theme_mode == "light":
-        final_html = final_html.replace('class="canvas-mode"', 'class="canvas-mode light-theme"')
-        final_html = final_html.replace('<meta name="color-scheme" content="dark light">', '<meta name="color-scheme" content="light dark">')
+        skeleton_pre = skeleton_pre.replace('<body class="canvas-mode">', '<body class="canvas-mode light-theme">', 1)
+        skeleton_pre = skeleton_pre.replace('<meta name="color-scheme" content="dark light">', '<meta name="color-scheme" content="light dark">', 1)
+
+    token_re = re.compile("|".join(re.escape(k) for k in replacements))
+    final_html = token_re.sub(lambda m: replacements[m.group(0)], skeleton_pre)
 
     if mode == "standalone":
         html_file = out_path if out_path.suffix.lower() == ".html" else (out_path / "index.html")
@@ -478,9 +651,9 @@ def compile_deck(data: dict[str, Any], mode: str, out_path: Path, emit_manifest:
     html_file.write_bytes(html_bytes)
 
     if emit_manifest or mode == "bundle":
-        slide_ids = re.findall(r'data-slide-id=["\']([^"\']+)["\']', joined_slides)
+        slide_ids = [m.group(2) for m in re.finditer(r'data-slide-id=(["\'])(.*?)\1', joined_slides)]
         manifest = {
-            "schemaVersion": "3.1.0",
+            "schemaVersion": "3.2.0",
             "generator": "tool-web-slide/build_standalone.py",
             "baselineTarget": "widely-available",
             "mode": mode,
@@ -509,7 +682,7 @@ def compile_deck(data: dict[str, Any], mode: str, out_path: Path, emit_manifest:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Compile slide fragments or JSON specs into a Standalone HTML Deck (v3.1 MWG).")
+    parser = argparse.ArgumentParser(description="Compile slide fragments or JSON specs into a Standalone HTML Deck (v3.2 MWG).")
     parser.add_argument("--spec", help="Path to deck JSON specification file.")
     parser.add_argument("--slides-html", help="Path to HTML file containing <section class='slide'> blocks.")
     parser.add_argument("--project-dir", help="Path to project directory containing deck.config.json.")
@@ -522,11 +695,12 @@ def main() -> None:
     parser.add_argument("--cover-bg-light", help="Optional 16:9 cover light-mode background image (WebP compressed & inlined).")
     parser.add_argument("--closing-bg-dark", help="Optional 16:9 closing dark-mode background image (WebP compressed & inlined).")
     parser.add_argument("--closing-bg-light", help="Optional 16:9 closing light-mode background image (WebP compressed & inlined).")
-    parser.add_argument("--mode", default="standalone", choices=["standalone", "bundle"])
+    parser.add_argument("--mode", default=None, choices=["standalone", "bundle"], help="Output mode (defaults to deck.config.json output.mode or standalone).")
     parser.add_argument("--out", required=True, help="Output .html file path (standalone) or directory path (bundle).")
     parser.add_argument("--manifest", action="store_true", help="Also emit delivery-manifest.json alongside output.")
     args = parser.parse_args()
 
+    _cdp_host.configure_utf8_stdio()
     inputs = load_build_inputs(args)
     mode = args.mode or inputs.get("defaultMode", "standalone")
     out_file = compile_deck(inputs, mode=mode, out_path=Path(args.out).resolve(), emit_manifest=args.manifest)

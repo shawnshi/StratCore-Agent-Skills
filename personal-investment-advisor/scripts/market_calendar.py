@@ -31,7 +31,7 @@ from typing import Any
 
 SCHEMA_VERSION = "pia_market_holidays_v1"
 OFFICIAL_SOURCE_ROOT = Path(__file__).resolve().parent.parent / "references" / "official_sources"
-MARKETS = ("CN", "US", "SSE", "SZSE")
+MARKETS = ("CN", "US", "HK", "SSE", "SZSE")
 CN_HOLIDAYS = ("元旦", "春节", "清明节", "劳动节", "端午节", "中秋节", "国庆节")
 US_LABELS = (
     "New Year", "Martin Luther King", "Washington", "Good Friday", "Memorial",
@@ -291,13 +291,24 @@ def augment_cn_exchange_table(table: dict[str, Any], raw: bytes, *, exchange: st
     if not isinstance(government, list) or dates != sorted(government):
         raise CalendarError(f"{exchange} notice and existing CN public holiday baseline disagree")
     result = copy.deepcopy(table)
-    result.setdefault("markets", {})[exchange] = {str(year): dates}
-    result.setdefault("sources", []).append({
-        "market": exchange, "kind": "official_exchange_closure_notice",
+    existing_years = dict(result.setdefault("markets", {}).get(exchange) or {})
+    existing_years[str(year)] = dates
+    result["markets"][exchange] = existing_years
+    sources_list = [
+        item for item in result.setdefault("sources", [])
+        if not (isinstance(item, dict)
+                and item.get("kind") == "official_exchange_closure_notice"
+                and item.get("market") == exchange
+                and str(item.get("year") or "") == str(year))
+    ]
+    sources_list.append({
+        "market": exchange, "year": str(year),
+        "kind": "official_exchange_closure_notice",
         "locator": locator, "retrieved_at": retrieved_at,
         "content_sha256": hashlib.sha256(raw).hexdigest(), "parsed_holiday_groups": 7,
         "parsed_days": len(dates),
     })
+    result["sources"] = sources_list
     return result
 
 
@@ -307,7 +318,24 @@ def augment_sse_table(table: dict[str, Any], raw: bytes, *, locator: str,
                                      retrieved_at=retrieved_at)
 
 
-def load_table(path: Path) -> dict[str, Any]:
+def rollover_warnings(table: dict[str, Any],
+                      reference_date: datetime.date | None = None,
+                      *, lookahead_days: int = 45) -> list[str]:
+    """Emit proactive warnings when year-end rollover is within lookahead_days."""
+    today = reference_date or datetime.datetime.now(datetime.timezone.utc).date()
+    year_end = datetime.date(today.year, 12, 31)
+    if (year_end - today).days > lookahead_days:
+        return []
+    next_year = str(today.year + 1)
+    markets = table.get("markets") if isinstance(table.get("markets"), dict) else {}
+    warnings: list[str] = []
+    for mkt, years in sorted(markets.items()):
+        if isinstance(years, dict) and str(today.year) in years and next_year not in years:
+            warnings.append(f"calendar_next_year_missing:{mkt}:{next_year}")
+    return warnings
+
+
+def load_table(path: Path, *, official_sources_dir: Path | None = None) -> dict[str, Any]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError) as exc:
@@ -318,6 +346,8 @@ def load_table(path: Path) -> dict[str, Any]:
     markets = payload.get("markets")
     if not isinstance(sources, list) or not isinstance(markets, dict):
         raise CalendarError("holiday table sources and markets must be structured")
+    source_root = Path(official_sources_dir) if official_sources_dir else OFFICIAL_SOURCE_ROOT
+    verified_exchange_years: set[tuple[str, str]] = set()
     for source in sources:
         if not isinstance(source, dict) or source.get("kind") != "official_exchange_closure_notice":
             continue
@@ -325,12 +355,18 @@ def load_table(path: Path) -> dict[str, Any]:
         years = markets.get(exchange) if isinstance(exchange, str) else None
         if not isinstance(exchange, str) or exchange not in EXCHANGE_NOTICES:
             raise CalendarError("unsupported official exchange source")
-        if not isinstance(years, dict) or len(years) != 1:
-            raise CalendarError("official exchange table must have one supported year")
-        year = next(iter(years))
-        if not re.fullmatch(r"20\d{2}", str(year)):
+        if not isinstance(years, dict) or len(years) < 1:
+            raise CalendarError("official exchange table must have at least one supported year")
+        explicit_year = source.get("year")
+        if explicit_year is not None:
+            year = str(explicit_year)
+        elif len(years) == 1:
+            year = str(next(iter(years)))
+        else:
+            raise CalendarError("multi-year official exchange sources must specify 'year'")
+        if not re.fullmatch(r"20\d{2}", year) or year not in years:
             raise CalendarError("official exchange table year invalid")
-        raw_path = OFFICIAL_SOURCE_ROOT / f"{exchange.lower()}_{year}_holidays.html"
+        raw_path = source_root / f"{exchange.lower()}_{year}_holidays.html"
         if raw_path.is_symlink() or not raw_path.is_file() or raw_path.stat().st_size > 1024 * 1024:
             raise CalendarError("official exchange capture missing or unsafe")
         raw = raw_path.read_bytes()
@@ -339,8 +375,14 @@ def load_table(path: Path) -> dict[str, Any]:
         parsed = augment_cn_exchange_table(payload, raw, exchange=exchange,
                                             locator=source.get("locator"),
                                             retrieved_at=source.get("retrieved_at"))
-        if parsed["markets"][exchange] != years:
+        if parsed["markets"][exchange].get(year) != years.get(year):
             raise CalendarError("official exchange dates differ from captured notice")
+        verified_exchange_years.add((exchange, year))
+    for exchange in EXCHANGE_NOTICES:
+        if exchange in markets and isinstance(markets[exchange], dict):
+            for yr in markets[exchange]:
+                if (exchange, str(yr)) not in verified_exchange_years:
+                    raise CalendarError(f"unverified year {yr} in official exchange market {exchange}")
     return payload
 
 

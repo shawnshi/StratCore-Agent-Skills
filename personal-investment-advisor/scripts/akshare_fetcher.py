@@ -63,7 +63,10 @@ def _provider_frame(provider, symbol, **kwargs):
         frame = ak.stock_cyq_em(symbol=symbol)
     elif provider == "akshare_history":
         import akshare as ak
-        frame = ak.stock_zh_a_hist(symbol=symbol, period="daily", adjust="qfq", **kwargs)
+        hist_fn = getattr(ak, "stock_zh_a_hist", None) or getattr(ak, "stock_zh_a_hist_em", None)
+        if hist_fn is None:
+            raise RuntimeError("akshare provides neither stock_zh_a_hist nor stock_zh_a_hist_em")
+        frame = hist_fn(symbol=symbol, period="daily", adjust="qfq", **kwargs)
     else:
         raise ValueError(f"unsupported isolated provider: {provider}")
     if not isinstance(frame, pd.DataFrame):
@@ -152,7 +155,7 @@ class StandaloneDataFetcher:
         })
 
         df["Date"] = pd.to_datetime(df["Date"])
-        df.set_index("Date", inplace=True)
+        df = df.set_index("Date")
 
         # Return only the necessary columns
         return df[["Open", "High", "Low", "Close", "Volume"]]

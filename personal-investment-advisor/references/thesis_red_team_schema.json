@@ -106,9 +106,13 @@
         "source_tier": {
           "enum": [
             "issuer",
+            "company_primary",
             "exchange",
             "regulator",
             "audited_filing",
+            "annual_audited_filing",
+            "quarterly_filing",
+            "current_report",
             "official_product_data"
           ]
         },

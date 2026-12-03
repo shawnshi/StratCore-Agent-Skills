@@ -16,9 +16,11 @@
 ## 日历与 Garmin 限定读取
 
 1. 正式个人日记默认必须只读获取日记日期及次日日历的最小字段，以及最近 3 天 Garmin 健康摘要。某一来源失败不阻止另一来源在其独立门通过后继续读取；失败关闭仅停止受影响来源，披露缺口后可按保存门保存，不声称完整采集。日历读取顺序固定如下，不得跳步或静默切换数据源：
-   1. 先运行 `gws auth status`。只有命令成功、`auth_method=oauth2`、`token_valid=true`，且授权范围包含 Google Calendar 时，才进入查询；只记录资格状态和稳定原因码，不复制用户标识、客户端标识、令牌或凭据路径。
-   2. 再分别运行 `gws calendar +agenda --today --timezone Asia/Shanghai --format json` 与 `gws calendar +agenda --tomorrow --timezone Asia/Shanghai --format json`。查询结果只投影日期/起止时间、摘要和日历名称；位置、参与人、描述及其他字段仅在用户当前请求明确需要时读取。
-   3. `gws` 不存在、权限检查失败、Calendar scope 缺失、认证失效或查询失败时，立即报告日历证据缺口与稳定原因码；不得自动登录、刷新或修改凭据。
+   1. **Google Calendar（优先检测当前运行时可用工具）**：
+      - 若当前运行环境已安装 Antigravity `gcalendar` 插件，可直接使用 `gcalendar readonly events --date <YYYY-MM-DD> --max 50 --json` 查询日记日期及次日事件；若返回 `no credentials found: run 'gcalendar auth login'` 或需要插件登录，按 `gcalendar` 技能引导用户完成 OAuth 授权后重试。
+      - 在非插件环境或使用 `gws` 时，先运行 `gws auth status`。只有命令成功、`auth_method=oauth2`、`token_valid=true`，且授权范围包含 Google Calendar 时，才进入 `gws calendar +agenda --today/--tomorrow --timezone Asia/Shanghai --format json` 查询；只记录资格状态和稳定原因码，不复制用户标识、客户端标识、令牌或凭据路径。
+   2. 查询结果只投影日期/起止时间、摘要和日历名称；位置、参与人、描述及其他字段仅在用户当前请求明确需要时读取。
+   3. `gcalendar` 与 `gws` 均不可用、权限检查失败、Calendar scope 缺失、认证失效或查询失败时，立即报告日历证据缺口与稳定原因码；不得静默伪造日程。
    4. 禁止自动改用 Outlook COM、Microsoft Graph、Windows 日历或其他日历源。只有用户在当前请求中明确指定并授权其他来源时，才可改用该来源。
 2. Garmin 先通过 canonical `personal-health-analysis` 的依赖预检与数据授权检查，再执行本地读取命令中的 `--source local --allow-health-data`。返回 `partial` 时保留已有证据并披露缺口；返回 `no_data` 时不得伪造观测。
 3. Current-date freshness gate：只有未命中上述同步退出条件、窗口含当前日且必需组件末端陈旧时，允许一次两阶段受控同步（先 `sync_health_data.py sync --dry-run --auto-env` 生成短期计划，通过后再带 `--allow-network --allow-sync --auto-env` 执行）并本地重读；without retry。环境未显式指定时可通过 `--auto-env` 自动回退到 `~/.GarminDb` 与 `personal-health-sync-390` 解释器。同步失败后不得改走实时接口。

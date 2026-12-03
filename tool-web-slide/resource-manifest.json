@@ -1,18 +1,23 @@
 {
   "schema_version": 3,
   "skill": "tool-web-slide",
-  "generated_at": "2026-11-14T07:51:55+08:00",
+  "generated_at": "2026-12-03T09:38:24+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "e0f0317c045a86c8e3db41ea40c92e38c5cc6316d01ee1bc21b1d7b2bb15fd5e",
+  "skill_md_sha256": "81822187f919372c9b00aabc3d009a3be1fc9067a2d6d808cb8fd96a6e98fea6",
   "top_level_files": [
-    "SKILL.md"
+    "SKILL.md",
+    "package.json"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "e0f0317c045a86c8e3db41ea40c92e38c5cc6316d01ee1bc21b1d7b2bb15fd5e"
+      "sha256": "81822187f919372c9b00aabc3d009a3be1fc9067a2d6d808cb8fd96a6e98fea6"
+    },
+    {
+      "path": "package.json",
+      "sha256": "88c6897eea7544b8033167e75db83c58929c5a3167d60cec1eadd38812f3dce3"
     }
   ],
   "top_level_directories": [
@@ -25,7 +30,7 @@
   "resource_directories": [
     {
       "name": "scripts",
-      "file_count": 4
+      "file_count": 10
     },
     {
       "name": "references",
@@ -39,11 +44,11 @@
   "resource_file_hashes": [
     {
       "path": "assets/core.css",
-      "sha256": "18d4e1e97c1fbe7f8e0931c37bdef6b144476a9498342703b38129e602576f5f"
+      "sha256": "348376e4a45753aba20c5b81c0da51fba025463d96ae5e9bfee6de406c356e8e"
     },
     {
       "path": "assets/icon-runtime.js",
-      "sha256": "498072ae5cdd8645709f3e0273fed7ca31012e484c2dd9d8e52431b153715921"
+      "sha256": "be9f3ba58a5f335b852d38bca4db3b8327a71a90fc6d2b2fbb27240fa22e0172"
     },
     {
       "path": "assets/icon.svg",
@@ -51,15 +56,15 @@
     },
     {
       "path": "assets/magazine.css",
-      "sha256": "6d57c181328344b1aa9062e8ac4a600e338ae76402ee599dd4b1da522c715518"
+      "sha256": "1eba7eb37ffed7dce04095d367734db245bf29b9134016aeb921d0bc4475abea"
     },
     {
       "path": "assets/slide-engine.js",
-      "sha256": "4a988a0df182efd19a598e5268f39730ebad2d6013c716e735aa2eaa0e3d1363"
+      "sha256": "d4b03df86254a63f06f1a413de0abc346d43b2fe1e2cba2a62e443a3d33f0db5"
     },
     {
       "path": "assets/winning.css",
-      "sha256": "cf65c98f3acdeee9219619d00bbe2fc5258989e9a6ea4d58643d97187196dcb0"
+      "sha256": "f27e430aa055861ae038307d0f090b9994cf50c2db7e1277eb7249e8f0e8688d"
     },
     {
       "path": "built-in-skills/style-magazine.md",
@@ -71,11 +76,11 @@
     },
     {
       "path": "built-in-skills/style-winning-clinical.md",
-      "sha256": "8a3ffa55cce70801eff968cea9a6bcc6bda2d62c3a6e3c524ea4553c3fa7eea8"
+      "sha256": "0a98d3762bff0237a17fe67a62fbfbcafe5161e2fad9f43af1892853b96bc0ba"
     },
     {
       "path": "built-in-skills/use-design-system.md",
-      "sha256": "50044e1f7121461ea40a69bc94b580f31eba59e2db4a810ab2618241a22ec450"
+      "sha256": "0aa06f52448658ed4573c96512b97497f588a6f53d4c554abba13c5a55cd4a41"
     },
     {
       "path": "references/archetypes/arch-systems.md",
@@ -87,15 +92,15 @@
     },
     {
       "path": "references/archetypes/strategy-models.md",
-      "sha256": "4d7fd7932ef74be85e47e272744ac6ba25e0209befba189faa7ac4b781464e7b"
+      "sha256": "5fdea5fa08f5f9ffbe44491d14e19dd3cb8d38763e1b6a192b3d688770843175"
     },
     {
       "path": "references/components.json",
-      "sha256": "e4296b9eb50119d94a83c42b2c6ddf22dc15753fa28aca62873420ea8a80638e"
+      "sha256": "d5b4b35680d59e9915b2392b751ce818319e49f45432f88bcb747fe65160c893"
     },
     {
       "path": "references/delivery-contract.md",
-      "sha256": "8fb9c6980da6a8348b67bf6e0423de17bed706169cb73b389d8f3738f2183006"
+      "sha256": "806060c89ceac6848f691991ce0e6daa98a9bd7a16dd9a4efc0d9031ab0e2a2b"
     },
     {
       "path": "references/layout-patterns.md",
@@ -103,30 +108,60 @@
     },
     {
       "path": "references/layouts.json",
-      "sha256": "6b463b95acb116067a223b179e0e5e692500b377ffd29ec9bd52de884f4e3c8d"
+      "sha256": "8d66f7fcf279320a31647356f904c8941135f0716991a283edab6d96ffe01212"
+    },
+    {
+      "path": "scripts/_cdp_host.py",
+      "sha256": "1e139ce988498a5d8a3034f332df4d6bf5c35d40c905709536aa1d51caf45fe6"
+    },
+    {
+      "path": "scripts/_ooxml_theme.py",
+      "sha256": "6654e5c3f08e13d611cb8f9bc47ac9328fe043fbb1d90875350976e7fe755b00"
+    },
+    {
+      "path": "scripts/apply_theme.js",
+      "sha256": "1d486fca14e9304796dbb3b144c743b3c5781571efc598b15f1acffd1851717d"
     },
     {
       "path": "scripts/audit_deck.py",
-      "sha256": "63953bdc13b37a4b0f4917915c3dda4f26a71be1483bcaf548b38561125030e8"
+      "sha256": "5f2268fa5e4fe6b8b60f8be4d0aa164965732b5ac73d1592093b77a00e4b2b12"
     },
     {
       "path": "scripts/build_standalone.py",
-      "sha256": "f1926a94cbd57ca5ff96de7b4c85a236127291645a3cd068db3fe0067270f23c"
+      "sha256": "f3c389e2cd5177ba1770525bbe687d6107d01af282b89993a5272d2c8c0f854a"
+    },
+    {
+      "path": "scripts/deck_text.py",
+      "sha256": "6c9fa5f0617ac0dbd745206ba6e37f5d694464ebc3de6746849bb8be4f4dfec0"
+    },
+    {
+      "path": "scripts/export_pptx.py",
+      "sha256": "5887d394bb845161712d1b1582b89ccf4ec06b71e50a5391477ec6c5998473fb"
     },
     {
       "path": "scripts/svg_charts.py",
-      "sha256": "dc26dfb00e576bd0324fd698359f363b8138d9ca168fa03db36c508c0eb53b7e"
+      "sha256": "5c6cf8d84e18eb5afc00ac94ddb29c647d54486285d05af4818b810c3df9140b"
     },
     {
       "path": "scripts/test_web_slide_toolchain.py",
-      "sha256": "9a3608a382ade7b77c827aab6b1f8d9a261392e12fc0283f24a282984f454992"
+      "sha256": "ef921659b55e7df6d8271acf25517fef7a407290b0ed6aed7ac7cf9e02a745dd"
+    },
+    {
+      "path": "scripts/unpack_deck.py",
+      "sha256": "1e1fba88acf10ee1c816507eb461ec94066ca5afdad0cf1a76a689beaf33b8d6"
     },
     {
       "path": "starter-components/index-skeleton.html",
-      "sha256": "52a150a1c336340c1ddfbac8f7be96fc902f2bae54f8be66f65386b59486306d"
+      "sha256": "17a72b999ca0db94843934a3f3241ff177d698622e1aa505d5ec72052f2619f6"
     }
   ],
   "declared_local_dependencies": [
+    {
+      "path": "built-in-skills/style-winning-clinical.md",
+      "exists": true,
+      "resolved_path": "tool-web-slide/built-in-skills/style-winning-clinical.md",
+      "sha256": "0a98d3762bff0237a17fe67a62fbfbcafe5161e2fad9f43af1892853b96bc0ba"
+    },
     {
       "path": "references/archetypes/arch-systems.md",
       "exists": true,
@@ -143,7 +178,7 @@
       "path": "references/archetypes/strategy-models.md",
       "exists": true,
       "resolved_path": "tool-web-slide/references/archetypes/strategy-models.md",
-      "sha256": "4d7fd7932ef74be85e47e272744ac6ba25e0209befba189faa7ac4b781464e7b"
+      "sha256": "5fdea5fa08f5f9ffbe44491d14e19dd3cb8d38763e1b6a192b3d688770843175"
     },
     {
       "path": "references/layout-patterns.md",
@@ -152,22 +187,52 @@
       "sha256": "c947c60235e5af61dd9e2eb43d216c1d1642afe06b6af9e5564769c6e20dd706"
     },
     {
+      "path": "scripts/_ooxml_theme.py",
+      "exists": true,
+      "resolved_path": "tool-web-slide/scripts/_ooxml_theme.py",
+      "sha256": "6654e5c3f08e13d611cb8f9bc47ac9328fe043fbb1d90875350976e7fe755b00"
+    },
+    {
+      "path": "scripts/apply_theme.js",
+      "exists": true,
+      "resolved_path": "tool-web-slide/scripts/apply_theme.js",
+      "sha256": "1d486fca14e9304796dbb3b144c743b3c5781571efc598b15f1acffd1851717d"
+    },
+    {
       "path": "scripts/audit_deck.py",
       "exists": true,
       "resolved_path": "tool-web-slide/scripts/audit_deck.py",
-      "sha256": "63953bdc13b37a4b0f4917915c3dda4f26a71be1483bcaf548b38561125030e8"
+      "sha256": "5f2268fa5e4fe6b8b60f8be4d0aa164965732b5ac73d1592093b77a00e4b2b12"
     },
     {
       "path": "scripts/build_standalone.py",
       "exists": true,
       "resolved_path": "tool-web-slide/scripts/build_standalone.py",
-      "sha256": "f1926a94cbd57ca5ff96de7b4c85a236127291645a3cd068db3fe0067270f23c"
+      "sha256": "f3c389e2cd5177ba1770525bbe687d6107d01af282b89993a5272d2c8c0f854a"
+    },
+    {
+      "path": "scripts/deck_text.py",
+      "exists": true,
+      "resolved_path": "tool-web-slide/scripts/deck_text.py",
+      "sha256": "6c9fa5f0617ac0dbd745206ba6e37f5d694464ebc3de6746849bb8be4f4dfec0"
+    },
+    {
+      "path": "scripts/export_pptx.py",
+      "exists": true,
+      "resolved_path": "tool-web-slide/scripts/export_pptx.py",
+      "sha256": "5887d394bb845161712d1b1582b89ccf4ec06b71e50a5391477ec6c5998473fb"
     },
     {
       "path": "scripts/svg_charts.py",
       "exists": true,
       "resolved_path": "tool-web-slide/scripts/svg_charts.py",
-      "sha256": "dc26dfb00e576bd0324fd698359f363b8138d9ca168fa03db36c508c0eb53b7e"
+      "sha256": "5c6cf8d84e18eb5afc00ac94ddb29c647d54486285d05af4818b810c3df9140b"
+    },
+    {
+      "path": "scripts/unpack_deck.py",
+      "exists": true,
+      "resolved_path": "tool-web-slide/scripts/unpack_deck.py",
+      "sha256": "1e1fba88acf10ee1c816507eb461ec94066ca5afdad0cf1a76a689beaf33b8d6"
     }
   ],
   "missing_declared_dependencies": []

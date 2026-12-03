@@ -247,5 +247,30 @@ class SecEdgarFundamentalTests(unittest.TestCase):
         )
 
 
+    def test_q1_10q_balance_sheet_does_not_break_annual_10k_snapshot_and_pools_tags(self):
+        payload = companyfacts_fixture()
+        gaap = payload["facts"]["us-gaap"]
+        # Add a subsequent Q1 10-Q equity row while preserving the FY 10-K equity row
+        gaap["StockholdersEquity"]["units"]["USD"].append({
+            "end": "2023-03-31", "val": 1100.0, "filed": "2023-05-10",
+            "form": "10-Q", "accn": "0000000000-23-000002",
+        })
+        # Also simulate tag migration: old tag stops at 2020, newer alias has 2022
+        gaap["NetIncomeLoss"]["units"]["USD"][0].update(start="2020-01-01", end="2020-12-31", filed="2021-02-15", val=150.0)
+        gaap["NetIncomeLossAttributableToParent"] = {
+            "units": {"USD": [duration_fact(250.0, "USD")]}
+        }
+        gaap["Revenues"] = {"units": {"USD": [duration_fact(1200.0, "USD")]}}
+        gaap["PaymentsToAcquirePropertyPlantAndEquipment"] = {"units": {"USD": [duration_fact(80.0, "USD")]}}
+        gaap["ShareBasedCompensation"] = {"units": {"USD": [duration_fact(30.0, "USD")]}}
+        result = self.snapshot(payload)
+        self.assertEqual(result["status"], "complete", result)
+        self.assertEqual(result["facts"]["net_income"]["value"], 250.0)
+        self.assertEqual(result["facts"]["stockholders_equity"]["period_end"], "2022-12-31")
+        self.assertEqual(result["supplemental_facts"]["latest_instant_equity"]["period_end"], "2023-03-31")
+        self.assertAlmostEqual(result["supplemental_derived"]["free_cash_flow"], 220.0)
+        self.assertAlmostEqual(result["supplemental_derived"]["sbc_adjusted_fcf"], 190.0)
+
+
 if __name__ == "__main__":
     unittest.main()

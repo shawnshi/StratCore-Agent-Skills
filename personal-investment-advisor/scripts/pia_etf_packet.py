@@ -434,6 +434,11 @@ CHANNEL_ADAPTERS: dict[str, dict[str, Any]] = {
         "instrument_classes": {"etf", "stock"},
         "locator": "https://api.nasdaq.com/api/quote/{symbol}/dividends?assetclass=etf",
     },
+    "akshare_cn_etf": {
+        "purpose": "Sina/Eastmoney CN ETF dividend feed via akshare",
+        "instrument_classes": {"etf"},
+        "locator": "akshare://fund_etf_dividend_sina",
+    },
 }
 CNINFO_ORGANIZATION_IDS = {
     "510300": "jjjl0000035",
@@ -536,6 +541,28 @@ def _fetch_nasdaq(symbol: str, task_dir: Path, window: str) -> tuple[bytes, int,
     return raw, len(rows) if rows_parsed else 0, {"rows_parsed": rows_parsed}
 
 
+def _sina_etf_code(symbol_or_code: str) -> str:
+    raw = str(symbol_or_code or "").strip().lower()
+    code = raw.split(".")[0]
+    if raw.endswith(".sz") or code.startswith(("15", "16", "18")):
+        return f"sz{code}"
+    return f"sh{code}"
+
+
+def _fetch_akshare_cn_etf(code: str, task_dir: Path, window: str) -> tuple[bytes, int, dict[str, Any]]:
+    import akshare as ak  # imported lazily
+
+    sina_sym = _sina_etf_code(code)
+    df = ak.fund_etf_dividend_sina(symbol=sina_sym)
+    records = []
+    if df is not None and not getattr(df, "empty", True):
+        for _, row in df.iterrows():
+            records.append({str(k): str(v) for k, v in row.to_dict().items()})
+    payload = {"channel": "akshare_cn_etf", "symbol": sina_sym, "rows": records}
+    raw = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    return raw, len(records), {"rows_parsed": True, "sina_symbol": sina_sym}
+
+
 def coverage_probe(args: argparse.Namespace) -> int:
     """Prove (or refuse to claim) that a channel covers an instrument class.
 
@@ -552,7 +579,11 @@ def coverage_probe(args: argparse.Namespace) -> int:
     window_start = (datetime.date.fromisoformat(as_of)
                     - datetime.timedelta(days=max(1, args.window_days))).isoformat()
     cninfo_window = window_start.replace("-", "~") + "~" + as_of.replace("-", "~")
-    fetcher = _fetch_cninfo if channel == "cninfo" else _fetch_nasdaq
+    fetcher = (
+        _fetch_cninfo if channel == "cninfo"
+        else _fetch_akshare_cn_etf if channel == "akshare_cn_etf"
+        else _fetch_nasdaq
+    )
 
     captures: list[dict[str, Any]] = []
     availability = True
@@ -648,6 +679,148 @@ def coverage_probe(args: argparse.Namespace) -> int:
     return 3 if probe_errors else 0 if receipt["status"] == "complete" else 2
 
 
+def auto_cn_etf(args: argparse.Namespace) -> int:
+    """Automate CN ETF packet build via yfinance actions + akshare Sina dividend feed."""
+
+    import akshare as ak  # imported lazily
+    import yfinance as yf
+
+    task_dir = Path(args.task_dir).expanduser().resolve()
+    raw_dir = task_dir / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    symbol = str(args.symbol or "").strip().upper()
+    as_of = iso_date(args.as_of_date, "--as-of-date")
+    window_start = (datetime.date.fromisoformat(as_of)
+                    - datetime.timedelta(days=max(1, args.window_days))).isoformat()
+    control_sym = str(args.control or ("588080.SS" if symbol == "510050.SS" else "510050.SS")).strip().upper()
+
+    # 1. Derive provider events from yfinance
+    try:
+        actions = yf.Ticker(symbol).actions
+    except Exception as exc:  # noqa: BLE001
+        raise PacketError(f"provider action feed unavailable: {type(exc).__name__}: {exc}") from exc
+    provider_rows: list[dict[str, Any]] = []
+    if actions is not None and not getattr(actions, "empty", True):
+        for index, row in actions.iterrows():
+            day = str(index)[:10]
+            if not (window_start <= day <= as_of):
+                continue
+            dividend = _finite(row.get("Dividends"))
+            split = _finite(row.get("Stock Splits"))
+            if dividend is not None and dividend > 0:
+                provider_rows.append({"event_type": "dividend", "effective_date": day,
+                                      "factor": _quantize(dividend, args.amount_decimals),
+                                      "source_amount": dividend})
+            if split is not None and split > 0 and split != 1.0:
+                provider_rows.append({"event_type": "split", "effective_date": day,
+                                      "factor": f"{_quantize(split, 6)}:1" if split > 1 else f"1:{_quantize(1.0 / split, 6)}",
+                                      "source_amount": split})
+    provider_capture_path = raw_dir / f"provider_actions_{symbol}.json"
+    provider_capture_path.write_text(
+        json.dumps({"schema_version": "pia_provider_actions_capture_v1", "symbol": symbol,
+                    "as_of_date": as_of, "window_start": window_start, "derived": provider_rows},
+                   ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    provider_events = [
+        {"event_type": r["event_type"], "effective_date": r["effective_date"], "factor": r["factor"],
+         "evidence_file": str(provider_capture_path), "evidence_locator": f"yfinance:{symbol}:actions"}
+        for r in provider_rows
+    ]
+
+    # 2. Fetch official CN ETF dividends via akshare Sina + control query
+    sina_sym = _sina_etf_code(symbol)
+    ctrl_sina_sym = _sina_etf_code(control_sym)
+    try:
+        df_target = ak.fund_etf_dividend_sina(symbol=sina_sym)
+        df_ctrl = ak.fund_etf_dividend_sina(symbol=ctrl_sina_sym)
+    except Exception as exc:  # noqa: BLE001
+        raise PacketError(f"akshare CN ETF feed unavailable: {type(exc).__name__}: {exc}") from exc
+
+    ctrl_count = int(len(df_ctrl)) if df_ctrl is not None else 0
+    if ctrl_count <= 0:
+        raise PacketError(f"control {control_sym} returned 0 rows from akshare Sina feed; coverage unproven")
+
+    raw_sina_rows: list[dict[str, Any]] = []
+    official_events: list[dict[str, Any]] = []
+    if df_target is not None and not getattr(df_target, "empty", True):
+        # Sort by date ascending so cumulative dividend deltas are exact
+        sorted_rows = sorted(
+            [(str(r.get("日期") or "")[:10], _finite(r.get("累计分红"))) for _, r in df_target.iterrows()],
+            key=lambda item: item[0],
+        )
+        prev_cum = 0.0
+        for day, cum in sorted_rows:
+            if not day or cum is None:
+                continue
+            delta = cum - prev_cum
+            prev_cum = cum
+            raw_sina_rows.append({"date": day, "cumulative_dividend": cum, "delta": round(delta, 6)})
+            if window_start <= day <= as_of and delta > 1e-9:
+                official_events.append({
+                    "event_type": "dividend",
+                    "effective_date": day,
+                    "factor": _quantize(delta, args.amount_decimals),
+                })
+
+    official_capture_path = raw_dir / f"akshare_sina_{symbol}.json"
+    official_capture_path.write_text(
+        json.dumps({
+            "schema_version": "pia_akshare_cn_etf_dividend_capture_v1",
+            "symbol": symbol,
+            "sina_symbol": sina_sym,
+            "control_symbol": control_sym,
+            "control_row_count": ctrl_count,
+            "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "rows": raw_sina_rows,
+        }, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    for ev in official_events:
+        ev["evidence_file"] = str(official_capture_path)
+        ev["evidence_locator"] = f"akshare://fund_etf_dividend_sina/{sina_sym}"
+
+    ev_path = raw_dir / f"evidence_{symbol.replace('.', '_')}.json"
+    ev_path.write_text(
+        json.dumps({
+            "symbol": symbol,
+            "as_of_date": as_of,
+            "provider_source": "Yahoo Finance",
+            "provider_source_locator": f"yfinance:{symbol}:history",
+            "provider_adjustment": "provider_default",
+            "official_coverage": {
+                "source_locator": f"akshare://fund_etf_dividend_sina/{sina_sym}",
+                "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "control_query_count": ctrl_count,
+                "control_query": {
+                    "symbol": control_sym,
+                    "channel_scope": "Sina/akshare CN ETF dividend feed",
+                },
+            },
+            "official_events": official_events,
+            "provider_events": provider_events,
+        }, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    assemble_args = argparse.Namespace(
+        evidence_file=str(ev_path),
+        task_dir=str(task_dir),
+        symbol=symbol,
+        as_of_date=as_of,
+        provider_source=None,
+        provider_source_locator=None,
+        provider_adjustment=None,
+        allow_unverified=bool(args.allow_unverified),
+        force=bool(args.force),
+        factor_tolerance=None,
+        tolerance_basis=None,
+        tolerance_justification=None,
+        tolerance_source=None,
+    )
+    return build_packet(assemble_args)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Assemble, verify or derive an ETF history-integrity packet."
@@ -710,6 +883,18 @@ def build_parser() -> argparse.ArgumentParser:
     probe.add_argument("--task-dir", required=True)
     probe.add_argument("--window-days", type=int, default=400)
     probe.add_argument("--out")
+    auto_cn = subparsers.add_parser(
+        "auto-cn-etf",
+        help="Automatically derive, control-probe, and verify a CN ETF packet via akshare.",
+    )
+    auto_cn.add_argument("--symbol", required=True)
+    auto_cn.add_argument("--as-of-date", required=True)
+    auto_cn.add_argument("--task-dir", required=True)
+    auto_cn.add_argument("--control", help="Same-class control CN ETF symbol (default 510050.SS).")
+    auto_cn.add_argument("--window-days", type=int, default=365)
+    auto_cn.add_argument("--amount-decimals", type=int, default=3)
+    auto_cn.add_argument("--allow-unverified", action="store_true")
+    auto_cn.add_argument("--force", action="store_true")
     return parser
 
 
@@ -729,6 +914,8 @@ def main(argv: list[str] | None = None) -> int:
             return derive_official_events(args)
         if args.subcommand == "coverage-probe":
             return coverage_probe(args)
+        if args.subcommand == "auto-cn-etf":
+            return auto_cn_etf(args)
         return build_packet(args)
     except PacketError as exc:
         print(json.dumps({"status": "failed", "detail_status": "packet_input_invalid",

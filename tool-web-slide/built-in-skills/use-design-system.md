@@ -8,7 +8,7 @@
 2. 通过 `scripts/build_standalone.py` 的 `--design-css` 参数（或在 `deck.config.json` 中声明 `"designSystem": {"stylesheet": "src/design-system.css"}`）在基础主题之后注入覆盖层：
 
 ```bash
-python3 scripts/build_standalone.py \
+python scripts/build_standalone.py \
   --slides-html slides.html \
   --title "项目汇报" \
   --theme swiss \
@@ -34,4 +34,4 @@ body[data-theme="swiss"] {
 }
 ```
 
-构建完成后，运行 `python3 scripts/audit_deck.py dist/deck.html --dual-audit` 执行结构、双视角与 MWG 1.0 门禁校验。
+构建完成后，运行 `python scripts/audit_deck.py dist/deck.html --dual-audit` 执行结构、双视角与 MWG 1.0 门禁校验。

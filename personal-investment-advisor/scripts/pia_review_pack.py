@@ -69,8 +69,24 @@ def scan_inputs(run_dir: Path, required: list[str]) -> tuple[list[dict[str, Any]
     return present, missing
 
 
+def resolve_lane_tools(lanes_doc: dict[str, Any], lane: dict[str, Any], host: str | None) -> list[str]:
+    base_tools = list(lane["required_tools"])
+    if not host or host == "pi":
+        return base_tools
+    mappings = (lanes_doc.get("host_tool_mappings") or {}).get(host)
+    if not isinstance(mappings, dict):
+        raise LaneError(f"unknown host {host!r} in host_tool_mappings")
+    resolved: list[str] = []
+    for tool in base_tools:
+        mapped = str(mappings.get(tool) or tool)
+        if mapped not in resolved:
+            resolved.append(mapped)
+    return resolved
+
+
 def render_brief(lane_name: str, lane: dict[str, Any], run_dir: Path,
-                 present: list[dict[str, Any]], missing: list[str]) -> str:
+                 present: list[dict[str, Any]], missing: list[str],
+                 *, required_tools: list[str] | None = None) -> str:
     lines: list[str] = []
     lines.append(f"# 独立复核简报：{lane_name}")
     lines.append("")
@@ -88,7 +104,7 @@ def render_brief(lane_name: str, lane: dict[str, Any], run_dir: Path,
     lines.append("")
     lines.append("## 声明所需工具（缺失即报告，不要用别的方式绕行）")
     lines.append("")
-    for tool in lane["required_tools"]:
+    for tool in (required_tools if required_tools is not None else lane["required_tools"]):
         lines.append(f"- {tool}")
     lines.append("")
     lines.append("## 输入清单（SHA-256 由本打包器计算）")
@@ -138,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run-dir", required=True)
     parser.add_argument("--out")
     parser.add_argument("--lanes-file")
+    parser.add_argument("--host", choices=("pi", "antigravity"),
+                        help="Optional runtime host tool-name mapping (pi or antigravity).")
     args = parser.parse_args(argv)
     try:
         lanes = load_lanes(Path(args.lanes_file).expanduser().resolve()
@@ -146,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
         if lane is None:
             raise LaneError(f"unknown lane {args.lane!r}; available: "
                             + ", ".join(sorted(lanes["lanes"])))
+        effective_tools = resolve_lane_tools(lanes, lane, args.host)
         run_dir = Path(args.run_dir).expanduser().resolve()
         if not run_dir.is_dir():
             raise LaneError(f"run directory not found: {run_dir}")
@@ -159,15 +178,17 @@ def main(argv: list[str] | None = None) -> int:
             if pia_report.RESEARCH_ARTIFACT not in lane["required_inputs"]:
                 extra, _ = scan_inputs(run_dir, [pia_report.RESEARCH_ARTIFACT])
                 present.extend(extra)
-        brief = render_brief(args.lane, lane, run_dir, present, missing)
+        brief = render_brief(args.lane, lane, run_dir, present, missing,
+                             required_tools=effective_tools)
         report = {
             "schema_version": SCHEMA_VERSION,
             "status": "complete" if not missing else "insufficient_data",
             "detail_status": "brief_ready" if not missing else "required_inputs_missing",
             "decision_scope": DECISION_SCOPE,
             "lane": args.lane,
+            "host": args.host or "pi",
             "run_dir": str(run_dir),
-            "required_tools": lane["required_tools"],
+            "required_tools": effective_tools,
             "present_inputs": present,
             "missing_inputs": missing,
             "question_count": len(lane["questions"]),

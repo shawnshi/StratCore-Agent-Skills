@@ -17,21 +17,23 @@ description: 汇总指定周期数字健康、医疗政策与医疗IT动态，�
 
 ---
 
-## 2. Pi `codemode` 四面并发取证与历史去重
+## 2. 双宿主四面并发取证与历史去重（Antigravity `run_workflow` / Pi `codemode`）
 
-详见 `references/research-workflow.md`。在 `formal_weekly` 模式下：
+详见 `references/research-workflow.md`。以下 `<SKILLS_ROOT>` 在 Antigravity 下取 `C:\Users\shich\.gemini\config\skills`，在 Pi 下取 `C:\Users\shich\.pi\agent\skills`。在 `formal_weekly` 模式下：
 
 1. **前置历史去重检查（只读）**：
    ```powershell
-   python -X utf8 C:\Users\shich\.pi\agent\skills\hit-weekly-brief\scripts\inspect_report_headers.py C:\Users\shich\MEMORY\raw\DigitalHealthWeeklyBrief --limit 4
+   python -X utf8 <SKILLS_ROOT>\hit-weekly-brief\scripts\inspect_report_headers.py C:\Users\shich\MEMORY\raw\DigitalHealthWeeklyBrief --limit 4
    ```
    核对近期已出刊周期，避免重复收录往期已报道的旧事件。
-2. **四大维度并发检索（`codemode` + `Promise.allSettled`）**：
+2. **四大维度并发检索**：
    - **政策与支付面（`assets/Task_policy.md`）**：国家卫健委、国家医保局（DRG/DIP、医疗服务价格立项指南、医保基金监管）、国家数据局及省级医改政策；
-   - **行业与厂商战略面（`assets/Task_strategy.md`）**：公立医院高质量发展、三甲评审（互联互通五乙、电子病历六级）、国内外头部 HIT 与医疗 AI 企业重大合作与财报信号（可结合 `mcp__Reson_KnowWeave_mcp__search_timeline` 核对基线）；
+   - **行业与厂商战略面（`assets/Task_strategy.md`）**：公立医院高质量发展、三甲评审（互联互通五乙、电子病历六级）、国内外头部 HIT 与医疗 AI 企业重大合作与财报信号；
    - **技术架构与临床 AI 面（`assets/Task_tech.md`）**：院内多智能体（Agentic Workflow）、核心系统信创替代与微服务解耦、临床决策支持（CDSS）真实世界落地验证；
    - **跨界机制参考面（`assets/Task_serendipity.md`）**：金融风控、工业高可靠系统、基础大模型工程演进对医疗 IT 的可迁移启示。
-   - **工具组合**：在 `codemode` 中并发调用 `google_search`、`web_search(queries=[...])` 与 `fetch_content(urls=[...])` 获取一手原始页面与准确发布/事件日期。
+   - **宿主原生工具映射**：
+     - **Antigravity 宿主**：调用 `run_workflow`（Python `parallel(...)` 并发调度 4 路分面 `agent(..., schema=...)` 或 `call_tool("search_web", ...)`），基线时间线读取 `Reson-KnowWeave-mcp/search_timeline.json` 后经 `call_mcp_tool` 核对；
+     - **Pi 宿主**：在 `codemode`（`Promise.allSettled`）中并发调用 `google_search`、`web_search(queries=[...])`、`fetch_content(urls=[...])` 与 `mcp__Reson_KnowWeave_mcp__search_timeline`。
 
 ---
 
@@ -73,10 +75,10 @@ description: 汇总指定周期数字健康、医疗政策与医疗IT动态，�
 
 1. **执行结构与日期门禁校验**：
    ```powershell
-   python -X utf8 C:\Users\shich\.pi\agent\skills\hit-weekly-brief\scripts\validate_weekly_brief.py --file <draft.md> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> --issue-date <YYYY-MM-DD> --cutoff <ISO-8601> --report-timezone Asia/Shanghai --json
+   python -X utf8 <SKILLS_ROOT>\hit-weekly-brief\scripts\validate_weekly_brief.py --file <draft.md> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> --issue-date <YYYY-MM-DD> --cutoff <ISO-8601> --report-timezone Asia/Shanghai --json
    ```
 2. **原子归档发布（`status=VALID` 时执行）**：
    ```powershell
-   python -X utf8 C:\Users\shich\.pi\agent\skills\shared\scripts\report_archive.py validate --source <draft.md> --target C:\Users\shich\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-<YYYYMMDD>.md --skill hit-weekly-brief
-   python -X utf8 C:\Users\shich\.pi\agent\skills\shared\scripts\report_archive.py commit --plan <plan.json> --target C:\Users\shich\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-<YYYYMMDD>.md
+   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py validate --source <draft.md> --target C:\Users\shich\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-<YYYYMMDD>.md --skill hit-weekly-brief
+   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py commit --plan <plan.json> --target C:\Users\shich\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-<YYYYMMDD>.md
    ```

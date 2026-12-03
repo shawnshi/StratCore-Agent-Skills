@@ -1,4 +1,4 @@
-\documentclass[$if(cjk)$scheme=chinese,$else$scheme=plain,$endif$12pt, a4paper]{ctexart}
+\documentclass[$if(cjk)$scheme=chinese,$else$scheme=plain,$endif$11pt, a4paper]{ctexart}
 
 % ---------------------------------------------------------
 % 1. Page Layout
@@ -7,8 +7,8 @@
 \geometry{
     top=2.5cm, 
     bottom=2.5cm, 
-    left=2.5cm, 
-    right=2.5cm,
+    left=2.8cm, 
+    right=2.8cm,
     headheight=15pt
 }
 
@@ -26,6 +26,7 @@
 \usepackage{fancyhdr}
 \usepackage[most]{tcolorbox}
 \usepackage{listings}
+\usepackage{newunicodechar}
 $if(cjk)$$else$
 \usepackage[document]{ragged2e} % English body text is left-aligned
 $endif$
@@ -36,6 +37,12 @@ $endif$
 $if(linespread)$
 \linespread{$linespread$}\selectfont
 $endif$
+\newunicodechar{≈}{$$\approx$$}
+\newunicodechar{≤}{$$\le$$}
+\newunicodechar{≥}{$$\ge$$}
+\newunicodechar{±}{$$\pm$$}
+\newunicodechar{×}{$$\times$$}
+\newunicodechar{→}{$$\to$$}
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 % Pandoc with --listings wraps inline code in \passthrough
@@ -53,6 +60,18 @@ $endif$
   \else\usebox{\pandoc@box}%
   \fi}
 \def\fps@figure{htbp}
+\@ifundefined{pandocfootnotemark}{%
+  \protected\def\pandocfootnotemark#1{\footnotemark{}%
+    \expandafter\xdef\csname pandoc@fn@#1\endcsname{%
+      \noexpand\pandoc@fnrestore
+      {\unexpanded\expandafter{\@thefnmark}}%
+      {\ifdefined\Hy@footnote@currentHref
+         \unexpanded\expandafter{\Hy@footnote@currentHref}\fi}}}%
+  \def\pandoc@fnrestore#1#2{%
+    \gdef\@thefnmark{#1}%
+    \ifdefined\Hy@footnote@currentHref\gdef\Hy@footnote@currentHref{#2}\fi}%
+  \newcommand\pandocfootnotetext[1]{%
+    \csname pandoc@fn@#1\endcsname\@footnotetext}}{}
 % --citeproc citation commands and reference list
 \@ifundefined{citeproc}{%
   \NewDocumentCommand\citeproctext{}{}
@@ -105,6 +124,7 @@ $endif$
     backgroundcolor=\color{codeBg},
     breaklines=true,
     columns=fullflexible,
+    extendedchars=false,
     frame=single,
     rulecolor=\color{gray!20!white}
 }
@@ -147,7 +167,7 @@ $endif$
 % ---------------------------------------------------------
 % 5. Metadata & Hyperref
 % ---------------------------------------------------------
-\usepackage[colorlinks=true, linkcolor=techBlue, urlcolor=techBlue]{hyperref}
+\usepackage[colorlinks=true, pdfborder={0 0 0}, linkcolor=techBlue, urlcolor=techBlue, citecolor=techBlue]{hyperref}
 
 $if(title)$
 \title{$title$}

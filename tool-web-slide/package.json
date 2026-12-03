@@ -1,0 +1,9 @@
+{
+  "name": "tool-web-slide",
+  "version": "3.4.0",
+  "private": true,
+  "description": "Local Node runtime dependencies for tool-web-slide PPTX export bridge.",
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  }
+}

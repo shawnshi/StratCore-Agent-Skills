@@ -295,11 +295,14 @@ def run_construction(
     active = bounded_erc.copy()
     active_converged = False
     active_delta = math.inf
+    l1_threshold = step_size * 0.5 * cost_rate
     for active_iterations in range(1, max_iterations + 1):
-        gradient = robust_returns - risk_aversion * (covariance @ active)
-        gradient -= 0.5 * cost_rate * np.sign(active - current)
+        smooth_grad = robust_returns - risk_aversion * (covariance @ active)
+        unconstrained = active + step_size * smooth_grad
+        diff = unconstrained - current
+        prox_step = current + np.sign(diff) * np.maximum(np.abs(diff) - l1_threshold, 0.0)
         candidate = _bounded_simplex_projection(
-            active + step_size * gradient,
+            prox_step,
             effective_lower,
             effective_upper,
         )

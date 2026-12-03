@@ -304,9 +304,28 @@ def calculate_calibration(entries: list[dict[str, Any]]) -> dict[str, Any]:
         for entry in entries
         if entry not in eligible
     )
+    independent_keys = {
+        (
+            str(entry.get("stock_code") or entry.get("symbol") or "").strip().upper(),
+            str(entry.get("calibration_start_date") or entry.get("created_at") or "")[:7],
+        )
+        for entry in observed
+    }
+    n_eff = len(independent_keys)
+    se_pct = None
+    if len(net_returns) >= 2 and n_eff >= 2:
+        mean_val = sum(net_returns) / len(net_returns)
+        sample_var = sum((x - mean_val) ** 2 for x in net_returns) / (len(net_returns) - 1)
+        se_pct = round((sample_var / max(n_eff, 1)) ** 0.5, 4)
     return {
         "eligible": eligible,
         "eligible_count": len(eligible),
+        "effective_independent_sample_count": n_eff,
+        "standard_error_net_excess_pct": se_pct,
+        "statistical_inference_status": (
+            "sufficient_for_descriptive_summary" if n_eff >= 20
+            else "insufficient_sample_for_inference"
+        ),
         "observed_count": len(observed),
         "research_sample_count": len(research_samples),
         "execution_sample_count": len(execution_samples),

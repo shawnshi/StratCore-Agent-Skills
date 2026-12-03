@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -12,6 +13,7 @@ from advice_journal import append_entry
 from dashboard_catalog import (
     GENERATIONS_DIRNAME,
     DashboardCatalogError,
+    _markdown_binds_payload,
     canonical_symbol,
     register_dashboard,
     safe_archive_component,
@@ -36,7 +38,13 @@ def _etf_literal_json(value):
     return f"{fence}json\n{text}\n{fence}\n\n"
 
 
-def render_markdown(data, raw_json):
+def render_markdown(
+    data,
+    raw_json,
+    *,
+    compact_markdown: bool = False,
+    json_sha256: str | None = None,
+):
     stock_name = data.get("stock_name", "Unknown")
     stock_code = data.get("stock_code", "Unknown")
     market_type = data.get("market_type", "")
@@ -105,10 +113,14 @@ def render_markdown(data, raw_json):
     md += f"- **技术一致性**: {confidence_details.get('technical_alignment', '--')}\n"
     md += f"- **估值支撑**: {confidence_details.get('valuation_support', '--')}\n"
     md += f"- **研究可用性**: {confidence_details.get('actionability', '--')}\n"
-    md += f"- **价格数据新鲜**: {freshness_flags.get('price_data_fresh', '--')}\n"
-    md += f"- **基本面数据新鲜**: {freshness_flags.get('info_data_fresh', '--')}\n"
-    md += f"- **新闻数据新鲜**: {freshness_flags.get('news_data_fresh', '--')}\n"
-    md += f"- **持仓数据新鲜**: {freshness_flags.get('portfolio_data_fresh', '--')}\n"
+    def _flag(status_key: str, legacy_key: str) -> Any:
+        val = freshness_flags.get(status_key)
+        return val if val is not None else freshness_flags.get(legacy_key, '--')
+
+    md += f"- **价格数据状态**: {_flag('price_data_status', 'price_data_fresh')}\n"
+    md += f"- **基本面数据状态**: {_flag('info_data_status', 'info_data_fresh')}\n"
+    md += f"- **新闻数据状态**: {_flag('news_data_status', 'news_data_fresh')}\n"
+    md += f"- **持仓数据状态**: {_flag('portfolio_data_status', 'portfolio_data_fresh')}\n"
     stale_inputs = freshness_flags.get("stale_inputs", [])
     if stale_inputs:
         md += "- **过期输入**:\n"
@@ -173,14 +185,16 @@ def render_markdown(data, raw_json):
         md += "## Publication precision / 可得时间边界\n\n"
         md += "published_at 仅为实际发布时间；day 不是午夜精确发布；unknown 不推定首次发布时间。availability_observed_at 只证明所捕获内容至迟于该时刻已可见，不证明此前可得。\n\n"
         md += "回执结构通过不认证来源真实；新建/发布须显式重验原件 SHA 与取证记录。verified_at 是重验时刻，不回填发布时间或观测时间。报价仍按实际观测/获取时刻及市场状态执行秒级时效门。\n\n"
-        md += _etf_literal_json(data.get("research_brief", {}).get("source_policy"))
-        for index, item in enumerate(evidence_items):
-            if item.get("timing_contract_version"):
-                md += _etf_literal_json({"evidence_index": index, **item})
+        if not compact_markdown:
+            md += _etf_literal_json(data.get("research_brief", {}).get("source_policy"))
+            for index, item in enumerate(evidence_items):
+                if item.get("timing_contract_version"):
+                    md += _etf_literal_json({"evidence_index": index, **item})
         if data.get("scenario_analysis", {}).get("valuation_contract_version") == "3.0":
             md += "## Ordinary equity / 普通股权益\n\n"
             md += "企业价值 − 真实净债务 + 非经营资产 − 少数股东权益 − 优先股 − 其他优先索偿；DDM/FCFE 直接折现普通股现金流，不虚构企业价值。账面金额不自动等于经济公允价值；股数日期与当前/假设转换口径见下。\n\n"
-            md += _etf_literal_json(data["scenario_analysis"])
+            if not compact_markdown:
+                md += _etf_literal_json(data["scenario_analysis"])
 
     if isinstance(data.get("etf_research"), dict):
         md += "## ETF NAV 与覆盖边界\n\n"
@@ -335,8 +349,12 @@ def render_markdown(data, raw_json):
 
     md += "\n## 🧠 Reson 综合分析摘要\n\n"
     md += f"> {data.get('analysis_summary', '')}\n\n"
-    md += "\n---\n<details><summary>点击查看原始 JSON 资产</summary>\n\n"
-    md += f"```json\n{raw_json}\n```\n</details>\n"
+    if compact_markdown and json_sha256:
+        md += f"\n---\n> Canonical JSON SHA-256: `{json_sha256}`\n"
+        md += f"<!-- pia-dashboard-json-sha256: {json_sha256} -->\n"
+    else:
+        md += "\n---\n<details><summary>点击查看原始 JSON 资产</summary>\n\n"
+        md += f"```json\n{raw_json}\n```\n</details>\n"
     return md
 
 
@@ -415,6 +433,9 @@ def archive_dashboard(
     stock_alias: str,
     now: datetime | None = None,
     generation_id: str | None = None,
+    *,
+    markdown_override: str | None = None,
+    compact_markdown: bool = False,
 ) -> dict:
     errors = validate_dashboard(dashboard, require_scenarios=True)
     if errors:
@@ -461,7 +482,20 @@ def archive_dashboard(
             indent=2,
             ensure_ascii=False,
         ) + "\n"
-        markdown = render_markdown(dashboard, formatted_json.rstrip())
+        json_sha256 = hashlib.sha256(formatted_json.encode("utf-8")).hexdigest()
+        if markdown_override is not None:
+            markdown = str(markdown_override)
+            if not markdown.endswith("\n"):
+                markdown += "\n"
+            if not _markdown_binds_payload(markdown, dashboard, json_sha256):
+                markdown += f"\n<!-- pia-dashboard-json-sha256: {json_sha256} -->\n"
+        else:
+            markdown = render_markdown(
+                dashboard,
+                formatted_json.rstrip(),
+                compact_markdown=compact_markdown,
+                json_sha256=json_sha256,
+            )
     except (TypeError, ValueError) as exc:
         raise DashboardArchiveError(
             f"dashboard serialization failed before archive: {exc}"
@@ -551,6 +585,15 @@ def save_dashboard():
     )
     parser.add_argument("--content", help="JSON content string. If not provided, reads from stdin.")
     parser.add_argument("--file", help="Path to a JSON file containing the dashboard data.")
+    parser.add_argument(
+        "--markdown-file",
+        help="Optional publication Markdown file bound via canonical JSON SHA-256.",
+    )
+    parser.add_argument(
+        "--compact-markdown",
+        action="store_true",
+        help="Omit redundant inline JSON copies in dashboard.md and bind via SHA-256.",
+    )
     parser.add_argument("--output-dir", help="Required archive directory; alternatively set PIA_DASHBOARD_DIR.")
     parser.add_argument(
         "--append-journal",
@@ -616,11 +659,17 @@ def save_dashboard():
         print(f"Error parsing JSON content: {e}. Ensure the agent output is pure JSON.", file=sys.stderr)
         sys.exit(1)
 
+    markdown_override = None
+    if args.markdown_file:
+        markdown_override = Path(args.markdown_file).read_text(encoding="utf-8")
+
     try:
         archive = archive_dashboard(
             parsed,
             output_dir=configured_output,
             stock_alias=args.stock,
+            markdown_override=markdown_override,
+            compact_markdown=bool(args.compact_markdown),
         )
     except DashboardArchiveError as exc:
         print(f"Error: {exc}", file=sys.stderr)

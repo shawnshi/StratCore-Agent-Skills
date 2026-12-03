@@ -210,6 +210,14 @@ def evaluate_claims(payload: Any) -> dict[str, Any]:
                 comparison = OPERATORS[operator](actual, target)
                 status = 'met' if comparison else 'missed'
 
+        accounting_basis = claim.get("accounting_basis")
+        if accounting_basis is not None and (not isinstance(accounting_basis, str) or not accounting_basis.strip()):
+            errors.append(f"claims[{index}].accounting_basis must be a non-empty string when provided")
+            continue
+        metric_definition = claim.get("metric_definition")
+        if metric_definition is not None and (not isinstance(metric_definition, str) or not metric_definition.strip()):
+            errors.append(f"claims[{index}].metric_definition must be a non-empty string when provided")
+            continue
         results.append(
             {
                 "claim_id": claim["claim_id"],
@@ -228,6 +236,8 @@ def evaluate_claims(payload: Any) -> dict[str, Any]:
                 'actual_period_start': claim.get('actual_period_start'),
                 'actual_period_end': claim.get('actual_period_end'),
                 'actual_period_complete': claim.get('actual_period_complete'),
+                "accounting_basis": accounting_basis.strip() if isinstance(accounting_basis, str) else None,
+                "metric_definition": metric_definition.strip() if isinstance(metric_definition, str) else None,
                 "claim_source": {
                     "document_id": claim["source_document_id"],
                     "locator": claim["source_locator"],
@@ -243,6 +253,7 @@ def evaluate_claims(payload: Any) -> dict[str, Any]:
     counts = {status: 0 for status in ['met', 'missed', 'insufficient_evidence', 'not_due']}
     for result in results:
         counts[result["status"]] += 1
+    drifts = detect_metric_drifts(results)
     return {
         "valid": not errors,
         "stock_code": payload.get("stock_code"),
@@ -250,6 +261,7 @@ def evaluate_claims(payload: Any) -> dict[str, Any]:
         "management_claim_tracking": {
             "summary": counts,
             "claims": results,
+            "metric_definition_drifts": drifts,
             "assessment_boundary": "claim fulfillment only; no honesty or fraud inference",
             "formal_use_allowed": not test_mode and not errors,
         },
@@ -258,15 +270,132 @@ def evaluate_claims(payload: Any) -> dict[str, Any]:
     }
 
 
-def main() -> int:
+def detect_metric_drifts(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    by_metric: dict[str, dict[str, set[str]]] = {}
+    for row in claims:
+        metric = str(row.get("metric") or "").strip()
+        if not metric:
+            continue
+        bucket = by_metric.setdefault(metric, {"accounting_basis": set(), "metric_definition": set(), "claim_ids": set()})
+        bucket["claim_ids"].add(str(row.get("claim_id") or ""))
+        if row.get("accounting_basis"):
+            bucket["accounting_basis"].add(str(row["accounting_basis"]))
+        if row.get("metric_definition"):
+            bucket["metric_definition"].add(str(row["metric_definition"]))
+    drifts: list[dict[str, Any]] = []
+    for metric, bucket in sorted(by_metric.items()):
+        if len(bucket["accounting_basis"]) > 1 or len(bucket["metric_definition"]) > 1:
+            drifts.append({
+                "metric": metric,
+                "accounting_bases": sorted(bucket["accounting_basis"]),
+                "metric_definitions": sorted(bucket["metric_definition"]),
+                "claim_ids": sorted(cid for cid in bucket["claim_ids"] if cid),
+            })
+    return drifts
+
+
+def load_claims_ledger(ledger_path: Path) -> list[dict[str, Any]]:
+    if not ledger_path.is_file():
+        return []
+    entries: list[dict[str, Any]] = []
+    for raw_line in ledger_path.read_text(encoding="utf-8").splitlines():
+        text = raw_line.strip()
+        if not text:
+            continue
+        row = json.loads(text)
+        if isinstance(row, dict):
+            entries.append(row)
+    return entries
+
+
+def append_claims_ledger(ledger_path: Path, evaluation_result: dict[str, Any]) -> dict[str, Any]:
+    if not evaluation_result.get("valid"):
+        raise ValueError("cannot append invalid management claim evaluation to ledger")
+    existing = load_claims_ledger(ledger_path)
+    stock = str(evaluation_result.get("stock_code") or "").strip().upper()
+    as_of = str(evaluation_result.get("as_of_date") or "").strip()
+    by_key: dict[tuple[str, str], int] = {
+        (str(item.get("stock_code") or "").upper(), str(item.get("claim_id") or "")): idx
+        for idx, item in enumerate(existing)
+    }
+    appended = 0
+    updated = 0
+    for claim in evaluation_result.get("management_claim_tracking", {}).get("claims", []):
+        record = {
+            "stock_code": stock,
+            "recorded_as_of": as_of,
+            **claim,
+        }
+        key = (stock, str(claim.get("claim_id") or ""))
+        if key in by_key:
+            existing[by_key[key]] = record
+            updated += 1
+        else:
+            by_key[key] = len(existing)
+            existing.append(record)
+            appended += 1
+    rendered = "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in existing)
+    _atomic_write_text(ledger_path, rendered)
+    return {"ledger": str(ledger_path), "appended": appended, "updated": updated, "total": len(existing)}
+
+
+def summarize_claims_ledger(ledger_path: Path, stock_code: str | None = None) -> dict[str, Any]:
+    entries = load_claims_ledger(ledger_path)
+    target = str(stock_code or "").strip().upper() or None
+    filtered = [
+        item for item in entries
+        if target is None or str(item.get("stock_code") or "").upper() == target
+    ]
+    counts = {status: 0 for status in ['met', 'missed', 'insufficient_evidence', 'not_due']}
+    for row in filtered:
+        st = str(row.get("status") or "")
+        if st in counts:
+            counts[st] += 1
+    resolved = counts["met"] + counts["missed"]
+    hit_rate = round(counts["met"] / resolved, 4) if resolved > 0 else None
+    drifts = detect_metric_drifts(filtered)
+    return {
+        "status": "complete" if filtered else "insufficient_data",
+        "detail_status": "claims_ledger_summarized" if filtered else "claims_ledger_empty",
+        "ledger": str(ledger_path),
+        "stock_code": target,
+        "claim_count": len(filtered),
+        "summary": counts,
+        "resolved_count": resolved,
+        "fulfillment_hit_rate": hit_rate,
+        "metric_definition_drifts": drifts,
+        "claims": filtered,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Compare sourced management claims with sourced actual results."
     )
-    parser.add_argument("input_json")
+    parser.add_argument("input_json", nargs="?")
     parser.add_argument("--output")
-    args = parser.parse_args()
+    parser.add_argument("--append-ledger", help="Persist valid evaluated claims into a JSONL ledger.")
+    parser.add_argument("--ledger-summary", help="Summarize persistent guidance ledger (JSONL).")
+    parser.add_argument("--stock", help="Optional stock code filter for --ledger-summary.")
+    args = parser.parse_args(argv)
+    if args.ledger_summary and not args.input_json:
+        summary = summarize_claims_ledger(Path(args.ledger_summary), stock_code=args.stock)
+        rendered = json.dumps(summary, ensure_ascii=False, indent=2)
+        if args.output:
+            _atomic_write_text(Path(args.output), rendered + "\n")
+        else:
+            print(rendered)
+        return 0 if summary["status"] == "complete" else 2
+    if not args.input_json:
+        parser.error("input_json is required unless --ledger-summary is specified")
     payload = json.loads(Path(args.input_json).read_text(encoding="utf-8"))
     result = evaluate_claims(payload)
+    if args.append_ledger and result["valid"]:
+        result["ledger_receipt"] = append_claims_ledger(Path(args.append_ledger), result)
+        result["ledger_summary"] = summarize_claims_ledger(
+            Path(args.append_ledger),
+            stock_code=payload.get("stock_code"),
+        )
     rendered = json.dumps(result, ensure_ascii=False, indent=2)
     if args.output:
         _atomic_write_text(Path(args.output), rendered + "\n")
