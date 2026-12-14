@@ -19,7 +19,7 @@
 - 默认先读取 Garmin 本地数据库；本地分析不要求登录。显式调用本技能同时授权：仅当本地结果明确为 `no_data`、日期窗口与组件清单保持不变且实时预检通过时，对同一窗口和组件执行云端只读回退。`partial`、数据库变化、Schema 错误或其他读取异常不得触发回退。个人日志或认知复盘的 current-date 新鲜度请求直接运行两阶段同步（`sync_health_data.py`），不再启动 Windows 计划任务；授权、身份或覆盖验证失败不得进入该分支。
 - 技能执行健康读取命令时自动附加 `--allow-health-data`；进入上述一次性回退时再自动附加 `--allow-network`。两个 CLI 标志仍是本次命令的显式能力门，不得从脚本中移除，也不得跨命令、跨窗口或跨用途复用。默认授权不包含直接跳过本地读取、Garmin 登录或认证状态探测、令牌创建或刷新、数据库同步、活动文件下载及其他持久化；这些操作分别需要本次明确授权，并继续要求 `--allow-token-write`、`--allow-sync` 或 `--allow-download`。
 - 不在分析任务中自动安装依赖。当前解释器可以是系统 Python、全局 Python 或调用方已管理的环境，不要求技能目录存在 `.venv`。先把 `<SKILL_PYTHON>` 解析为当前选定解释器的 `sys.executable` 绝对路径；同一任务的预检和数据命令必须使用这一个解释器，不得在失败后静默切换。
-- 本机部署记录（2026-11-22 对齐）：技能分析/认证解释器为 `C:/Users/shich/.gemini/config/skills/personal-health-analysis/.venv/Scripts/python.exe`（锁定 `garminconnect==0.3.17`、`charset-normalizer==3.5.2`、`ua-generator==2.1.6`），同步 runner 为 `C:/Users/shich/.pi/agent/venvs/personal-health-sync-390/Scripts/python.exe`（`garmindb==3.9.0` + `garminconnect==0.3.17`）。本次从已冻结安装树隔离克隆，仅用已核验 Wheel 的哈希要求与 `--no-deps` 更新三个包；其余包及 Python 3.13.12 不变。GarminDB 3.9.0 仍声明 `garminconnect==0.3.11`，同步环境的这一已知 `pip check` 冲突继续保留，不伪称检查全通过，也不让解析器降级 SDK。原两套环境保留于 `C:/Users/shich/MEMORY/health-dependency-upgrade-20261002/recovery/` 恢复点；`…/personal-health-sync`（garmindb 3.8.0）未修改，全局解释器和计划任务未修改。同步命令必须显式传入 3.9.0 runner 作为 `--garmindb-python`；旧短期计划因安装树绑定变化必须重建。
+- 本机部署记录（2026-12-14 对齐）：技能分析/认证解释器为 `C:/Users/shich/.gemini/config/skills/personal-health-analysis/.venv/Scripts/python.exe`（锁定 `garminconnect==0.3.22`、`pandas==3.1.2`、`python-dateutil==4.0.0`），同步 runner 为 `C:/Users/shich/.gemini/venvs/personal-health-sync-401/Scripts/python.exe`（`garmindb==4.0.1` + `garminconnect==0.3.11`，Python 3.13.15）。既有 `personal-health-sync-390` 与 `DBs-backup-390-20261214` 保留作回退点，全局解释器和计划任务未修改。同步命令必须显式传入 4.0.1 runner 作为 `--garmindb-python`（或 `--auto-env` 自动选择）；旧短期计划因安装树与分库绑定变化必须重建。
 
 - 执行数据命令前运行模式预检：本地读取、报告和面板使用 `<SKILL_PYTHON> scripts/runtime_preflight.py --mode local`；实时读取和认证使用 `--mode live`；解析 FIT/GPX/TCX 使用 `--mode activity`，实时下载并解析时两项都要通过。本地/活动模式最低 Python 3.11，实时模式及全套依赖安装最低 Python 3.12。只有返回 `RUNTIME_READY` 才继续；否则返回 `RUNTIME_DEPENDENCY_UNAVAILABLE` 并停止，不自动安装、不联网补包、不尝试其他解释器。预检只核对当前模式直接依赖，不因解释器中存在无关包而拒绝运行。
 - `install.ps1 -Offline -Wheelhouse <DIR>` 和 `install.sh --offline --wheelhouse <DIR>` 仅是用户明确要求时使用的可选隔离部署工具，不是普通运行前提。其锁文件、Wheel 哈希、无覆盖发布和隔离 pip 门禁保持不变；清单哈希只证明与已审核本地字节一致，不等于发布者签名。
@@ -29,7 +29,7 @@
 
 ## 本地分析
 
-本地 `garmin_data.py` 支持 `--days`，也支持成对的 `--start/--end`（闭区间，包括历史日期）；两种方式不能混用。固定窗口按请求末日锚定所有摘要组件，不自动扩读到今天。参数错误返回 `invalid_request`，真实数据库、Schema 与读取完整性错误仍返回 `read_error`，不得按无数据处理。默认数据库目录为 `~/.GarminDb/HealthData/DBs`，与 GarminDB 3.9 的部署布局一致；配置目录中的旧文件仅作缺省路径不存在时的兼容候选，不删除或忽略明确指定的损坏文件。
+本地 `garmin_data.py` 支持 `--days`，也支持成对的 `--start/--end`（闭区间，包括历史日期）；两种方式不能混用。固定窗口按请求末日锚定所有摘要组件，不自动扩读到今天。参数错误返回 `invalid_request`，真实数据库、Schema 与读取完整性错误仍返回 `read_error`，不得按无数据处理。默认数据库目录为 `~/.GarminDb/HealthData/DBs`，采用 GarminDB 4.0.1 分库布局（核心健康指标在 `garmin.db`，睡眠在 `sleep.db`，HRV 在 `hrv.db` 的 `hrv_status_summary`/`hrv_value`，并向下兼容未拆分的 3.9.0 单库）；配置目录中的旧文件仅作缺省路径不存在时的兼容候选，不删除或忽略明确指定的损坏文件。
 
 1. 明确问题、时间范围和期望输出：单项指标、日度摘要、描述性模式分析或图表。未指定时间时使用默认最近 14 天（交互层 `N=14`）；本地读取、回退、报告命名和面板等窗口型 CLI 均显式传入同一个 `--days <N>`，不依赖各 CLI 已有默认值，且不修改这些 CLI defaults。用户指定窗口时以该窗口为准；未指定指标时只读取该分析所需的最小组件。样本不足必须回显资格状态，不能把 7 天请求悄悄改成 28 天或更长窗口。
 

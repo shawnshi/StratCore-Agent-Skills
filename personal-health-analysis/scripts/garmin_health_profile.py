@@ -1078,13 +1078,16 @@ def build_profile(
     # Validate context against this exact window before any DB path resolution/read.
     context_records = _load_context(context_file, dates) if context_file is not None else None
 
-    database_paths = [adapter.GARMIN_DB]
     try:
         adapter.resolve_database_path(adapter.ACTIVITIES_DB)
         activity_source_status = "available"
-        database_paths.append(adapter.ACTIVITIES_DB)
     except FileNotFoundError:
         activity_source_status = "source_unavailable"
+    database_paths = adapter.health_read_window_paths(
+        include_sleep=True,
+        include_hrv=True,
+        include_activities=(activity_source_status == "available"),
+    )
 
     with adapter.verified_database_read_window(database_paths) as read_window:
         connection = adapter.get_connection(adapter.GARMIN_DB)
@@ -1116,41 +1119,82 @@ def build_profile(
                 start,
                 end,
             )
-            sleep = _read_supported_rows(
-                connection,
-                "sleep",
-                "day",
-                {
-                    "start": "sleep_start",
-                    "end": "sleep_end",
-                    "total_sleep": "total_sleep",
-                    "awake": "awake",
-                    "deep_sleep": "deep_sleep",
-                    "light_sleep": "light_sleep",
-                    "rem_sleep": "rem_sleep",
-                    "score": "sleep_score",
-                    "avg_spo2": "sleep_spo2_average",
-                    "avg_rr": "sleep_respiration",
-                    "avg_stress": "sleep_stress_average",
-                },
-                start,
-                end,
-            )
-            hrv = _read_supported_rows(
-                connection,
-                "hrv",
-                "day",
-                {
-                    "weekly_avg": "weekly_average",
-                    "last_night_avg": "last_night_average",
-                    "last_night_5min_high": "last_night_5min_high",
-                    "baseline_low": "baseline_low",
-                    "baseline_upper": "baseline_upper",
-                    "status": "status",
-                },
-                start,
-                end,
-            )
+            sleep_conn = adapter.open_sleep_connection()
+            try:
+                sleep = _read_supported_rows(
+                    sleep_conn,
+                    "sleep",
+                    "day",
+                    {
+                        "start": "sleep_start",
+                        "end": "sleep_end",
+                        "total_sleep": "total_sleep",
+                        "awake": "awake",
+                        "deep_sleep": "deep_sleep",
+                        "light_sleep": "light_sleep",
+                        "rem_sleep": "rem_sleep",
+                        "score": "sleep_score",
+                        "avg_spo2": "sleep_spo2_average",
+                        "avg_rr": "sleep_respiration",
+                        "avg_stress": "sleep_stress_average",
+                    },
+                    start,
+                    end,
+                )
+            finally:
+                sleep_conn.close()
+            hrv_conn, hrv_table = adapter.open_hrv_source()
+            try:
+                if hrv_table == "hrv_status_summary":
+                    hrv = _read_supported_rows(
+                        hrv_conn,
+                        "hrv_status_summary",
+                        "day",
+                        {
+                            "weekly_average": "weekly_average",
+                            "last_night_average": "last_night_average",
+                            "last_night": "last_night_5min_high",
+                            "baseline_low": "baseline_low",
+                            "baseline_high": "baseline_upper",
+                            "baseline_balanced_low": "_baseline_balanced_low",
+                            "baseline_balanced_high": "_baseline_balanced_high",
+                            "hrv_status": "status",
+                        },
+                        start,
+                        end,
+                    )
+                    for row in hrv:
+                        if row.get("last_night_average") is None and row.get("last_night_5min_high") is not None:
+                            row["last_night_average"] = row["last_night_5min_high"]
+                        b_low = row.pop("_baseline_balanced_low", None)
+                        b_high = row.pop("_baseline_balanced_high", None)
+                        if b_low is not None:
+                            row["baseline_low"] = b_low
+                        if b_high is not None:
+                            row["baseline_upper"] = b_high
+                        if isinstance(row.get("status"), str):
+                            row["status"] = row["status"].upper()
+                else:
+                    hrv = _read_supported_rows(
+                        hrv_conn,
+                        "hrv",
+                        "day",
+                        {
+                            "weekly_avg": "weekly_average",
+                            "last_night_avg": "last_night_average",
+                            "last_night_5min_high": "last_night_5min_high",
+                            "baseline_low": "baseline_low",
+                            "baseline_upper": "baseline_upper",
+                            "status": "status",
+                        },
+                        start,
+                        end,
+                    )
+                    for row in hrv:
+                        if isinstance(row.get("status"), str):
+                            row["status"] = row["status"].upper()
+            finally:
+                hrv_conn.close()
             weight_columns = _table_columns(connection, "weight")
             if {"day", "weight"}.issubset(weight_columns):
                 weight = _read_supported_rows(

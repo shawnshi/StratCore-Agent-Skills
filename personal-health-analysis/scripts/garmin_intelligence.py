@@ -36,6 +36,7 @@ try:
         get_max_metrics,
         get_sleep_data as sqlite_sleep,
         get_summary as sqlite_summary,
+        health_read_window_paths,
         verified_database_read_window,
     )
 
@@ -701,11 +702,15 @@ def _verified_local_read_window(database_paths=None, *, components=None):
         paths = list(database_paths)
     elif components is not None:
         requested = set(components)
-        paths = [GARMIN_DB]
-        if requested & {"activities", "training_load_series"}:
-            paths.append(ACTIVITIES_DB)
+        paths = health_read_window_paths(
+            include_sleep="sleep" in requested,
+            include_hrv="hrv" in requested,
+            include_activities=bool(requested & {"activities", "training_load_series"}),
+        )
     else:
-        paths = [GARMIN_DB, ACTIVITIES_DB]
+        paths = health_read_window_paths(
+            include_sleep=True, include_hrv=True, include_activities=True
+        )
     return verified_database_read_window(paths)
 
 

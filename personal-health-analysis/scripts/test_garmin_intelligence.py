@@ -564,7 +564,12 @@ class SafetyBoundaryTests(unittest.TestCase):
             patch.object(module, "_fetch_local_summary_unverified", return_value={}),
         ):
             module.fetch_local_summary(1, components=("sleep",))
-            self.assertEqual(verified.call_args.args[0], [module.GARMIN_DB])
+            expected_sleep_paths = module.health_read_window_paths(
+                include_sleep=True, include_hrv=False
+            )
+            self.assertEqual(verified.call_args.args[0], expected_sleep_paths)
+            self.assertNotIn(module.ACTIVITIES_DB, verified.call_args.args[0])
+            self.assertNotIn("hrv.db", [p.name for p in verified.call_args.args[0]])
 
             module.fetch_local_summary(1, components=("training_load_series",))
             self.assertEqual(

@@ -26,7 +26,7 @@ SYNC_REQUEST: dict[str, object] = {
 
 SCRIPT_PATH = Path(__file__).with_name("sync_health_data.py")
 
-# AST-equivalent to the installed GarminDB 3.9.0 method, not a corrected mock.
+# AST-equivalent to the installed GarminDB 4.0.1 method, not a corrected mock.
 UPSTREAM_DATE_METHOD = '''\
 def __get_date_and_days(self, db, latest, table, col, stat_name):
     if latest:
@@ -146,7 +146,7 @@ def synthetic_bindings(seed="a"):
                 "packages": [
                     {
                         "name": "garmindb",
-                        "version": "3.9.0",
+                        "version": "4.0.1",
                         "metadata_sha256": "3" * 64,
                     },
                     {
@@ -225,7 +225,7 @@ class SyncHealthDataCliTests(unittest.TestCase):
         interpreter.write_bytes(b"synthetic isolated interpreter")
         cli.write_text(SYNTHETIC_CLI, encoding="utf-8")
         for directory, name, version in (
-            ("GarminDB-3.9.0.dist-info", "garmindb", "3.9.0"),
+            ("GarminDB-4.0.1.dist-info", "garmindb", "4.0.1"),
             ("garminconnect-0.3.11.dist-info", "garminconnect", "0.3.11"),
         ):
             metadata_dir = site_packages / directory
@@ -272,7 +272,7 @@ class SyncHealthDataCliTests(unittest.TestCase):
         interpreter.write_bytes(b"synthetic global interpreter")
         cli.write_text(SYNTHETIC_CLI, encoding="utf-8")
         for directory, name, version in (
-            ("GarminDB-3.9.0.dist-info", "garmindb", "3.9.0"),
+            ("GarminDB-4.0.1.dist-info", "garmindb", "4.0.1"),
             ("garminconnect-0.3.11.dist-info", "garminconnect", "0.3.11"),
         ):
             metadata_dir = site_packages / directory
@@ -414,7 +414,7 @@ class SyncHealthDataCliTests(unittest.TestCase):
                 for package in plan["bindings"]["runner"]["environment"]["packages"]
             }
             self.assertEqual(
-                package_versions, {"garmindb": "3.9.0", "garminconnect": "0.3.11"}
+                package_versions, {"garmindb": "4.0.1", "garminconnect": "0.3.11"}
             )
             self.assertEqual(len(plan["payload_sha256"]), 64)
             self.module.load_and_validate_sync_plan(
@@ -818,7 +818,7 @@ class SyncHealthDataCliTests(unittest.TestCase):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as root:
                 config_dir, _, interpreter, _ = self.make_bound_environment(root)
                 site_packages = Path(root) / "runner-venv" / "Lib" / "site-packages"
-                metadata = site_packages / "GarminDB-3.9.0.dist-info" / "METADATA"
+                metadata = site_packages / "GarminDB-4.0.1.dist-info" / "METADATA"
                 if mutation == "missing":
                     metadata.unlink()
                 elif mutation == "conflicting_garminconnect":
@@ -1342,6 +1342,69 @@ class SyncHealthDataCliTests(unittest.TestCase):
         self.assertEqual(stale["no_source_data_components"], [])
         self.assertEqual(
             stale["component_latest_observation_dates"]["hrv"], "2026-08-06"
+        )
+
+    def test_post_sync_verifier_supports_garmindb_401_split_databases(self):
+        start, end = self.module.parse_window("2026-08-01", "2026-08-07")
+        with tempfile.TemporaryDirectory() as temp_root:
+            config_dir, _, _, _ = self.make_bound_environment(temp_root)
+            db_dir = config_dir / "HealthData" / "DBs"
+            g_conn = sqlite3.connect(db_dir / "garmin.db")
+            try:
+                g_conn.executescript(
+                    """
+                    CREATE TABLE daily_summary(
+                        day TEXT, rhr REAL, bb_max REAL, stress_avg REAL
+                    );
+                    INSERT INTO daily_summary VALUES('2026-08-07', 55.0, 80.0, 20.0);
+                    """
+                )
+                g_conn.commit()
+            finally:
+                g_conn.close()
+            s_conn = sqlite3.connect(db_dir / "sleep.db")
+            try:
+                s_conn.executescript(
+                    """
+                    CREATE TABLE sleep(day TEXT, total_sleep TEXT);
+                    INSERT INTO sleep VALUES('2026-08-07', '07:15:00');
+                    """
+                )
+                s_conn.commit()
+            finally:
+                s_conn.close()
+            h_conn = sqlite3.connect(db_dir / "hrv.db")
+            try:
+                h_conn.executescript(
+                    """
+                    CREATE TABLE hrv_status_summary(
+                        day TEXT, last_night REAL, last_night_average REAL, hrv_status TEXT
+                    );
+                    INSERT INTO hrv_status_summary VALUES('2026-08-07', 65.0, 44.0, 'balanced');
+                    """
+                )
+                h_conn.commit()
+            finally:
+                h_conn.close()
+
+            before_fp = self.module._sync_database_fingerprint(config_dir)
+            self.assertEqual(
+                sorted(before_fp.keys()),
+                ["garmin.db", "hrv.db", "sleep.db"],
+            )
+            verified = self.module._verify_post_sync_state(
+                config_dir, start, end, before_fingerprint={}
+            )
+        self.assertEqual(verified["stale_components"], [])
+        self.assertEqual(
+            verified["component_latest_observation_dates"],
+            {
+                "sleep": "2026-08-07",
+                "hrv": "2026-08-07",
+                "heart_rate": "2026-08-07",
+                "body_battery": "2026-08-07",
+                "stress": "2026-08-07",
+            },
         )
 
     def test_importer_errors_fail_even_when_runner_returns_zero(self):

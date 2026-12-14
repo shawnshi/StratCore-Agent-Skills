@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "skill": "personal-health-analysis",
-  "generated_at": "2026-12-14T12:15:36+08:00",
+  "generated_at": "2026-12-14T12:36:01+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
@@ -37,7 +37,7 @@
     },
     {
       "path": "requirements.txt",
-      "sha256": "34c4d1d827a05f963b3520299a14bc3cdffa00d7904d2e3d2ab1eb5f95c9cf01"
+      "sha256": "263440d9a46d525364e10fb0a053cf8a0f231a084546b98606bcf000d1e97253"
     }
   ],
   "top_level_directories": [
@@ -84,7 +84,7 @@
     },
     {
       "path": "references/api.md",
-      "sha256": "ac29144fcaa9c382f7a5e4bc9497d7a0e5b03c90160c85eb909a812ba9a4c900"
+      "sha256": "1d3c47b51813f6c7801d640ea39d9d46e339041bee7d817203b2ee9d723bc74e"
     },
     {
       "path": "references/external_acceptance.md",
@@ -104,15 +104,15 @@
     },
     {
       "path": "references/runtime_compatibility.md",
-      "sha256": "5c7bc322795832c765bded60d5e21781b1e2c10b1ee0937144151dfcd91ab315"
+      "sha256": "c5ff6a2f09bac290401187a5437f8b2bec534b303322c8a59813c223a5dde73a"
     },
     {
       "path": "references/sync_contract.md",
-      "sha256": "d2f4f970d8e44569d25672f6cec937ec45debc65eb6437d9a42b5e52796025aa"
+      "sha256": "c02549690999fca69a29d0295414e8c880e2de3eefbc2a89f8576d0a2f207073"
     },
     {
       "path": "references/workflow_contract.md",
-      "sha256": "f680b2a28f7c2e62cad3464439da6882b762207fe0b394b467986cbf4c9c70f5"
+      "sha256": "4e08e593117797c5b52b505a71f34180ad955936fba38363c5eefed280c69253"
     },
     {
       "path": "resources/clinical_guidelines.json",
@@ -140,11 +140,11 @@
     },
     {
       "path": "scripts/garmin_auto_sync.py",
-      "sha256": "e348fb259089a358b87140d8a36ce9dc38f0bdb0d09a3568d4258e30700ca012"
+      "sha256": "de93df782a6e93aade3644f5be408275c1033d2029efac98d529285ec458abc2"
     },
     {
       "path": "scripts/garmin_bounded.py",
-      "sha256": "9c842c9f32281d3f264a4bc87caf3891142b15283c79b81e618b7f837d64b9a2"
+      "sha256": "5e53a7a3a284072f5d87fd1b4ce7baa9d129eeb04235912ff3a56a4fd78e099d"
     },
     {
       "path": "scripts/garmin_capabilities.py",
@@ -156,7 +156,7 @@
     },
     {
       "path": "scripts/garmin_data.py",
-      "sha256": "8f9b00413ac16b2a80b89991ebb1dd72486353b5b99bf39ca2f55739995e2a88"
+      "sha256": "44c9d34a43179df82b1965490f4084104d01d61f189b6301eb94ba49735452a3"
     },
     {
       "path": "scripts/garmin_data_extended.py",
@@ -164,7 +164,7 @@
     },
     {
       "path": "scripts/garmin_expert_advisor.py",
-      "sha256": "209f04b2f464c66b068882bbb5f8cb91aa9a9b948cc66bcc67a0fe7f377ce469"
+      "sha256": "7b1af429476106a300ea286fceee417d780e48d40b0b0acab857f7896bdb1f51"
     },
     {
       "path": "scripts/garmin_fhir_adapter.py",
@@ -172,11 +172,11 @@
     },
     {
       "path": "scripts/garmin_health_profile.py",
-      "sha256": "4e93cea75f60f43c678d1c4767db134d99648dfd99ff7d3bc822ee764ee778fa"
+      "sha256": "c2315e6dd845ee1e350f5ab0cfdee65d49d33d78f4392a81b560b00b64fbd2cb"
     },
     {
       "path": "scripts/garmin_intelligence.py",
-      "sha256": "d314394a7afb14000d3635cd4460f7cd3fd7614839999567b43ef03877088efe"
+      "sha256": "885d7f17dcc2216703de82a25e3786bfd4b24dcb7ebb6032db10e1614bbd4066"
     },
     {
       "path": "scripts/garmin_patterns.py",
@@ -188,7 +188,7 @@
     },
     {
       "path": "scripts/garmin_sqlite_adapter.py",
-      "sha256": "28c8c75f4141a7201e51c151fce5d1f46a6989eb948341f09d5b89436caf531c"
+      "sha256": "3dd4b6fdb711edc868411dfd561527ecffc3779405164c5a48405070322fa5a2"
     },
     {
       "path": "scripts/install_auto_sync_task.ps1",
@@ -220,7 +220,7 @@
     },
     {
       "path": "scripts/sync_health_data.py",
-      "sha256": "c1a68066def6413ed9e216e16c5298be24a2a5a1d4d61d0562446caa3adcbe5a"
+      "sha256": "b2be2d149023ff2b8c93bb915f9e364fb01b80f039e3e7c0ce3d28c9cf116e5e"
     },
     {
       "path": "scripts/test_bounded_read_integrity.py",
@@ -280,7 +280,7 @@
     },
     {
       "path": "scripts/test_garmin_expert_advisor.py",
-      "sha256": "1acd06a49e95a0b5c5a73681fe78b9d002d3aad003a7402ba5864931d95d72ca"
+      "sha256": "07e04e06ec07b9e10e060a65ce1e07f3402abe2885b8503478092337cc825266"
     },
     {
       "path": "scripts/test_garmin_fhir_adapter.py",
@@ -288,11 +288,11 @@
     },
     {
       "path": "scripts/test_garmin_health_profile.py",
-      "sha256": "28d7290b9d06d567a57ac2b879e64e2dea5badb75f8b4154cc1d9a8e8a84f10d"
+      "sha256": "a1423dffa8c5e10a7a611aa614dc81259701e309536b905ccf77ec3ef7a15dd8"
     },
     {
       "path": "scripts/test_garmin_intelligence.py",
-      "sha256": "8bacde8dfa877375b6307659e5f285c5720d5bcfa509eb03d552e4e84724edda"
+      "sha256": "09f109ce2e6190c71ee79e7be6a8a59b508ca0551c5fdcbf8aa4bf5d2155d52a"
     },
     {
       "path": "scripts/test_garmin_patterns.py",
@@ -312,7 +312,7 @@
     },
     {
       "path": "scripts/test_garmin_sqlite_adapter.py",
-      "sha256": "b5d67b8ab1897742474bbcc9d5d42d592acff5116b3d7dec8a8592a94f11e0fb"
+      "sha256": "94e75fde32b5155ae12ec4ad34f412bdf9dd82496f6d6af15e7d2e96c71e74c6"
     },
     {
       "path": "scripts/test_installed_environment_gate.py",
@@ -348,7 +348,7 @@
     },
     {
       "path": "scripts/test_skill_contract.py",
-      "sha256": "2fda17cfea6ddce8f4430eed718997821e59f055c1a65b0109ab3b0ac6213d1b"
+      "sha256": "70ebddde6d0d6171c58376914b5b0c84c623adb8a2bd1fe5369c7f90d3464d43"
     },
     {
       "path": "scripts/test_sync_extended_metrics.py",
@@ -356,7 +356,7 @@
     },
     {
       "path": "scripts/test_sync_health_data.py",
-      "sha256": "e669746c32af87ee4f91b8755fab2258161caf0db5586132db017145f9b97688"
+      "sha256": "3352b51472fd47b2f88878846edf142f1e63b825694984781f6fc1b4ed2b8c11"
     },
     {
       "path": "scripts/test_sync_runner_compatibility.py",
@@ -386,7 +386,7 @@
       "path": "references/api.md",
       "exists": true,
       "resolved_path": "personal-health-analysis/references/api.md",
-      "sha256": "ac29144fcaa9c382f7a5e4bc9497d7a0e5b03c90160c85eb909a812ba9a4c900"
+      "sha256": "1d3c47b51813f6c7801d640ea39d9d46e339041bee7d817203b2ee9d723bc74e"
     },
     {
       "path": "references/external_acceptance.md",
@@ -416,19 +416,19 @@
       "path": "references/runtime_compatibility.md",
       "exists": true,
       "resolved_path": "personal-health-analysis/references/runtime_compatibility.md",
-      "sha256": "5c7bc322795832c765bded60d5e21781b1e2c10b1ee0937144151dfcd91ab315"
+      "sha256": "c5ff6a2f09bac290401187a5437f8b2bec534b303322c8a59813c223a5dde73a"
     },
     {
       "path": "references/sync_contract.md",
       "exists": true,
       "resolved_path": "personal-health-analysis/references/sync_contract.md",
-      "sha256": "d2f4f970d8e44569d25672f6cec937ec45debc65eb6437d9a42b5e52796025aa"
+      "sha256": "c02549690999fca69a29d0295414e8c880e2de3eefbc2a89f8576d0a2f207073"
     },
     {
       "path": "references/workflow_contract.md",
       "exists": true,
       "resolved_path": "personal-health-analysis/references/workflow_contract.md",
-      "sha256": "f680b2a28f7c2e62cad3464439da6882b762207fe0b394b467986cbf4c9c70f5"
+      "sha256": "4e08e593117797c5b52b505a71f34180ad955936fba38363c5eefed280c69253"
     }
   ],
   "missing_declared_dependencies": []

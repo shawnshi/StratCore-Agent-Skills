@@ -1,6 +1,6 @@
-# GarminDB metadata pins garminconnect==0.3.11 (also in 4.0.0), so the runner
-# does NOT override that pin: the sync environment is deliberately
-# garmindb==3.9.0 + garminconnect==0.3.11, and sync_health_data.py verifies
+# GarminDB metadata pins garminconnect==0.3.11 (including in 4.0.1), so the runner
+# does NOT override that pin: the sync environment is
+# garmindb==4.0.1 + garminconnect==0.3.11, and sync_health_data.py verifies
 # exactly that pair. The analysis/live-read environment below is separate and
 # stays on garminconnect==0.3.22; the two environments must not be mixed.
 # GarminDb itself stays out of this analysis set.

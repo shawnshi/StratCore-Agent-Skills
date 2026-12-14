@@ -24,6 +24,8 @@ from typing import Any
 
 REQUIRED_DB_NAMES = (
     "garmin.db",
+    "sleep.db",
+    "hrv.db",
     "garmin_monitoring.db",
     "garmin_activities.db",
     "garmin_summary.db",
@@ -177,8 +179,12 @@ def build_expert_advisory(
     before_fp = _snapshot_db_fingerprints(resolved_dir)
 
     garmin_db = resolved_dir / "garmin.db"
+    sleep_db = resolved_dir / "sleep.db"
+    hrv_db = resolved_dir / "hrv.db"
     mon_db = resolved_dir / "garmin_monitoring.db"
     act_db = resolved_dir / "garmin_activities.db"
+    has_sleep_db = sleep_db.is_file()
+    has_hrv_db = hrv_db.is_file()
 
     with _connect_ro(garmin_db) as g_conn:
         if end_date is None:
@@ -252,30 +258,10 @@ def build_expert_advisory(
                 ds.spo2_avg AS ds_spo2_avg,
                 ds.spo2_min AS ds_spo2_min,
                 ds.rr_waking_avg,
-                ds.calories_active,
-                s.start AS sleep_start,
-                s.end AS sleep_end,
-                s.total_sleep,
-                s.deep_sleep,
-                s.light_sleep,
-                s.rem_sleep,
-                s.awake AS sleep_awake,
-                s.score AS sleep_score,
-                s.qualifier AS sleep_qualifier,
-                s.avg_spo2 AS sleep_spo2,
-                s.avg_rr AS sleep_rr,
-                s.avg_stress AS sleep_stress,
-                h.weekly_avg AS hrv_weekly_avg,
-                h.last_night_avg AS hrv_last_night,
-                h.last_night_5min_high AS hrv_5min_high,
-                h.baseline_low AS hrv_base_low,
-                h.baseline_upper AS hrv_base_high,
-                h.status AS hrv_status
+                ds.calories_active
                 {tr_select}
             FROM daily_summary ds
             LEFT JOIN resting_hr r ON date(r.day) = date(ds.day)
-            LEFT JOIN sleep s ON date(s.day) = date(ds.day)
-            LEFT JOIN hrv h ON date(h.day) = date(ds.day)
             {tr_join}
             WHERE date(ds.day) BETWEEN ? AND ?
             ORDER BY date(ds.day) ASC
@@ -283,13 +269,101 @@ def build_expert_advisory(
             (start_90d.isoformat(), anchor_end.isoformat()),
         ).fetchall()
 
+        sleep_query = """
+            SELECT
+                date(day) AS d,
+                start AS sleep_start,
+                end AS sleep_end,
+                total_sleep,
+                deep_sleep,
+                light_sleep,
+                rem_sleep,
+                awake AS sleep_awake,
+                score AS sleep_score,
+                qualifier AS sleep_qualifier,
+                avg_spo2 AS sleep_spo2,
+                avg_rr AS sleep_rr,
+                avg_stress AS sleep_stress
+            FROM sleep
+            WHERE date(day) BETWEEN ? AND ?
+        """
+        sleep_event_query = """
+            SELECT timestamp, event, duration
+            FROM sleep_events
+            WHERE timestamp >= ? AND timestamp <= ?
+            ORDER BY timestamp ASC
+        """
+        sleep_event_bounds = (
+            f"{(start_req - timedelta(days=1)).isoformat()} 18:00:00",
+            f"{anchor_end.isoformat()} 14:00:00",
+        )
+        if has_sleep_db:
+            with _connect_ro(sleep_db) as s_conn:
+                sleep_by_day = {
+                    sr["d"]: sr
+                    for sr in s_conn.execute(
+                        sleep_query, (start_90d.isoformat(), anchor_end.isoformat())
+                    ).fetchall()
+                }
+                sleep_event_rows = s_conn.execute(sleep_event_query, sleep_event_bounds).fetchall()
+        else:
+            sleep_by_day = {
+                sr["d"]: sr
+                for sr in g_conn.execute(
+                    sleep_query, (start_90d.isoformat(), anchor_end.isoformat())
+                ).fetchall()
+            }
+            sleep_event_rows = g_conn.execute(sleep_event_query, sleep_event_bounds).fetchall()
+
+        if has_hrv_db:
+            with _connect_ro(hrv_db) as h_conn:
+                hrv_by_day = {
+                    hr["d"]: hr
+                    for hr in h_conn.execute(
+                        """
+                        SELECT
+                            date(day) AS d,
+                            weekly_average AS hrv_weekly_avg,
+                            COALESCE(last_night_average, last_night) AS hrv_last_night,
+                            last_night AS hrv_5min_high,
+                            COALESCE(baseline_balanced_low, baseline_low) AS hrv_base_low,
+                            COALESCE(baseline_balanced_high, baseline_high) AS hrv_base_high,
+                            UPPER(hrv_status) AS hrv_status
+                        FROM hrv_status_summary
+                        WHERE date(day) BETWEEN ? AND ?
+                        """,
+                        (start_90d.isoformat(), anchor_end.isoformat()),
+                    ).fetchall()
+                }
+        else:
+            hrv_by_day = {
+                hr["d"]: hr
+                for hr in g_conn.execute(
+                    """
+                    SELECT
+                        date(day) AS d,
+                        weekly_avg AS hrv_weekly_avg,
+                        last_night_avg AS hrv_last_night,
+                        last_night_5min_high AS hrv_5min_high,
+                        baseline_low AS hrv_base_low,
+                        baseline_upper AS hrv_base_high,
+                        UPPER(status) AS hrv_status
+                    FROM hrv
+                    WHERE date(day) BETWEEN ? AND ?
+                    """,
+                    (start_90d.isoformat(), anchor_end.isoformat()),
+                ).fetchall()
+            }
+
         records_90d: list[dict[str, Any]] = []
         for r in daily_rows:
+            s_rec = sleep_by_day.get(r["d"])
+            h_rec = hrv_by_day.get(r["d"])
             rhr = _safe_float(r["rhr_table"] if r["rhr_table"] is not None else r["ds_rhr"], 1)
-            sleep_h = _time_str_to_hours(r["total_sleep"])
-            deep_h = _time_str_to_hours(r["deep_sleep"])
-            rem_h = _time_str_to_hours(r["rem_sleep"])
-            awake_m = _time_str_to_minutes(r["sleep_awake"])
+            sleep_h = _time_str_to_hours(s_rec["total_sleep"]) if s_rec else None
+            deep_h = _time_str_to_hours(s_rec["deep_sleep"]) if s_rec else None
+            rem_h = _time_str_to_hours(s_rec["rem_sleep"]) if s_rec else None
+            awake_m = _time_str_to_minutes(s_rec["sleep_awake"]) if s_rec else None
             mod_m = _time_str_to_minutes(r["moderate_activity_time"]) or 0.0
             vig_m = _time_str_to_minutes(r["vigorous_activity_time"]) or 0.0
             mvpa_m = round(mod_m + 2.0 * vig_m, 1)
@@ -299,8 +373,8 @@ def build_expert_advisory(
                 if bb_charged is not None and sleep_h is not None and sleep_h >= 2.0
                 else None
             )
-            hrv_last = _safe_float(r["hrv_last_night"], 1)
-            hrv_5m = _safe_float(r["hrv_5min_high"], 1)
+            hrv_last = _safe_float(h_rec["hrv_last_night"], 1) if h_rec else None
+            hrv_5m = _safe_float(h_rec["hrv_5min_high"], 1) if h_rec else None
             hrv_ceiling_spread = (
                 round(hrv_5m - hrv_last, 1)
                 if hrv_5m is not None and hrv_last is not None
@@ -319,48 +393,34 @@ def build_expert_advisory(
                     "bb_min": _safe_float(r["bb_min"], 0),
                     "bb_charged": bb_charged,
                     "bb_recharge_per_sleep_h": recharge_rate,
-                    "spo2_avg": _safe_float(r["sleep_spo2"] or r["ds_spo2_avg"], 1),
+                    "spo2_avg": _safe_float((s_rec["sleep_spo2"] if s_rec else None) or r["ds_spo2_avg"], 1),
                     "spo2_min": _safe_float(r["ds_spo2_min"], 1),
                     "rr_waking": _safe_float(r["rr_waking_avg"], 1),
-                    "sleep_start": r["sleep_start"],
-                    "sleep_end": r["sleep_end"],
+                    "sleep_start": s_rec["sleep_start"] if s_rec else None,
+                    "sleep_end": s_rec["sleep_end"] if s_rec else None,
                     "sleep_hours": sleep_h,
                     "deep_hours": deep_h,
                     "rem_hours": rem_h,
                     "deep_pct": round(deep_h / sleep_h * 100.0, 1) if deep_h and sleep_h else None,
                     "rem_pct": round(rem_h / sleep_h * 100.0, 1) if rem_h and sleep_h else None,
                     "awake_minutes": awake_m,
-                    "sleep_score": _safe_float(r["sleep_score"], 0),
-                    "sleep_qualifier": r["sleep_qualifier"],
-                    "sleep_rr": _safe_float(r["sleep_rr"], 1),
-                    "sleep_stress": _safe_float(r["sleep_stress"], 1),
-                    "hrv_weekly_avg": _safe_float(r["hrv_weekly_avg"], 1),
+                    "sleep_score": _safe_float(s_rec["sleep_score"], 0) if s_rec else None,
+                    "sleep_qualifier": s_rec["sleep_qualifier"] if s_rec else None,
+                    "sleep_rr": _safe_float(s_rec["sleep_rr"], 1) if s_rec else None,
+                    "sleep_stress": _safe_float(s_rec["sleep_stress"], 1) if s_rec else None,
+                    "hrv_weekly_avg": _safe_float(h_rec["hrv_weekly_avg"], 1) if h_rec else None,
                     "hrv_last_night": hrv_last,
                     "hrv_5min_high": hrv_5m,
                     "hrv_ceiling_spread": hrv_ceiling_spread,
-                    "hrv_baseline_low": _safe_float(r["hrv_base_low"], 1),
-                    "hrv_baseline_upper": _safe_float(r["hrv_base_high"], 1),
-                    "hrv_status": r["hrv_status"],
+                    "hrv_baseline_low": _safe_float(h_rec["hrv_base_low"], 1) if h_rec else None,
+                    "hrv_baseline_upper": _safe_float(h_rec["hrv_base_high"], 1) if h_rec else None,
+                    "hrv_status": h_rec["hrv_status"] if h_rec else None,
                     "training_readiness_score": tr_score,
                     "training_readiness_level": r["tr_level"] if tr_table_exists else None,
                     "training_readiness_feedback": r["tr_feedback"] if tr_table_exists else None,
                     "recovery_time_hours": _safe_float(r["tr_recovery_hours"], 0) if tr_table_exists else None,
                 }
             )
-
-        # 3. Sleep Micro-Architecture from sleep_events (for requested window)
-        sleep_event_rows = g_conn.execute(
-            """
-            SELECT timestamp, event, duration
-            FROM sleep_events
-            WHERE timestamp >= ? AND timestamp <= ?
-            ORDER BY timestamp ASC
-            """,
-            (
-                f"{(start_req - timedelta(days=1)).isoformat()} 18:00:00",
-                f"{anchor_end.isoformat()} 14:00:00",
-            ),
-        ).fetchall()
 
         # 4. Circadian Stress Curve from stress table (for requested window)
         stress_segment_rows = g_conn.execute(
@@ -461,54 +521,67 @@ def build_expert_advisory(
             for rr in resp_rows:
                 daily_resp_by_day[rr["day"]] = dict(rr)
 
-    # 6. Intra-Night 5-min HRV Recovery Slope from garmin_monitoring.db
+    # 6. Intra-Night 5-min HRV Recovery Slope (hrv.db in 4.0+, fallback to garmin_monitoring.db)
     hrv_intranight_by_day: dict[str, dict[str, Any]] = {}
-    if mon_db.is_file():
-        with _connect_ro(mon_db) as m_conn:
-            for rec in records_90d:
-                if rec["date"] < start_req.isoformat():
-                    continue
-                s_start = rec["sleep_start"]
-                s_end = rec["sleep_end"]
-                if not s_start or not s_end:
-                    continue
-                pts = m_conn.execute(
-                    """
-                    SELECT timestamp, hrv
-                    FROM monitoring_hrv_value
-                    WHERE timestamp >= ? AND timestamp <= ? AND hrv IS NOT NULL
-                    ORDER BY timestamp ASC
-                    """,
-                    (s_start, s_end),
-                ).fetchall()
-                if len(pts) < 6:
-                    try:
-                        utc_start = (datetime.fromisoformat(str(s_start)) - timedelta(hours=8)).isoformat(sep=" ")
-                        utc_end = (datetime.fromisoformat(str(s_end)) - timedelta(hours=8)).isoformat(sep=" ")
-                        pts = m_conn.execute(
-                            """
-                            SELECT timestamp, hrv
-                            FROM monitoring_hrv_value
-                            WHERE timestamp >= ? AND timestamp <= ? AND hrv IS NOT NULL
-                            ORDER BY timestamp ASC
-                            """,
-                            (utc_start, utc_end),
-                        ).fetchall()
-                    except ValueError:
-                        pass
-                if len(pts) >= 6:
-                    vals = [float(p["hrv"]) for p in pts]
-                    mid = len(vals) // 2
-                    first_half = statistics.mean(vals[:mid])
-                    second_half = statistics.mean(vals[mid:])
-                    hrv_intranight_by_day[rec["date"]] = {
-                        "sample_count": len(vals),
-                        "first_half_hrv_avg": round(first_half, 1),
-                        "second_half_hrv_avg": round(second_half, 1),
-                        "intra_night_hrv_slope": round(second_half - first_half, 1),
-                        "min_hrv": round(min(vals), 1),
-                        "max_hrv": round(max(vals), 1),
-                    }
+    hrv_val_db = hrv_db if has_hrv_db else (mon_db if mon_db.is_file() else None)
+    hrv_val_table = "hrv_value" if has_hrv_db else "monitoring_hrv_value"
+    hrv_val_col = "hrv_value" if has_hrv_db else "hrv"
+    if hrv_val_db is not None and hrv_val_db.is_file():
+        with _connect_ro(hrv_val_db) as m_conn:
+            has_table = bool(
+                m_conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                    (hrv_val_table,),
+                ).fetchone()
+            )
+            if not has_table and has_hrv_db and mon_db.is_file():
+                # Optional fallback if a synthetic hrv.db lacks hrv_value
+                has_table = False
+            if has_table:
+                for rec in records_90d:
+                    if rec["date"] < start_req.isoformat():
+                        continue
+                    s_start = rec["sleep_start"]
+                    s_end = rec["sleep_end"]
+                    if not s_start or not s_end:
+                        continue
+                    pts = m_conn.execute(
+                        f"""
+                        SELECT timestamp, "{hrv_val_col}" AS hrv
+                        FROM "{hrv_val_table}"
+                        WHERE timestamp >= ? AND timestamp <= ? AND "{hrv_val_col}" IS NOT NULL
+                        ORDER BY timestamp ASC
+                        """,
+                        (s_start, s_end),
+                    ).fetchall()
+                    if len(pts) < 6:
+                        try:
+                            utc_start = (datetime.fromisoformat(str(s_start)) - timedelta(hours=8)).isoformat(sep=" ")
+                            utc_end = (datetime.fromisoformat(str(s_end)) - timedelta(hours=8)).isoformat(sep=" ")
+                            pts = m_conn.execute(
+                                f"""
+                                SELECT timestamp, "{hrv_val_col}" AS hrv
+                                FROM "{hrv_val_table}"
+                                WHERE timestamp >= ? AND timestamp <= ? AND "{hrv_val_col}" IS NOT NULL
+                                ORDER BY timestamp ASC
+                                """,
+                                (utc_start, utc_end),
+                            ).fetchall()
+                        except ValueError:
+                            pass
+                    if len(pts) >= 6:
+                        vals = [float(p["hrv"]) for p in pts]
+                        mid = len(vals) // 2
+                        first_half = statistics.mean(vals[:mid])
+                        second_half = statistics.mean(vals[mid:])
+                        hrv_intranight_by_day[rec["date"]] = {
+                            "sample_count": len(vals),
+                            "first_half_hrv_avg": round(first_half, 1),
+                            "second_half_hrv_avg": round(second_half, 1),
+                            "intra_night_hrv_slope": round(second_half - first_half, 1),
+                            "min_hrv": round(min(vals), 1),
+                            "max_hrv": round(max(vals), 1),
+                        }
 
     # 7. Cardiorespiratory Fitness & Activities from garmin_activities.db
     activities_summary: dict[str, Any] = {
@@ -930,13 +1003,17 @@ def build_expert_advisory(
             {
                 "metric": "hrv_last_night & hrv_weekly_avg",
                 "target": f"单夜 ≥ 40 ms，7日均值从 {latest.get('hrv_weekly_avg')} ms 稳步回升至 ≥ 41 ms（走廊中位以上）",
-                "verification_source": "garmin.db -> hrv",
+                "verification_source": (
+                    "hrv.db -> hrv_status_summary" if has_hrv_db else "garmin.db -> hrv"
+                ),
                 "meaning": "验证自主神经恢复储备与基线走廊位置改善",
             },
             {
                 "metric": "sleep_awake_episodes & deep_first_half_pct",
                 "target": "夜间微觉醒 ≤ 1 次（总清醒 ≤ 10 分钟），前半夜深睡占比 ≥ 65%",
-                "verification_source": "garmin.db -> sleep_events",
+                "verification_source": (
+                    "sleep.db -> sleep_events" if has_sleep_db else "garmin.db -> sleep_events"
+                ),
                 "meaning": "验证睡眠微结构连续性",
             },
             {

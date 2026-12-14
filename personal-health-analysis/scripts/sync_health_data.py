@@ -51,7 +51,13 @@ REQUIRED_COVERAGE_COMPONENTS = (
     "body_battery",
     "stress",
 )
-SYNC_DATABASE_NAMES = ("garmin.db", "garmin_monitoring.db", "garmin_activities.db")
+SYNC_DATABASE_NAMES = (
+    "garmin.db",
+    "sleep.db",
+    "hrv.db",
+    "garmin_monitoring.db",
+    "garmin_activities.db",
+)
 SYNC_OPERATION = "garmindb_sync"
 SYNC_PLAN_VERSION = 4
 SYNC_BASE_GATES = ("network", "sync")
@@ -101,12 +107,12 @@ RUNNER_ENVIRONMENT_FIELDS = frozenset(
 )
 PACKAGE_EVIDENCE_FIELDS = frozenset({"name", "version", "metadata_sha256"})
 PACKAGE_EVIDENCE_NAMES = ("garmindb", "garminconnect")
-SUPPORTED_PACKAGE_VERSIONS = {"garmindb": "3.9.0", "garminconnect": "0.3.11"}
+SUPPORTED_PACKAGE_VERSIONS = {"garmindb": "4.0.1", "garminconnect": "0.3.11"}
 MAX_METADATA_BYTES = 1024 * 1024
 MAX_TOKEN_STORE_BYTES = 1024 * 1024
 TREE_HASH_WORKERS = min(16, max(4, (os.cpu_count() or 1) * 2))
 
-# GarminDB 3.9.0 GarminDbMain.__get_date_and_days, AST without locations.
+# GarminDB 4.0.1 GarminDbMain.__get_date_and_days, AST without locations.
 # Origin: installed garmindb_cli.py; full original CLI stays hash-bound in the plan.
 UPSTREAM_DATE_METHOD_SHA256 = "0969e144a693559faae318a15a6d0b05493d9031e6a7c6b85a89fe5d35bf71ae"
 # Internal child bootstrap, not a second runner. Executed only by execute_sync
@@ -409,7 +415,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "Automatically fallback to default verified GarminDB config and runner "
-            "environments (~/.GarminDb and ~/.pi/agent/venvs/personal-health-sync-390) "
+            "environments (~/.GarminDb and ~/.gemini/venvs/personal-health-sync-401) "
             "when --config-dir or --garmindb-python are omitted"
         ),
     )
@@ -436,10 +442,10 @@ def default_config_dir() -> Path | None:
 
 def default_garmindb_python() -> Path | None:
     for candidate in (
-        Path.home() / ".gemini/venvs/personal-health-sync-390/Scripts/python.exe",
-        Path.home() / ".gemini/venvs/personal-health-sync-390/bin/python",
-        Path.home() / ".pi/agent/venvs/personal-health-sync-390/Scripts/python.exe",
-        Path.home() / ".pi/agent/venvs/personal-health-sync-390/bin/python",
+        Path.home() / ".gemini/venvs/personal-health-sync-401/Scripts/python.exe",
+        Path.home() / ".gemini/venvs/personal-health-sync-401/bin/python",
+        Path.home() / ".pi/agent/venvs/personal-health-sync-401/Scripts/python.exe",
+        Path.home() / ".pi/agent/venvs/personal-health-sync-401/bin/python",
     ):
         if candidate.is_file():
             return candidate
@@ -1371,7 +1377,7 @@ def _sync_database_fingerprint(config_dir: Path) -> dict[str, str]:
 
 
 def _table_columns(connection: sqlite3.Connection, table: str) -> set[str]:
-    if table not in {"sleep", "hrv", "daily_summary", "days_summary"}:
+    if table not in {"sleep", "hrv", "hrv_status_summary", "daily_summary", "days_summary"}:
         raise SyncVerificationError("coverage_table_invalid")
     return {
         str(row[1])
@@ -1429,6 +1435,15 @@ def _end_date_source_presence(data_root: Path, end: date) -> dict[str, bool]:
     }
 
 
+def _db_tables(connection: sqlite3.Connection) -> set[str]:
+    return {
+        str(row[0])
+        for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ).fetchall()
+    }
+
+
 def _verify_post_sync_state(
     config_dir: Path,
     start: date,
@@ -1441,45 +1456,77 @@ def _verify_post_sync_state(
     garmin_db = db_dir / "garmin.db"
     if not garmin_db.is_file() or garmin_db.stat().st_size <= 0:
         raise SyncVerificationError("garmin_database_unavailable")
+    sleep_db = db_dir / "sleep.db"
+    hrv_db = db_dir / "hrv.db"
+    has_sleep_db = sleep_db.exists()
+    has_hrv_db = hrv_db.exists()
+    if has_sleep_db and (not sleep_db.is_file() or sleep_db.stat().st_size <= 0):
+        raise SyncVerificationError("garmin_database_unavailable")
+    if has_hrv_db and (not hrv_db.is_file() or hrv_db.stat().st_size <= 0):
+        raise SyncVerificationError("garmin_database_unavailable")
+    connections: dict[str, sqlite3.Connection] = {}
     try:
-        connection = sqlite3.connect(f"{garmin_db.resolve().as_uri()}?mode=ro", uri=True)
-        try:
-            tables = {
-                str(row[0])
-                for row in connection.execute(
-                    "SELECT name FROM sqlite_master WHERE type = 'table'"
-                ).fetchall()
-            }
-            summary_table = next(
-                (name for name in ("daily_summary", "days_summary") if name in tables),
-                None,
-            )
-            if not {"sleep", "hrv"}.issubset(tables) or summary_table is None:
+        g_conn = sqlite3.connect(f"{garmin_db.resolve().as_uri()}?mode=ro", uri=True)
+        connections["garmin"] = g_conn
+        garmin_tables = _db_tables(g_conn)
+        summary_table = next(
+            (name for name in ("daily_summary", "days_summary") if name in garmin_tables),
+            None,
+        )
+        if summary_table is None:
+            raise SyncVerificationError("coverage_schema_invalid")
+
+        if has_sleep_db:
+            s_conn = sqlite3.connect(f"{sleep_db.resolve().as_uri()}?mode=ro", uri=True)
+            connections["sleep"] = s_conn
+            if "sleep" not in _db_tables(s_conn):
                 raise SyncVerificationError("coverage_schema_invalid")
-            specifications = {
-                "sleep": ("sleep", "day", ("total_sleep",)),
-                "hrv": ("hrv", "day", ("last_night_avg",)),
-                "heart_rate": (summary_table, "day", ("rhr",)),
-                "body_battery": (summary_table, "day", ("bb_max",)),
-                "stress": (summary_table, "day", ("stress_avg",)),
-            }
-            latest_dates = {}
-            observation_counts = {}
-            for component, (table, date_column, value_columns) in specifications.items():
-                latest, count = _latest_non_null_date(
-                    connection,
-                    table=table,
-                    date_column=date_column,
-                    value_columns=value_columns,
-                    start=start,
-                    end=end,
-                )
-                latest_dates[component] = latest
-                observation_counts[component] = count
-        finally:
-            connection.close()
+            sleep_conn, sleep_table = s_conn, "sleep"
+        else:
+            if "sleep" not in garmin_tables:
+                raise SyncVerificationError("coverage_schema_invalid")
+            sleep_conn, sleep_table = g_conn, "sleep"
+
+        if has_hrv_db:
+            h_conn = sqlite3.connect(f"{hrv_db.resolve().as_uri()}?mode=ro", uri=True)
+            connections["hrv"] = h_conn
+            if "hrv_status_summary" not in _db_tables(h_conn):
+                raise SyncVerificationError("coverage_schema_invalid")
+            hrv_conn, hrv_table, hrv_cols = (
+                h_conn,
+                "hrv_status_summary",
+                ("last_night_average", "last_night"),
+            )
+        else:
+            if "hrv" not in garmin_tables:
+                raise SyncVerificationError("coverage_schema_invalid")
+            hrv_conn, hrv_table, hrv_cols = g_conn, "hrv", ("last_night_avg",)
+
+        specifications = {
+            "sleep": (sleep_conn, sleep_table, "day", ("total_sleep",)),
+            "hrv": (hrv_conn, hrv_table, "day", hrv_cols),
+            "heart_rate": (g_conn, summary_table, "day", ("rhr",)),
+            "body_battery": (g_conn, summary_table, "day", ("bb_max",)),
+            "stress": (g_conn, summary_table, "day", ("stress_avg",)),
+        }
+        latest_dates = {}
+        observation_counts = {}
+        for component, (conn, table, date_column, value_columns) in specifications.items():
+            latest, count = _latest_non_null_date(
+                conn,
+                table=table,
+                date_column=date_column,
+                value_columns=value_columns,
+                start=start,
+                end=end,
+            )
+            latest_dates[component] = latest
+            observation_counts[component] = count
     except sqlite3.Error as exc:
         raise SyncVerificationError("coverage_query_failed") from exc
+    finally:
+        for conn in connections.values():
+            conn.close()
 
     after_fingerprint = _sync_database_fingerprint(config_dir)
     expected_end = end.isoformat()

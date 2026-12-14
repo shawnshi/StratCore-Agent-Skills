@@ -10,14 +10,13 @@
 
 ## GarminDB 同步：独立的依赖一致组合
 
-同步 runner 使用 `garmindb==3.9.0` 与其上游固定要求的 `garminconnect==0.3.11`；同步入口按该组合校验。实时读取和登录仍在本技能 `.venv` 使用 `garminconnect==0.3.22`，两套环境不得混装。
+同步 runner 使用 `garmindb==4.0.1` 与其上游固定要求的 `garminconnect==0.3.11`；同步入口按该组合校验。实时读取和登录仍在本技能 `.venv` 使用 `garminconnect==0.3.22`，两套环境不得混装。
 
-- 2026-10-10 的环境修复仅将同步 runner 的 garminconnect 从 0.3.17 改为 0.3.11，不升级 GarminDB，不改登录环境、凭据、健康库或计划任务。
-- 2026-10-18 核对实际 runner 仍为 `garmindb 3.9.0 + garminconnect 0.3.11`，与该入口校验的组合一致；`garmindb_cli.py` 的被改写入方法的 AST 散列也与代码绑定值一致，未发生上游漂移。此前把该 runner 误记为 0.3.17 的说法已撤回。
-- 同一日期的只读兼容探针使用占位令牌和模拟传输，验证了真实 `Download` 构造、`display_name` 传递、不写入 profile 文件，以及首个 429/403 后刷新只发出一次请求即中止；未登录、未访问真实配置/令牌/健康库、未联网。回归入口为 `scripts/test_sync_runner_compatibility.py`，仅在显式指定 runner 解释器时运行。
-- 不升级到 `GarminDB 4.0.0`：该版本仍固定 `garminconnect==0.3.11`，客户端没有变化，却会改变 CLI 方法与库结构，需要新的上游映射审查。因此依赖对齐的结论是保留现有组合，不做推高版本的“顺手升级”。
+- 2026-10-10 的环境修复曾将 3.9.0 同步 runner 的 garminconnect 对齐为 0.3.11；2026-12-14 经用户明确授权重构后，另建独立虚拟环境 `C:/Users/shich/.gemini/venvs/personal-health-sync-401`（`garmindb==4.0.1` + `garminconnect==0.3.11` + `certifi==2026.11.20`），并将 `~/.GarminDb/HealthData/DBs/` 无损迁移至 GarminDB 4.0.1 分库布局（`sleep.db` + `hrv.db` / `hrv_status_summary` + `garmin.db` v15 + `garmin_monitoring.db` v8）。
+- 实测核对 `garmindb_cli.py`（4.0.1）中 `GarminDbMain.__get_date_and_days` 的 AST 散列仍与代码绑定值 `0969e144a693559faae318a15a6d0b05493d9031e6a7c6b85a89fe5d35bf71ae` 一致，未发生日期逻辑漂移；本地读卡器、同步覆盖核验及指纹链优先读取 `sleep.db` 与 `hrv.db`，并在缺省时兼容既有 3.9.0 单库测试夹具。
+- 只读兼容探针使用占位令牌和模拟传输，验证了真实 `Download` 构造、`display_name` 传递、不写入 profile 文件，以及首个 429/403 后刷新只发出一次请求即中止；未登录、未访问真实配置/令牌/健康库、未联网。回归入口为 `scripts/test_sync_runner_compatibility.py`，仅在显式指定 runner 解释器时运行。
 - `pip check`、合成测试、导入探针和同步 dry-run 只能证明依赖与入口校验，不证明真实下载/导入成功。
-- 修改 runner 后必须重新生成短期同步计划，旧计划的环境绑定失效；恢复点保留在 `C:/Users/shich/MEMORY/.runtime-fixes/garmin-sync-20261010/`。
+- 修改 runner 后必须重新生成短期同步计划，旧计划的环境绑定失效；回退恢复点保留在 `C:/Users/shich/.gemini/venvs/personal-health-sync-390`、备份目录 `~/.GarminDb/HealthData/DBs-backup-390-20261214/` 及 `C:/Users/shich/MEMORY/.runtime-fixes/garmin-sync-20261010/`。
 - 真实联网同步与窗口覆盖核验仍须处于明确授权范围内；不得借机读取无关健康历史、登录、改写令牌或下载轨迹。
 
 ## Pi 与 Codex 触发配置

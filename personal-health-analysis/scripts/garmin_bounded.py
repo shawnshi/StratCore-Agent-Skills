@@ -181,7 +181,9 @@ def fetch_local_summary(days):
 
     _load_pandas()
     adapter = _load_local_adapter()
-    with adapter.verified_database_read_window([adapter.GARMIN_DB]) as window:
+    paths_fn = getattr(adapter, "health_read_window_paths", None)
+    read_paths = paths_fn() if callable(paths_fn) else [adapter.GARMIN_DB]
+    with adapter.verified_database_read_window(read_paths) as window:
         result = _fetch_local_summary_unverified(days, adapter)
     result["data_integrity"] = window.public_summary()
     return result
@@ -1539,13 +1541,20 @@ def generate_chinese_insight(summary_data, historical_context=None):
 def stitch_v3_metrics(summary_data, days):
     """Stitch V3 advanced metrics from SQLite onto API data when fallback occurs."""
     try:
-        from garmin_sqlite_adapter import get_biomechanics_data, get_connection, GARMIN_DB
+        from garmin_sqlite_adapter import (
+            get_biomechanics_data,
+            get_connection,
+            open_sleep_connection,
+            GARMIN_DB,
+        )
         import pandas as pd
 
         # 1. Biomechanics
         summary_data["biomechanics"] = get_biomechanics_data(days).to_dict('records')
 
         # 2. Daily Summary (Waking RR, Sweat Loss)
+        conn = None
+        sleep_conn = None
         try:
             conn = get_connection(GARMIN_DB)
             cur = conn.cursor()
@@ -1561,8 +1570,9 @@ def stitch_v3_metrics(summary_data, days):
                     d_df = d_df.where(pd.notnull(d_df), None)
                     summary_data["daily_summary"] = d_df.to_dict('records')
 
-            # 3. SpO2 mapping to sleep
-            s_df = pd.read_sql_query("SELECT day as date, avg_spo2 FROM sleep ORDER BY day DESC", conn)
+            # 3. SpO2 mapping to sleep (sleep.db in 4.0+ or garmin.db in 3.9)
+            sleep_conn = open_sleep_connection()
+            s_df = pd.read_sql_query("SELECT day as date, avg_spo2 FROM sleep ORDER BY day DESC", sleep_conn)
             if not s_df.empty:
                 # Performance: Replaced string split .apply() with vectorized string slicing for ~1.92x speedup
                 s_df['date'] = s_df['date'].astype(str).str[:10]
@@ -1575,8 +1585,10 @@ def stitch_v3_metrics(summary_data, days):
         except Exception as e:
             print(f"⚠️ Failed to query SQLite for v3 metrics: {e}")
         finally:
-            if 'conn' in locals():
+            if conn is not None:
                 conn.close()
+            if sleep_conn is not None:
+                sleep_conn.close()
     except Exception as e:
         import sys
         print(f"⚠️ V3 Metrics Stitch failed: {e}", file=sys.stderr)

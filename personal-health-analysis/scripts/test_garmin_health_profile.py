@@ -838,6 +838,98 @@ class ProblemInsightTests(unittest.TestCase):
         self.assertIn("same_date_vendor_interval", recovery["missing_evidence"])
         self.assertIsNone(recovery["qualification"]["baseline_comparable"])
 
+    def test_split_401_databases_build_profile(self):
+        with tempfile.TemporaryDirectory(prefix="garmin-profile-401-") as tmp:
+            db_dir = Path(tmp)
+            g_db = db_dir / "garmin.db"
+            s_db = db_dir / "sleep.db"
+            h_db = db_dir / "hrv.db"
+            a_db = db_dir / "garmin_activities.db"
+
+            today = date.today()
+            with contextlib.closing(sqlite3.connect(g_db)) as conn, conn:
+                conn.executescript(
+                    """
+                    CREATE TABLE attributes (timestamp TEXT, key TEXT, value TEXT);
+                    CREATE TABLE weight (day TEXT PRIMARY KEY, weight REAL NOT NULL);
+                    CREATE TABLE daily_summary (
+                        day TEXT, rhr REAL, stress_avg REAL, steps REAL,
+                        moderate_activity_time TEXT, vigorous_activity_time TEXT,
+                        intensity_time_goal TEXT, calories_active REAL, distance REAL,
+                        floors_up REAL, bb_charged REAL, bb_max REAL, bb_min REAL,
+                        spo2_avg REAL, spo2_min REAL, rr_waking_avg REAL
+                    );
+                    """
+                )
+                for offset in range(7, -1, -1):
+                    d_str = (today - timedelta(days=offset)).isoformat()
+                    conn.execute(
+                        "INSERT INTO daily_summary VALUES (?, 60, 25, 8200, '00:25:00', '00:10:00', '02:30:00', 400, 6200, 5, 55, 82, 22, 96, 93, 14)",
+                        (d_str,),
+                    )
+                    conn.execute("INSERT INTO weight VALUES (?, ?)", (d_str, 77.5))
+                conn.execute(
+                    "INSERT INTO attributes VALUES (?, 'vo2max_running', '46.0')",
+                    (datetime.now().isoformat(sep=" "),),
+                )
+
+            with contextlib.closing(sqlite3.connect(s_db)) as conn, conn:
+                conn.executescript(
+                    """
+                    CREATE TABLE sleep (
+                        day TEXT, start TEXT, end TEXT, total_sleep TEXT, awake TEXT,
+                        deep_sleep TEXT, light_sleep TEXT, rem_sleep TEXT, score REAL,
+                        avg_spo2 REAL, avg_rr REAL, avg_stress REAL
+                    );
+                    """
+                )
+                for offset in range(7, -1, -1):
+                    day = today - timedelta(days=offset)
+                    start = datetime.combine(day, datetime.min.time()).replace(hour=23)
+                    end = start + timedelta(hours=8)
+                    conn.execute(
+                        "INSERT INTO sleep VALUES (?, ?, ?, '07:30:00', '00:30:00', '01:20:00', '04:40:00', '01:30:00', 82, 96, 14, 18)",
+                        (day.isoformat(), start.isoformat(sep=" "), end.isoformat(sep=" ")),
+                    )
+
+            with contextlib.closing(sqlite3.connect(h_db)) as conn, conn:
+                conn.executescript(
+                    """
+                    CREATE TABLE hrv_status_summary (
+                        day TEXT, weekly_average REAL, last_night REAL, last_night_average REAL,
+                        baseline_low REAL, baseline_high REAL, baseline_balanced_low REAL,
+                        baseline_balanced_high REAL, hrv_status TEXT
+                    );
+                    """
+                )
+                for offset in range(7, -1, -1):
+                    d_str = (today - timedelta(days=offset)).isoformat()
+                    conn.execute(
+                        "INSERT INTO hrv_status_summary VALUES (?, 43, 68, 45, 35, 52, 36, 51, 'balanced')",
+                        (d_str,),
+                    )
+
+            with contextlib.closing(sqlite3.connect(a_db)) as conn, conn:
+                conn.execute(
+                    "CREATE TABLE activities (type TEXT, start_time TEXT, elapsed_time TEXT, moving_time TEXT, distance REAL, avg_hr REAL, max_hr REAL, calories REAL, training_load REAL, training_effect REAL, anaerobic_training_effect REAL)"
+                )
+
+            with (
+                mock.patch.object(profile.adapter, "GARMIN_DB", g_db),
+                mock.patch.object(profile.adapter, "ACTIVITIES_DB", a_db),
+            ):
+                result = profile.build_profile(7, "Asia/Shanghai", False)
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(
+            result["modules"]["autonomic_recovery"]["hrv"]["latest_vendor_context"]["derived_alignment"],
+            "within_vendor_baseline",
+        )
+        self.assertEqual(
+            sorted(result["provenance"]["database_integrity"]["databases"]),
+            ["garmin.db", "garmin_activities.db", "hrv.db", "sleep.db"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

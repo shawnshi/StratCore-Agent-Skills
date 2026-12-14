@@ -826,6 +826,7 @@ def _fetch_local_metric(metric, days=7, start=None, end=None, *, _verified=False
         range_start, range_end = get_date_range(start=start, end=end)
         days = (datetime.fromisoformat(range_end) - datetime.fromisoformat(range_start)).days + 1
         read_options["end_date"] = range_end
+    import garmin_sqlite_adapter as _sqlite_adapter
     from garmin_sqlite_adapter import (
         ACTIVITIES_DB,
         GARMIN_DB,
@@ -837,13 +838,28 @@ def _fetch_local_metric(metric, days=7, start=None, end=None, *, _verified=False
     )
 
     if not _verified:
-        database_paths = (
-            [GARMIN_DB, ACTIVITIES_DB]
-            if metric == "summary"
-            else [ACTIVITIES_DB]
-            if metric == "activities"
-            else [GARMIN_DB]
-        )
+        health_paths_fn = getattr(_sqlite_adapter, "health_read_window_paths", None)
+        if callable(health_paths_fn):
+            if metric == "summary":
+                database_paths = health_paths_fn(
+                    include_sleep=True, include_hrv=True, include_activities=True
+                )
+            elif metric == "activities":
+                database_paths = [ACTIVITIES_DB]
+            elif metric == "sleep":
+                database_paths = health_paths_fn(include_sleep=True, include_hrv=False)
+            elif metric == "hrv":
+                database_paths = health_paths_fn(include_sleep=False, include_hrv=True)
+            else:
+                database_paths = [GARMIN_DB]
+        else:
+            database_paths = (
+                [GARMIN_DB, ACTIVITIES_DB]
+                if metric == "summary"
+                else [ACTIVITIES_DB]
+                if metric == "activities"
+                else [GARMIN_DB]
+            )
         window = verified_database_read_window(database_paths)
         with window:
             result = _fetch_local_metric(

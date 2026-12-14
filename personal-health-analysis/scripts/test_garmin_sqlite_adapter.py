@@ -410,6 +410,70 @@ class MissingObservationContractTests(unittest.TestCase):
         self.assertTrue(pd.isna(row["resting_heart_rate"]))
         self.assertEqual(configured_row["daily_friction_load"], 100)
 
+    def test_split_401_databases_sleep_and_hrv_status_summary(self):
+        with tempfile.TemporaryDirectory() as temp_root:
+            db_dir = Path(temp_root)
+            garmin_db = db_dir / "garmin.db"
+            sleep_db = db_dir / "sleep.db"
+            hrv_db = db_dir / "hrv.db"
+            today = datetime.now().strftime("%Y-%m-%d")
+            _create_database(
+                garmin_db,
+                [
+                    (
+                        "CREATE TABLE daily_summary (day TEXT, rhr REAL, hr_max REAL, stress_avg REAL, bb_max REAL, bb_charged REAL, bb_min REAL, sweat_loss REAL, rr_waking_avg REAL, steps REAL)",
+                        (),
+                    ),
+                    (
+                        "INSERT INTO daily_summary VALUES (?, 58, 120, 22, 85, 45, 30, 100, 14.0, 8000)",
+                        (today,),
+                    ),
+                ],
+            )
+            _create_database(
+                sleep_db,
+                [
+                    (
+                        "CREATE TABLE sleep (day TEXT, total_sleep TEXT, deep_sleep TEXT, light_sleep TEXT, rem_sleep TEXT, awake TEXT, score REAL, avg_rr REAL, avg_spo2 REAL, avg_stress REAL)",
+                        (),
+                    ),
+                    (
+                        "INSERT INTO sleep VALUES (?, '07:30:00', '01:30:00', '04:30:00', '01:30:00', '00:20:00', 84, 14.5, 96.0, 18.0)",
+                        (today,),
+                    ),
+                ],
+            )
+            _create_database(
+                hrv_db,
+                [
+                    (
+                        "CREATE TABLE hrv_status_summary (day TEXT, weekly_average REAL, last_night REAL, last_night_average REAL, baseline_low REAL, baseline_high REAL, hrv_status TEXT)",
+                        (),
+                    ),
+                    (
+                        "INSERT INTO hrv_status_summary VALUES (?, 43.0, 68.0, 46.0, 35.0, 52.0, 'balanced')",
+                        (today,),
+                    ),
+                ],
+            )
+
+            with patch.object(adapter, "GARMIN_DB", garmin_db):
+                window_paths = adapter.health_read_window_paths()
+                self.assertEqual(
+                    [p.name for p in window_paths],
+                    ["garmin.db", "sleep.db", "hrv.db"],
+                )
+                with adapter.verified_database_read_window(window_paths) as win:
+                    sleep_df = adapter.get_sleep_data(days=1, fill_missing=False)
+                    hrv_df = adapter.get_hrv_data(days=1, fill_missing=False)
+                self.assertEqual(win.public_summary()["status"], "verified_unchanged")
+
+        self.assertEqual(len(sleep_df), 1)
+        self.assertEqual(sleep_df.iloc[0]["sleep_time_seconds"], 27000)
+        self.assertEqual(len(hrv_df), 1)
+        self.assertEqual(hrv_df.iloc[0]["hrv_avg"], 46.0)
+        self.assertEqual(hrv_df.iloc[0]["status"], "BALANCED")
+
 
 if __name__ == "__main__":
     unittest.main()

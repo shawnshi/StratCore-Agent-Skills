@@ -18,7 +18,12 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
-from garmin_sqlite_adapter import GARMIN_DB, MONITORING_DB, fingerprint_database
+from garmin_sqlite_adapter import (
+    GARMIN_DB,
+    MONITORING_DB,
+    fingerprint_database,
+    health_read_window_paths,
+)
 
 
 SCHEMA = "garmin-auto-sync-status.v1"
@@ -124,7 +129,9 @@ def _run_bounded(
 
 def _database_fingerprint() -> str:
     evidence = []
-    for database in (GARMIN_DB, MONITORING_DB):
+    for database in health_read_window_paths(
+        include_sleep=True, include_hrv=True, include_monitoring=True
+    ):
         item = fingerprint_database(database)
         evidence.append(
             {

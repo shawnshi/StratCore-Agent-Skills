@@ -261,6 +261,70 @@ class GarminExpertAdvisorTests(unittest.TestCase):
         self.assertTrue(len(result["detected_phenotypes"]) >= 1)
         self.assertIn("4_n_of_1_verification_targets", result["management_playbook"])
 
+    def test_split_401_databases_build_expert_advisory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._create_synthetic_dbs(Path(tmp))
+            s_path = root / "sleep.db"
+            h_path = root / "hrv.db"
+            with closing(sqlite3.connect(root / "garmin.db")) as g, closing(sqlite3.connect(s_path)) as s, closing(sqlite3.connect(h_path)) as h, closing(sqlite3.connect(root / "garmin_monitoring.db")) as m:
+                s.executescript(
+                    """
+                    CREATE TABLE sleep (
+                        day TEXT PRIMARY KEY, start TEXT, end TEXT, total_sleep TEXT,
+                        deep_sleep TEXT, light_sleep TEXT, rem_sleep TEXT, awake TEXT,
+                        score INTEGER, qualifier TEXT, avg_spo2 REAL, avg_rr REAL, avg_stress REAL
+                    );
+                    CREATE TABLE sleep_events (timestamp TEXT, event TEXT, duration TEXT);
+                    """
+                )
+                s.executemany(
+                    "INSERT INTO sleep VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    g.execute("SELECT day, start, end, total_sleep, deep_sleep, light_sleep, rem_sleep, awake, score, qualifier, avg_spo2, avg_rr, avg_stress FROM sleep").fetchall(),
+                )
+                s.executemany(
+                    "INSERT INTO sleep_events VALUES (?, ?, ?)",
+                    g.execute("SELECT timestamp, event, duration FROM sleep_events").fetchall(),
+                )
+                h.executescript(
+                    """
+                    CREATE TABLE hrv_status_summary (
+                        day TEXT PRIMARY KEY, weekly_average REAL, last_night REAL,
+                        last_night_average REAL, baseline_low REAL, baseline_high REAL,
+                        baseline_balanced_low REAL, baseline_balanced_high REAL, hrv_status TEXT
+                    );
+                    CREATE TABLE hrv_value (timestamp TEXT PRIMARY KEY, hrv_value INTEGER);
+                    """
+                )
+                h.executemany(
+                    "INSERT INTO hrv_status_summary VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?)",
+                    [
+                        (r[0], r[1], r[3], r[2], r[4], r[5], str(r[6]).lower())
+                        for r in g.execute("SELECT day, weekly_avg, last_night_avg, last_night_5min_high, baseline_low, baseline_upper, status FROM hrv").fetchall()
+                    ],
+                )
+                h.executemany(
+                    "INSERT INTO hrv_value VALUES (?, ?)",
+                    m.execute("SELECT timestamp, CAST(hrv AS INTEGER) FROM monitoring_hrv_value").fetchall(),
+                )
+                g.executescript("DROP TABLE sleep; DROP TABLE sleep_events; DROP TABLE hrv;")
+                m.execute("DROP TABLE monitoring_hrv_value;")
+                g.commit()
+                s.commit()
+                h.commit()
+                m.commit()
+
+            result = advisor.build_expert_advisory(
+                days=7, end_date=date(2026, 10, 24), db_dir=root
+            )
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["data_integrity"]["status"], "verified_unchanged")
+        fingerprinted = {item["database"] for item in result["data_integrity"]["databases"]}
+        self.assertTrue({"garmin.db", "sleep.db", "hrv.db"}.issubset(fingerprinted))
+        latest_rec = result["window_daily_records"][-1]
+        self.assertIsNotNone(latest_rec["intra_night_hrv"])
+        self.assertEqual(latest_rec["intra_night_hrv"]["intra_night_hrv_slope"], 10.0)
+
 
 if __name__ == "__main__":
     unittest.main()

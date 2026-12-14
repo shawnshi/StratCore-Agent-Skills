@@ -17,10 +17,13 @@ from pathlib import Path
 
 import pandas as pd
 
-# GarminDB 3.9 databases live in the data root, not beside credentials/config.
+# GarminDB 4.0+ stores core health, sleep, and HRV across sibling databases
+# in the data root; legacy 3.9 databases keep sleep/hrv in garmin.db.
 # Empty legacy files in the config directory must not shadow populated DBs.
 DB_DIR = Path.home() / ".GarminDb" / "HealthData" / "DBs"
 GARMIN_DB = DB_DIR / "garmin.db"
+SLEEP_DB = DB_DIR / "sleep.db"
+HRV_DB = DB_DIR / "hrv.db"
 MONITORING_DB = DB_DIR / "garmin_monitoring.db"
 ACTIVITIES_DB = DB_DIR / "garmin_activities.db"
 _PINNED_DATABASES = contextvars.ContextVar(
@@ -59,6 +62,30 @@ def _candidate_paths(db_path):
     ]
 
 
+def _validate_database_file(candidate: Path) -> Path:
+    """Validate one SQLite database file read-only without creating or falling back."""
+    try:
+        info = candidate.stat()
+        if not candidate.is_file() or info.st_size <= 0:
+            raise LocalDatabaseReadError("database_probe_failed: invalid database file")
+        resolved = candidate.resolve()
+        uri = f"{resolved.as_uri()}?mode=ro"
+        connection = sqlite3.connect(uri, uri=True)
+        try:
+            tables = connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' LIMIT 1"
+            ).fetchall()
+        finally:
+            connection.close()
+        if not tables:
+            raise LocalDatabaseReadError("database_probe_failed: database has no tables")
+        return resolved
+    except LocalDatabaseReadError:
+        raise
+    except (OSError, sqlite3.Error) as exc:
+        raise LocalDatabaseReadError("database_probe_failed") from exc
+
+
 def resolve_database_path(db_path):
     """Resolve one GarminDB file without creating or modifying it."""
     search_paths = _candidate_paths(db_path)
@@ -66,28 +93,82 @@ def resolve_database_path(db_path):
         candidate = Path(candidate).expanduser()
         try:
             try:
-                info = candidate.stat()
+                candidate.stat()
             except FileNotFoundError:
                 continue
-            if not candidate.is_file() or info.st_size <= 0:
-                raise LocalDatabaseReadError("database_probe_failed: invalid database file")
-            uri = f"{candidate.resolve().as_uri()}?mode=ro"
-            connection = sqlite3.connect(uri, uri=True)
-            try:
-                tables = connection.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table' LIMIT 1"
-                ).fetchall()
-            finally:
-                connection.close()
-            if not tables:
-                raise LocalDatabaseReadError("database_probe_failed: database has no tables")
-            return candidate.resolve()
+            return _validate_database_file(candidate)
         except (OSError, sqlite3.Error) as exc:
             raise LocalDatabaseReadError("database_probe_failed") from exc
     raise FileNotFoundError(
         f"Valid database '{Path(db_path).name}' not found. "
         f"Searched {len(search_paths)} read-only paths."
     )
+
+
+def _resolve_optional_sibling_db(db_filename: str) -> Path | None:
+    """Resolve a GarminDB 4.0+ sibling DB beside garmin.db if present; fail closed if corrupt."""
+    pinned = _PINNED_DATABASES.get()
+    if pinned is not None and db_filename in pinned:
+        return pinned[db_filename]
+    garmin_path = resolve_database_path(GARMIN_DB)
+    candidate = garmin_path.parent / db_filename
+    try:
+        candidate.lstat()
+    except FileNotFoundError:
+        return None
+    if candidate.is_symlink():
+        raise LocalDatabaseReadError("database_probe_failed: sibling symlink forbidden")
+    return _validate_database_file(candidate)
+
+
+def health_read_window_paths(
+    *,
+    include_sleep: bool = True,
+    include_hrv: bool = True,
+    include_activities: bool = False,
+    include_monitoring: bool = False,
+) -> list[Path]:
+    """Return ordered database paths to bind into one VerifiedDatabaseReadWindow."""
+    paths: list[Path] = [GARMIN_DB]
+    if include_sleep:
+        sleep_path = _resolve_optional_sibling_db("sleep.db")
+        if sleep_path is not None:
+            paths.append(sleep_path)
+    if include_hrv:
+        hrv_path = _resolve_optional_sibling_db("hrv.db")
+        if hrv_path is not None:
+            paths.append(hrv_path)
+    if include_activities:
+        paths.append(ACTIVITIES_DB)
+    if include_monitoring:
+        paths.append(MONITORING_DB)
+    return paths
+
+
+def open_sleep_connection() -> sqlite3.Connection:
+    """Open sleep.db (4.0+) if present beside garmin.db, else fall back to garmin.db."""
+    sleep_path = _resolve_optional_sibling_db("sleep.db")
+    return get_connection(sleep_path if sleep_path is not None else GARMIN_DB)
+
+
+def open_hrv_source() -> tuple[sqlite3.Connection, str]:
+    """Open HRV source DB and return (connection, table_name)."""
+    hrv_path = _resolve_optional_sibling_db("hrv.db")
+    conn = get_connection(hrv_path if hrv_path is not None else GARMIN_DB)
+    try:
+        tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+    except sqlite3.Error:
+        tables = set()
+    if "hrv_status_summary" in tables:
+        return conn, "hrv_status_summary"
+    if "hrv" in tables:
+        return conn, "hrv"
+    return conn, ("hrv_status_summary" if hrv_path is not None else "hrv")
 
 
 def _hash_file_stably(path):
@@ -587,7 +668,7 @@ def get_sleep_data(days=14, fill_missing=True, *, end_date=None):
     end_date = _window_end_date(end_date)
     start_date = _window_start(days, end_date=end_date)
     end_exclusive = (datetime.fromisoformat(end_date) + timedelta(days=1)).strftime('%Y-%m-%d')
-    conn = get_connection(GARMIN_DB)
+    conn = open_sleep_connection()
 
     # Forward source timestamps without inventing offsets for naive values.
     try:
@@ -709,16 +790,26 @@ def get_hrv_data(days=7, fill_missing=True, *, end_date=None):
     end_date = _window_end_date(end_date)
     start_date = _window_start(days, end_date=end_date)
     end_exclusive = (datetime.fromisoformat(end_date) + timedelta(days=1)).strftime('%Y-%m-%d')
-    conn = get_connection(GARMIN_DB)
+    conn, table_name = open_hrv_source()
 
     try:
-        query = f"""
-            SELECT day, last_night_avg as hrv_avg, status
-            FROM hrv
-            WHERE day >= '{start_date}'
-              AND day < '{end_exclusive}'
-            ORDER BY day DESC
-        """
+        if table_name == "hrv_status_summary":
+            query = f"""
+                SELECT day, COALESCE(last_night_average, last_night) as hrv_avg,
+                       UPPER(hrv_status) as status
+                FROM hrv_status_summary
+                WHERE day >= '{start_date}'
+                  AND day < '{end_exclusive}'
+                ORDER BY day DESC
+            """
+        else:
+            query = f"""
+                SELECT day, last_night_avg as hrv_avg, UPPER(status) as status
+                FROM hrv
+                WHERE day >= '{start_date}'
+                  AND day < '{end_exclusive}'
+                ORDER BY day DESC
+            """
         df = pd.read_sql_query(query, conn)
     except Exception as exc:
         raise LocalDatabaseReadError("hrv_query_failed") from exc
