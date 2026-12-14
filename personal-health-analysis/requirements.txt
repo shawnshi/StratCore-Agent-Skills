@@ -2,9 +2,9 @@
 # does NOT override that pin: the sync environment is deliberately
 # garmindb==3.9.0 + garminconnect==0.3.11, and sync_health_data.py verifies
 # exactly that pair. The analysis/live-read environment below is separate and
-# stays on garminconnect==0.3.17; the two environments must not be mixed.
+# stays on garminconnect==0.3.22; the two environments must not be mixed.
 # GarminDb itself stays out of this analysis set.
-garminconnect==0.3.17
-pandas==3.0.6
+garminconnect==0.3.22
+pandas==3.1.2
 fitparse==1.2.0
 gpxpy==1.6.2

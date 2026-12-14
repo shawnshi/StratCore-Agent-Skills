@@ -45,7 +45,7 @@ class NetworkAuthorizationError(PermissionError):
 
 AUTH_OPERATION = "garmin_auth"
 TOKEN_WRITE_OPERATION = "garmin_token_store_write"
-SUPPORTED_GARMINCONNECT_VERSION = "0.3.17"
+SUPPORTED_GARMINCONNECT_VERSION = "0.3.22"
 
 # Garmin's edge rejects some proxy exit paths outright (TLS reset or 429 across
 # every login strategy), so Garmin hosts are routed around a configured HTTP
@@ -531,7 +531,7 @@ def _new_live_client(Garmin, *args, **kwargs):
     if callable(configure):
         configure(retries=0)
     else:
-        # Native garminconnect 0.3.17 uses requests sessions rather than
+        # Native garminconnect 0.3.22 uses requests sessions rather than
         # garth.Client.configure. Keep both SSO and API transports no-retry.
         from requests import Session
         from urllib3.util.retry import Retry

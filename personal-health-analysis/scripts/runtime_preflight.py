@@ -14,10 +14,10 @@ from importlib import metadata
 
 MIN_PYTHON = (3, 11)
 MODE_REQUIREMENTS = {
-    "local": {"pandas": ("pandas", "3.0.6")},
+    "local": {"pandas": ("pandas", "3.1.2")},
     "live": {
-        "pandas": ("pandas", "3.0.6"),
-        "garminconnect": ("garminconnect", "0.3.17"),
+        "pandas": ("pandas", "3.1.2"),
+        "garminconnect": ("garminconnect", "0.3.22"),
     },
     "activity": {
         "fitparse": ("fitparse", "1.2.0"),

@@ -1,7 +1,7 @@
 ---
 name: personal-health-analysis
 description: 用于本地优先分析 Garmin 睡眠、HRV、心率、压力与多维健康趋势，生成报告或零外联面板，检查数据质量及按显式请求管理同步。仅提供非诊断信息；登录、同步、轨迹下载等动作需独立授权。
-compatibility: "Python 3.11+ for local analysis; Python 3.12+ and GarminConnect 0.3.17 for live reads. Windows/Linux CLI; GarminDB sync requires a separately verified runner."
+compatibility: "Python 3.11+ for local analysis; Python 3.12+ and GarminConnect 0.3.22 for live reads. Windows/Linux CLI; GarminDB sync requires a separately verified runner."
 disable-model-invocation: false
 metadata:
   version: "11.9.3"

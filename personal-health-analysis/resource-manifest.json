@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "personal-health-analysis",
-  "generated_at": "2026-12-14T11:37:20+08:00",
+  "generated_at": "2026-12-14T11:56:30+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "2ef3f8bed932f78edd29caccddde5dbe65ca429ea23f1347bde6ff582eec6058",
+  "skill_md_sha256": "6db1f990525f402258021f2bf97b0b5a901fba24dac1b7ddc9ceff90dd49d923",
   "top_level_files": [
     ".gitignore",
     "SKILL.md",
@@ -21,7 +21,7 @@
     },
     {
       "path": "SKILL.md",
-      "sha256": "2ef3f8bed932f78edd29caccddde5dbe65ca429ea23f1347bde6ff582eec6058"
+      "sha256": "6db1f990525f402258021f2bf97b0b5a901fba24dac1b7ddc9ceff90dd49d923"
     },
     {
       "path": "install.ps1",
@@ -33,11 +33,11 @@
     },
     {
       "path": "requirements.lock.txt",
-      "sha256": "82b21df59404a54525719c29b2f4c15dfc7d04fa2d8364f232a962631455cf0a"
+      "sha256": "9616b2030c33e6a3de8b14679b5b6f1906b34365ae1d825575efcce8a2a72d66"
     },
     {
       "path": "requirements.txt",
-      "sha256": "3dfdeca497bc8a7ea4b8a5de72f6238d384985068c851fd545b8b87e53eb20d2"
+      "sha256": "34c4d1d827a05f963b3520299a14bc3cdffa00d7904d2e3d2ab1eb5f95c9cf01"
     }
   ],
   "top_level_directories": [
@@ -84,7 +84,7 @@
     },
     {
       "path": "references/api.md",
-      "sha256": "a1cf3a37924d755cb5bfe52e1b70397295f0302f111291a8225b81b6aac00ae8"
+      "sha256": "ac29144fcaa9c382f7a5e4bc9497d7a0e5b03c90160c85eb909a812ba9a4c900"
     },
     {
       "path": "references/external_acceptance.md",
@@ -104,7 +104,7 @@
     },
     {
       "path": "references/runtime_compatibility.md",
-      "sha256": "08432ab2d04c1b66a5074b7a73e3f6f30a3944e70b298b59a0236f499d296e73"
+      "sha256": "5c7bc322795832c765bded60d5e21781b1e2c10b1ee0937144151dfcd91ab315"
     },
     {
       "path": "references/sync_contract.md",
@@ -136,7 +136,7 @@
     },
     {
       "path": "scripts/garmin_auth.py",
-      "sha256": "a3f5abd1772b9160a7476c75235c022f0cc25af711aaef88744988b101a3fe99"
+      "sha256": "768729c7984d8f2cbc129c3ba48124d75a41ef6366eea9498f1caa7fc47c60c3"
     },
     {
       "path": "scripts/garmin_auto_sync.py",
@@ -208,7 +208,7 @@
     },
     {
       "path": "scripts/runtime_preflight.py",
-      "sha256": "a93007e51e80e53466b4290c862c354a13cbd03951183d2fceb51bff3c9db169"
+      "sha256": "086d9e31fa3cf0c1e55b0932ba10cc4b0519503609a0295b7ea66286f4a615a6"
     },
     {
       "path": "scripts/scheduled_task_probe.ps1",
@@ -236,7 +236,7 @@
     },
     {
       "path": "scripts/test_dependency_upgrade.py",
-      "sha256": "a99efe3eac5a93515bf0b2cabde35bf19bda65494ee0210fe28fe31615bf1e7a"
+      "sha256": "b1b3aa039cb09ab378b588bc856a0cfc5da1257a40dc0dbbd7a08d3a521b3fc1"
     },
     {
       "path": "scripts/test_fhir_external_acceptance.py",
@@ -340,15 +340,15 @@
     },
     {
       "path": "scripts/test_runtime_preflight.py",
-      "sha256": "84786609805760554603b0483d1d638f8f05f095feeef69a75fcf389b8ff5547"
+      "sha256": "ced9ebfce4934c26e05adc20f391de4c92c72826b04b707edfd4336789e2aa23"
     },
     {
       "path": "scripts/test_safety_revision.py",
-      "sha256": "1f53661ace43a383551d7eb468779d4a5bbfd5344f05acb868389f32a224fbbf"
+      "sha256": "094fcc1ee41682d59b398870a3368df628e528a37a67e945d40439dfedfb1973"
     },
     {
       "path": "scripts/test_skill_contract.py",
-      "sha256": "fbc72186c937bd21600eb8fd37a32c2cb5abc8ebc0eab7abedea31187afc1367"
+      "sha256": "a63ccceef93f2dd251d8e58bedcac3b6a43715f47c2f396fb4d77e0b13d7d396"
     },
     {
       "path": "scripts/test_sync_extended_metrics.py",
@@ -386,7 +386,7 @@
       "path": "references/api.md",
       "exists": true,
       "resolved_path": "personal-health-analysis/references/api.md",
-      "sha256": "a1cf3a37924d755cb5bfe52e1b70397295f0302f111291a8225b81b6aac00ae8"
+      "sha256": "ac29144fcaa9c382f7a5e4bc9497d7a0e5b03c90160c85eb909a812ba9a4c900"
     },
     {
       "path": "references/external_acceptance.md",
@@ -416,7 +416,7 @@
       "path": "references/runtime_compatibility.md",
       "exists": true,
       "resolved_path": "personal-health-analysis/references/runtime_compatibility.md",
-      "sha256": "08432ab2d04c1b66a5074b7a73e3f6f30a3944e70b298b59a0236f499d296e73"
+      "sha256": "5c7bc322795832c765bded60d5e21781b1e2c10b1ee0937144151dfcd91ab315"
     },
     {
       "path": "references/sync_contract.md",

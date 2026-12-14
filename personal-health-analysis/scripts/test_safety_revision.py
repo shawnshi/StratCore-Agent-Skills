@@ -120,7 +120,7 @@ class RuntimeImportProbeTests(unittest.TestCase):
         self.assertNotIn("GARTH_TOKEN", runner.call_args.kwargs["env"])
 
     def test_module_location_cannot_hide_a_failed_import(self):
-        with patch.object(preflight.metadata, "version", return_value="3.0.6"), patch.object(preflight.importlib.util, "find_spec", return_value=object()), patch.object(preflight, "probe_imports", return_value={"ok": False, "error_type": "ImportError"}):
+        with patch.object(preflight.metadata, "version", return_value="3.1.2"), patch.object(preflight.importlib.util, "find_spec", return_value=object()), patch.object(preflight, "probe_imports", return_value={"ok": False, "error_type": "ImportError"}):
             result = preflight.verify_runtime("local")
         self.assertFalse(result["ok"])
         self.assertEqual(result["status"], "RUNTIME_DEPENDENCY_UNAVAILABLE")

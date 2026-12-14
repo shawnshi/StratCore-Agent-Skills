@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "skill": "tool-tuanbiao-downloader",
-  "generated_at": "2026-09-24T09:41:51+08:00",
+  "generated_at": "2026-12-14T11:56:30+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
@@ -40,7 +40,7 @@
     },
     {
       "path": "scripts/requirements.txt",
-      "sha256": "290fa54aa63b20920f0fe7dd6a7472421fb70efd585534737f176d126112f40a"
+      "sha256": "76ee0bca649357fe41e7d33756124fb265bd2634d4a7b8a1229a934e2d762297"
     }
   ],
   "declared_local_dependencies": [
@@ -60,7 +60,7 @@
       "path": "scripts/requirements.txt",
       "exists": true,
       "resolved_path": "tool-tuanbiao-downloader/scripts/requirements.txt",
-      "sha256": "290fa54aa63b20920f0fe7dd6a7472421fb70efd585534737f176d126112f40a"
+      "sha256": "76ee0bca649357fe41e7d33756124fb265bd2634d4a7b8a1229a934e2d762297"
     }
   ],
   "missing_declared_dependencies": []

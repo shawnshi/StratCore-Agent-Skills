@@ -1,2 +1,2 @@
-requests
-img2pdf
+requests>=2.31,<3
+img2pdf>=0.6,<1

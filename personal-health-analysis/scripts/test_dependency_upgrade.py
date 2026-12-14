@@ -11,7 +11,7 @@ class DependencyUpgradeTests(unittest.TestCase):
         self.enterContext(patch.object(gate, "probe_imports", return_value={"ok": True}))
 
     def verify_live(self, version, python=(3, 13, 12)) -> dict[str, Any]:
-        versions = {"pandas": "3.0.6", "garminconnect": version}
+        versions = {"pandas": "3.1.2", "garminconnect": version}
         with (
             patch.object(gate.metadata, "version", side_effect=versions.__getitem__),
             patch.object(gate.importlib.util, "find_spec", return_value=object()),
@@ -20,28 +20,28 @@ class DependencyUpgradeTests(unittest.TestCase):
             return gate.verify_runtime("live")
 
     def test_only_reviewed_sdk_version_is_ready(self):
-        result = self.verify_live("0.3.17", python=(3, 12, 0))
+        result = self.verify_live("0.3.22", python=(3, 12, 0))
         self.assertTrue(result["ok"], result)
-        self.assertEqual(result["requirements"]["garminconnect"]["expected"], "0.3.17")
+        self.assertEqual(result["requirements"]["garminconnect"]["expected"], "0.3.22")
 
     def test_previous_and_unreviewed_future_sdk_versions_fail_closed(self):
-        for version in ("0.3.16", "0.3.18"):
+        for version in ("0.3.21", "0.3.23"):
             with self.subTest(version=version):
                 result = self.verify_live(version)
                 self.assertFalse(result["ok"], result)
                 self.assertIn(
-                    {"package": "garminconnect", "reason": "version_mismatch", "expected": "0.3.17", "actual": version},
+                    {"package": "garminconnect", "reason": "version_mismatch", "expected": "0.3.22", "actual": version},
                     result["failures"],
                 )
 
     def test_live_python_minimum_matches_sdk_without_raising_local_minimum(self):
-        live = self.verify_live("0.3.17", python=(3, 11, 12))
+        live = self.verify_live("0.3.22", python=(3, 11, 12))
         self.assertIn(
             {"package": "python", "reason": "version_mismatch", "expected": ">=3.12", "actual": "3.11.12"},
             live["failures"],
         )
         with (
-            patch.object(gate.metadata, "version", return_value="3.0.6"),
+            patch.object(gate.metadata, "version", return_value="3.1.2"),
             patch.object(gate.importlib.util, "find_spec", return_value=object()),
             patch.object(gate.sys, "version_info", (3, 11, 12)),
         ):
