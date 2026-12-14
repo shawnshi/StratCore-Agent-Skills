@@ -22,4 +22,5 @@ _runtime/
 node_modules/
 .venv_test
 tasks/
+scratch/
 
