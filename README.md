@@ -11,12 +11,12 @@ Production-grade Agent Skills for strategic advisors: Domain expertise in Health
 - **生理与资本底盘**：覆盖长周期认知算力底盘（睡眠/HRV/心肺耐力 VO₂max/力量负荷）管理与跨周期多元资产抗脆弱审计；
 - **生产级交付物**：直接驱动交互式网页报告（Web-Slide）、出版级排版、刊物级视觉与高信噪比文本输出。
 
-当前库存为 51 个用户技能，覆盖学术与认知研究、医疗数字化、视觉与系统流程、个人工作流及文档工具。本目录是 Pi 的本地安装库，不是独立 Git 工作树。
+当前库存为 41 个用户技能，覆盖学术与认知研究、医疗数字化、视觉与系统流程、个人工作流及文档工具。本目录同时作为本地技能库并与 GitHub 仓库同步。
 
 - [技能目录](#5-skill-inventory)：按交付物查找入口，点击技能名查看 `SKILL.md`。
 - [触发分工](#6-trigger-ownership)：区分相近入口，避免重复启动流程。
 - [检查与维护](#7-gate)：按任务范围选择检查；历史通过记录不代表当前全库已验证。
-- 源码仓库：[shawnshi/shawnshi-skills](https://github.com/shawnshi/shawnshi-skills)。
+- 源码仓库：[shawnshi/StratCore-Agent-Skills](https://github.com/shawnshi/StratCore-Agent-Skills)。
 
 
 ## 1. Runtime contract
@@ -34,7 +34,7 @@ Production-grade Agent Skills for strategic advisors: Domain expertise in Health
 skills/
 ├── <skill-name>/           # 一级用户技能
 ├── scripts/                # 本库门禁、资源索引和共享校验脚本
-├── shared/                 # 活跃的跨模型核验、结构模板与触发所有权矩阵
+├── shared/                 # 活跃的跨模型核验、自动持久化合同、归档工具与触发所有权矩阵
 └── README.md               # 本文件，库级合同
 ```
 
@@ -108,15 +108,13 @@ description: 说明技能做什么，以及用户在什么场景下应使用它�
 
 ## 5. Skill inventory
 
-截至 2026-10-09，按一级目录内的 `SKILL.md` 盘点为 51 个用户技能；不计 `.system`、`scripts`、`shared`、缓存及运行产物。以下为入口功能摘要，完整触发条件、授权范围和退出边界以对应 `SKILL.md` 为准。
+截至 2026-12-14，按一级目录内的 `SKILL.md` 盘点为 41 个用户技能；不计 `.system`、`scripts`、`shared`、缓存及运行产物。以下为入口功能摘要，完整触发条件、授权范围和退出边界以对应 `SKILL.md` 为准。
 
 ### Academic and cognitive research
 
 | Skill | 功能说明 |
 |---|---|
 | [`academic-paper-reader`](academic-paper-reader/SKILL.md) | 深入拆解目标学术论文，核验身份与版本，审查方法、数据、关键数字、证据强度、局限及复现条件，并提供页码、章节和表图证据索引 |
-| [`academic-scientific-visualization`](academic-scientific-visualization/SKILL.md) | 设计、生成和审查可投稿的科学图表，包括多面板布局、误差棒、显著性标注、防色盲编码、期刊尺寸和矢量导出 |
-| [`automate-github-issues`](automate-github-issues/SKILL.md) | 审计、设计或配置 GitHub Issue 分析、任务拆分、冲突检测、代理分派和受控合并流程 |
 | [`cognitive-book-mirror`](cognitive-book-mirror/SKILL.md) | 将书籍或长文重构为“原文主张—个人映射”的伴读分析，在保留作者原意的同时结合用户明确提供并授权使用的个人材料 |
 | [`cognitive-ceo-review`](cognitive-ceo-review/SKILL.md) | 审计已有战略、产品或项目计划的经营价值、资源配置、收益路径、范围取舍和退出机制；不自动接管普通技术架构审查或开放式脑暴 |
 | [`cognitive-deep-reader`](cognitive-deep-reader/SKILL.md) | 分析非论文文章的核心机制、因果链、承重前提、反例及适用边界；普通摘要、论文方法审查和视频转录另走对应入口 |
@@ -133,10 +131,10 @@ description: 说明技能做什么，以及用户在什么场景下应使用它�
 
 | Skill | 功能说明 |
 |---|---|
-| [`hit-customer-analyst`](hit-customer-analyst/SKILL.md) | 医疗机构或医疗数字化企业的客户研究与拜访准备，提供会前速览、标准拜访包、战略客户包及待审核客户信；当前为 2.6.3 交付候选，实名 RACI 与必要授权不足时仅交付事实简报和阻塞项 |
+| [`hit-customer-analyst`](hit-customer-analyst/SKILL.md) | 医疗机构或医疗数字化企业的客户研究与拜访准备，提供会前速览、标准拜访包、战略客户包及待审核客户信；实名 RACI 与必要授权不足时仅交付事实简报和阻塞项 |
 | [`hit-digital-strategy-partner`](hit-digital-strategy-partner/SKILL.md) | 为医疗机构或医疗信息化企业开展数字化战略、方案选择、投资排序、可审计 ROI/TCO 和高管决策备忘录；不用于详细技术架构或临床审批 |
 | [`hit-industry-radar`](hit-industry-radar/SKILL.md) | 检索指定周期的医疗 IT 政策、厂商及采购项目阶段事件，提供来源、事件日期与影响判断；正式雷达按声明合同自动归档 |
-| [`hit-lectures-scout`](hit-lectures-scout/SKILL.md) | 检索、筛选和解释医疗AI、数字医疗与临床信息学论文及预印本，按研究类型评估证据质量，并将学术信号转化为可验证的研发、产品或市场假设 |
+| [`hit-lectures-scout`](hit-lectures-scout/SKILL.md) | 检索、筛选和解释医疗 AI、数字医疗与临床信息学论文及预印本，按研究类型评估证据质量，并将学术信号转化为可验证的研发、产品或市场假设 |
 | [`hit-solution-architect`](hit-solution-architect/SKILL.md) | 设计或评审医疗机构技术方案，交付系统边界、数据流、接口、NFR、迁移回退与技术验收；投资取舍交战略入口，患者数据、跨境或临床影响须执行安全门 |
 | [`hit-weekly-brief`](hit-weekly-brief/SKILL.md) | 面向中国医疗机构管理层及医疗 IT 经营决策者汇总数字健康、政策、医疗 AI 与信息化动态；正式周报验证后归档，速览及预览不保存 |
 
@@ -156,11 +154,10 @@ description: 说明技能做什么，以及用户在什么场景下应使用它�
 |---|---|
 | [`personal-cognitive-auditor`](personal-cognitive-auditor/SKILL.md) | 基于授权日志、日历与 Garmin 数据进行日、周、月、季、年事实复盘；核验整块深度工作时间与碎片损耗，执行战略北极星时间账本对账并输出季度止损清单（Kill List），精确个人周、月、季度请求过门后保存 canonical 日志 |
 | [`personal-cognitive-prescription`](personal-cognitive-prescription/SKILL.md) | 从用户提供的近期问题、决策或复盘材料中识别认知盲区，并给出可核验到具体章节的跨领域阅读处方 |
-| [`personal-diary-writer`](personal-diary-writer/SKILL.md) | 生成并保存个人日记或周期审计；完整日记通过内容门后保存到 canonical 季度日志，周期审计走受保护请求门。历史Reson操作日志仅按授权日期只读，专用写入已退役；纯当次草稿不读取私人数据、不保存 |
+| [`personal-diary-writer`](personal-diary-writer/SKILL.md) | 生成并保存个人日记或周期审计；完整日记通过内容门后保存到 canonical 季度日志，周期审计走受保护请求门。历史 Reson 操作日志仅按授权日期只读，专用写入已退役；纯当次草稿不读取私人数据、不保存 |
 | [`personal-health-analysis`](personal-health-analysis/SKILL.md) | 本地优先分析恢复支撑（睡眠结构/HRV）与长期底盘（心肺耐力 VO₂max/力量训练负荷），生成非诊断报告或零外联面板；登录、同步及轨迹下载需独立授权 |
 | [`personal-intelligence-hub`](personal-intelligence-hub/SKILL.md) | 生成基线优先、跨技术与医疗数字化且带历史去重的日资讯简报；正式简报自动保存，生产预览仍产生运行中间态 |
 | [`personal-investment-advisor`](personal-investment-advisor/SKILL.md) | 开展证券财报与估值研究、跨周期多元资产配置与流动性跑道审计、主业与投资双重集中度（Double-Exposure）穿透审计、Daily Sync、主动研究与判断复盘；默认免费公开来源，支持 `research_only` / `advisory` / `actionable` 产出标注，不下单或执行订单 |
-| [`personal-musicbee-dj`](personal-musicbee-dj/SKILL.md) | 管理本地 MusicBee 歌单与播放；明确标签补全请求使用专用 JSON 研究角色串行研究并受控回写五字段，支持只生成不播放及只读预览，不改播放统计或应用设置 |
 | [`personal-travel-research`](personal-travel-research/SKILL.md) | 为城市或地区制作历史、考古、古建筑、博物馆与重点文物的出发前研究资料，并核验当前开放信息 |
 | [`personal-write-humanizer`](personal-write-humanizer/SKILL.md) | 在不改变事实、业务含义与立场的前提下自然化改写已有中文稿；不伪装身份、规避检测或篡改证据，领域核验交医疗写作入口 |
 | [`personal-writing-assistant`](personal-writing-assistant/SKILL.md) | 起草、重构、核验和审校医疗卫生与医疗数字化专业文章，负责领域主张、证据、政策含义与发布风险；纯自然化和事实定稿后的忠实编辑分别交相邻入口 |
@@ -169,22 +166,15 @@ description: 说明技能做什么，以及用户在什么场景下应使用它�
 
 | Skill | 功能说明 |
 |---|---|
-| [`officecli`](officecli/SKILL.md) | 使用 officecli CLI 创建、分析、校对和修改 DOCX、XLSX 与 PPTX 文档，并检查格式、定位问题、添加图表或执行结构化编辑 |
+| [`pptx`](pptx/SKILL.md) | 创建、读取、解析、修改、合并与拆分 `.pptx`/`.potx` 演示文稿，支持模板、版式、演讲者备注与批注处理 |
+| [`technical-diagram-renderer`](technical-diagram-renderer/SKILL.md) | 将系统关系或科研/流程描述规范化为 JSON，按独立架构图、MWG 1.0 网页 PPT 双场组件或 Nature/IEEE 顶刊物理栏宽三轨配置，渲染经真实文本包围盒与安全门禁校验的 SVG/PDF/高分 PNG 及单向 `.drawio` 文件 |
 | [`tencent-meeting-mcp`](tencent-meeting-mcp/SKILL.md) | 通过已安装并授权的腾讯会议 CLI 或本地代理查询会议、成员、录制、转写和智能纪要，并在明确确认后创建、更新或取消会议 |
-| [`tool-archive-crawler`](tool-archive-crawler/SKILL.md) | 对用户明确指定的历史文件、旧笔记或档案目录进行只读盘点、文本提取、去重、主题归类和可追溯摘要 |
-| [`tool-blogger-publisher`](tool-blogger-publisher/SKILL.md) | 将 Markdown 转为 Blogger、微信公众号或邮件订阅系统适用的内联样式 HTML，检查结构、链接、图片与基础安全；只生成制品，不自动发布 |
 | [`tool-concept-synthesis`](tool-concept-synthesis/SKILL.md) | 跨来源梳理概念、实体与关系，形成有证据支撑的体系图和战略长文 |
-| [`tool-document-summarizer`](tool-document-summarizer/SKILL.md) | 提取医疗信息化、商业方案、招标材料和政策文件的结构化摘要与标签 |
-| [`technical-diagram-renderer`](technical-diagram-renderer/SKILL.md) | 将已确认的系统关系或流程描述规范化为结构化 JSON，并生成经过结构与安全校验的静态 SVG 技术图，按需单向导出基础 `.drawio`/mxGraph 文件 |
-| [`tool-markdown-converter`](tool-markdown-converter/SKILL.md) | 将 PDF、Office、HTML、富文本和杂乱笔记转换为结构清晰的 Markdown |
 | [`tool-slide-architect`](tool-slide-architect/SKILL.md) | 设计、审阅与重构高管汇报、咨询路演、项目提案及培训材料的叙事结构、逐页蓝图和讲稿；为实际 PPTX 制作提供内容交接 |
 | [`tool-smart-latex`](tool-smart-latex/SKILL.md) | 将 Markdown 或结构化内容排版为 LaTeX，依赖可用时编译并视觉验收 PDF；不因一般文档任务强制转 TeX |
 | [`tool-text-forger`](tool-text-forger/SKILL.md) | 对事实定稿的现有文本进行忠实校对、轻度润色、受控重组或压缩，保留立场、限定条件和格式；自然化与领域核验另走对应入口 |
-| [`tool-tts`](tool-tts/SKILL.md) | 将用户提供的文本合成为语音并在明确要求时播放 |
 | [`tool-tuanbiao-downloader`](tool-tuanbiao-downloader/SKILL.md) | 仅下载全国团体标准信息平台公开可访问的 kkfileview 图片型标准并合并为 PDF；需显式调用并提供图片查看链接或已核实的路径 ID，不支持其他站点或普通 PDF 链接 |
-| [`tool-url-markdown`](tool-url-markdown/SKILL.md) | 提取指定网页正文为 Markdown，或按请求总结；仅在要求保存时写文件，普通读取不足才使用获准浏览器会话，不采集其他标签页 |
-| [`tool-web-slide`](tool-web-slide/SKILL.md) | 将演示内容构建为可在浏览器运行、验证和交付的 HTML 幻灯片、离线演示包或单文件 HTML；不用于原生 PPTX 或仅需故事线的任务 |
-| [`tool-youtube-summary`](tool-youtube-summary/SKILL.md) | 从 YouTube 视频、字幕或音视频转录稿提取论点与证据，生成摘要、时间轴、观点矩阵或改写文章；不自动接管普通长文摘要 |
+| [`tool-web-slide`](tool-web-slide/SKILL.md) | 构建、底稿保真编译、逆向拆包编辑与审计符合 MWG 1.0 无障碍规范的单文件交互式网页演示文稿，并支持旁路导出高保真可编辑 `.pptx` 与双向活公式 `-sources.xlsx` |
 
 ## 6. Trigger ownership
 
@@ -194,29 +184,26 @@ description: 说明技能做什么，以及用户在什么场景下应使用它�
 - 事实定稿后的忠实校对、轻润色、受控重组与压缩：`tool-text-forger`
 - 明确去 AI 味/更自然且无需领域判断：`personal-write-humanizer`
 - 演示文稿蓝图：`tool-slide-architect`
-- 可运行的 HTML 幻灯片与离线演示包：`tool-web-slide`
+- 原生 `.pptx`/`.potx` 创建、解析与编辑：`pptx`
+- 可运行的单文件网页演示文稿、编译审计及高保真 PPTX/XLSX 联产：`tool-web-slide`
 - 位图提示词：`image-prompt-gen`
 - 位图生成或编辑：`image-studio-architect`
 - 文章与报告的杂志式插画：`magazine-illustrator`
-- 科研论文图表与成品 QA：`academic-scientific-visualization`
-- 系统结构图：`technical-diagram-renderer`
+- 系统结构图与论文/网页双场矢量图：`technical-diagram-renderer`
 - 单篇论文身份、方法与结果（快速问答按需核验）：`academic-paper-reader`
 - 非论文长文论证拆解（非普通摘要/压缩）：`cognitive-deep-reader`
-- 视频、字幕与转录内容：`tool-youtube-summary`
 - 纵向演化＋横向同期对照：`cognitive-hv-analysis`
 - 市场、行业、供应商决策：`industry-strategy-analyst`
 - 实体身份、事实、时序与公开材料核查：`senior-osint-analyst`
 - 跨证据域、真实争议或冲突的综合研究：`cognitive-storm-research`
-- 医疗文档摘要：`tool-document-summarizer`
-- 通用文件转 Markdown：`tool-markdown-converter`
 
 详细所有权由 `shared/trigger-ownership-matrix.json` 维护；其中引用的技能必须真实存在。
 
 写作按主任务而非医疗名词分流：纯语言请求不启动完整医疗写作项目；混合请求仅按需组合，不强制串联三个入口。矩阵新增 `faithful_controlled_editing` 表达 S46 的忠实编辑所有权，保留既有类 ID；`secondary_skills` 只表示可选协作，不要求加载。研究入口收窄自动触发，不禁止用户显式要求的合法深研。
 
-当前 `SKILL.md` 声明 `disable-model-invocation: true` 的手动入口为：`automate-github-issues`、`image-prompt-gen`、`reson-skill-creator`、`tool-tuanbiao-downloader`。此清单只描述 Pi 入口声明，不证明外部消费者的调用策略或实际模型选路。
+当前 `SKILL.md` 声明 `disable-model-invocation: true` 的手动入口为（共 25 个）：`academic-paper-reader`、`cognitive-book-mirror`、`cognitive-ceo-review`、`cognitive-deep-reader`、`cognitive-hv-analysis`、`cognitive-ideation-brainstorming`、`cognitive-logic-adversary`、`cognitive-morphism-mapper`、`cognitive-personal-roundtable`、`cognitive-storm-research`、`image-prompt-gen`、`image-studio-architect`、`industry-strategy-analyst`、`magazine-illustrator`、`personal-cognitive-prescription`、`personal-travel-research`、`reson-collaboration-audit`、`reson-skill-creator`、`senior-osint-analyst`、`tencent-meeting-mcp`、`tool-concept-synthesis`、`tool-slide-architect`、`tool-smart-latex`、`tool-text-forger`、`tool-tuanbiao-downloader`。此清单只描述 Pi 入口声明，不证明外部消费者的调用策略或实际模型选路。
 
-`hit-customer-analyst` 已启用受限自动触发；当前候选版本为 2.6.3，进入完整流程仍须满足实名 RACI 与授权门。下列历史 Gate 和测试记录保持原日期，不作为当前验证结果。
+`hit-customer-analyst` 已启用受限自动触发；进入完整流程仍须满足实名 RACI 与授权门。下列历史 Gate 和测试记录保持原日期，不作为当前验证结果。
 
 ## 7. Gate
 
@@ -278,8 +265,14 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/repair_skills.ps1 -Mode Ga
 7. 只有验证结果真实变化且更新获授权时，才同步本 README 的库存和基线数字；旧基线保留其日期，不改写成当前验证。
 
 
+### 8.1 Current documentation snapshot (2026-12-14)
 
-### 8.1 Current documentation snapshot (2026-10-09)
+- 恢复并更新根 `README.md`，将技能库存与当前磁盘 41 个一级技能对齐：移除已精简的 11 个旧技能条目，新增 `pptx`，并同步更新 `tool-web-slide`（v4.2 网页幻灯片构建/编译/PPTX 导出与双向 XLSX 引擎）与 `technical-diagram-renderer`（三轨物理尺寸矢量/Draw.io 渲染）能力摘要。
+- 更新源码仓库链接为 [shawnshi/StratCore-Agent-Skills](https://github.com/shawnshi/StratCore-Agent-Skills)，同步 §2 `shared/` 目录说明及 §6 当前 25 个 `disable-model-invocation: true` 手动入口清单。
+- 此次只更新根 `README.md`；不修改技能正文、脚本、资源清单或触发所有权矩阵。已执行库存链接一致性、`scripts/test_reson_skill_creator.py`、`scripts/repair_skills.ps1 -Mode Audit` 及 `skill_contract_lint.py` 校验。
+
+
+### 8.2 Historical documentation snapshot (2026-10-09)
 
 - 依据当前一级目录及 `SKILL.md` 入口元数据更新 51 个技能的目录、功能摘要与手动入口清单。
 - 修正客户研究候选版本、投资研究产出等级、MusicBee 标签回写、网页提取保存边界及资讯预览中间态说明。
@@ -287,7 +280,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/repair_skills.ps1 -Mode Ga
 - 本地安装目录与 Git 发布副本分离。此前于 2026-10-09 同步至仓库 `main` 的提交为 [`36458502`](https://github.com/shawnshi/shawnshi-skills/commit/36458502f75043da9d5a07788fe214ce6395d9d6)，远端提交已核验；本节 README 更新尚未包含在该提交中。
 - 发布同步排除缓存、临时文件、Cookie 数据库、运行审计记录及编辑状态；不得仅凭 `.gitignore` 假定所有敏感文件均已排除。
 
-### 8.2 Historical validation (2026-09-24)
+### 8.3 Historical validation (2026-09-24)
 
 环境：Windows 主机；`pwsh`（PowerShell Core）；Python 3.13 + PyYAML。
 
@@ -307,7 +300,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/repair_skills.ps1 -Mode Ga
 - 未运行：宿主级路由与档位评测（本宿主未配置上游档位，夹具只证明合同完整）；`scripts/gate.sh` 的 POSIX 分支仅在 Windows Git Bash 下验证，未在 Linux/macOS 实测。
 - 声明：上述结果只证明静态合同、资源一致性与单元测试通过，不代表所有技能已在新会话中端到端验证。
 
-### 8.3 Historical validation (2026-09-09)
+### 8.4 Historical validation (2026-09-09)
 
 - 按当时本地一级 `SKILL.md` 盘点为 51 个技能；两个已退役后台/专用日志技能不在本目录，已从库存表移除。
 - 自动持久化例外表保留 7 项现存技能合同；移除缺失技能的独立条目，不改变其他技能入口中已有的受保护写入边界。
@@ -317,7 +310,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/repair_skills.ps1 -Mode Ga
 - 发布副本全库 Gate 通过。测试分别在适用环境运行：本地安装目录根测试 94 项通过；日记测试运行 63 项，跳过 4 项缺少已退役专用日志技能的可选集成，其余通过；发布副本资讯测试运行 337 项，跳过 1 项，其余通过。发布副本单独复验日记写入器 36 项，跳过相同 4 项，其余通过。
 - 新增缺失专用日志证据门时拒绝写入且不创建目标目录的回归测试，未放宽生产写入门。依赖宿主目录布局的根合同及日记入口测试在本地安装目录验证，不将独立克隆中的路径不匹配写成代码通过。
 
-### 8.4 Historical validation (2026-09-07)
+### 8.5 Historical validation (2026-09-07)
 
 - 本次全库 `repair_skills.ps1 -Mode Gate` 通过：53 个技能，8 项自动持久化例外，19 类触发所有权，阻断项为 0。
 - 资源索引独立检查：53 个技能，过期或缺失清单为 0；界面元数据独立检查：19 份配置，错误为 0。
@@ -325,9 +318,9 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/repair_skills.ps1 -Mode Ga
 - `hit-customer-analyst` 仍为交付候选；静态门禁通过不改变其限定内部试用状态，真实发布验收以该技能的 `references/release-acceptance.md` 为准。
 - Gate 只证明其覆盖的静态合同与资源一致性，不代表所有技能已在新会话中端到端验证，也不代替发布前的敏感信息检查。
 
-### 8.5 Historical baseline (2026-09-05)
+### 8.6 Historical baseline (2026-09-05)
 
 - 此前记录：全库 Gate 通过，53 个技能、8 项自动持久化例外、19 类触发所有权，阻断项为 0。
 - 此前记录：已退役专用日志技能的 14 项测试当时通过；本次未重跑已移除模块。
 
-Last updated: 2026-10-09
+Last updated: 2026-12-14
