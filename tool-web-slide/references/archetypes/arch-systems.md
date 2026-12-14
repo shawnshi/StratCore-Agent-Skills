@@ -30,9 +30,9 @@
 </div>
 ```
 
-## 2. 原型 R：跨角色正交泳道与菱形 HITL 审批网关 (`swimlane_dag`)
+## 2. 原型 R：跨角色正交泳道与 BPMN 网关图 (`swimlane_dag`)
 
-v2.6 新增 `"type": "swimlane_dag"`，原生绘制多角色横向泳道、正交圆角折线路由（`H → Q → V`）、`<marker>` 矢量箭头与 `kind: "hitl"` 靛蓝菱形人工授权网关：
+`swimlane_dag` 原生绘制多角色横向泳道、正交圆角折线路由（`H → Q → V`）、`<marker>` 矢量箭头、边标签胶囊 (`edge.label`) 及回流绕行（`col` 逆向不穿模）。节点 `kind` 支持：`step`（默认）、`start`、`end`、`subprocess`、`event`/`timer`、`hitl`（人工审批菱形）、`xor`/`and`/`or`（BPMN 排他/并行/包容网关）：
 
 ```html
 <div class="stage-open flex-1">
@@ -42,15 +42,16 @@ v2.6 新增 `"type": "swimlane_dag"`，原生绘制多角色横向泳道、正�
       "type": "swimlane_dag",
       "lanes": ["临床医护专家", "智能体协同中枢", "核心记录底座"],
       "nodes": [
-        {"id": "n1", "lane": 0, "col": 0, "label": "床旁自然语音查房"},
-        {"id": "n2", "lane": 1, "col": 1, "label": "实时要素提取与病历预填"},
-        {"id": "n3", "lane": 0, "col": 2, "label": "医生核对签章", "kind": "hitl"},
-        {"id": "n4", "lane": 2, "col": 3, "label": "法定留痕归档落库", "kind": "end"}
+        {"id": "n0", "lane": 0, "col": 0, "label": "床旁语音查房", "kind": "start"},
+        {"id": "n1", "lane": 1, "col": 1, "label": "要素提取与结构化", "kind": "subprocess"},
+        {"id": "n2", "lane": 0, "col": 2, "label": "医生核对分流", "kind": "xor"},
+        {"id": "n3", "lane": 2, "col": 3, "label": "法定留痕归档落库", "kind": "end"}
       ],
       "edges": [
+        {"from": "n0", "to": "n1"},
         {"from": "n1", "to": "n2"},
-        {"from": "n2", "to": "n3"},
-        {"from": "n3", "to": "n4", "hero": true}
+        {"from": "n2", "to": "n1", "label": "驳回补全"},
+        {"from": "n2", "to": "n3", "label": "签章通过", "hero": true}
       ]
     }
     </script>
@@ -61,4 +62,81 @@ v2.6 新增 `"type": "swimlane_dag"`，原生绘制多角色横向泳道、正�
 ## 3. 原型 D-2 / Q：三阶乐高可组装拓扑与蜂群极坐标网 (`lego-composable` / `agent_swarm_polar`)
 
 - **HTML 状态机连接件**：使用 `<span class="c-step-arrow"></span>`（空标签自动渲染 CSS 几何矢量箭头杆，替代字符 `➔`）串联 `.c-flow-step`，下方配 `.c-gateway-chip` 与自带双凸起卡榫的 `.c-lego-block`。
-- **极坐标蜂群拓扑**：调用 `"type": "agent_swarm_polar"` 自动渲染双向 `<marker>` 实线辐射矢量与中心轨道环；三栏副驾界面调用 `"type": "workstation_copilot_ui"`（支持长句双行智能折行，零截断）。
+- **极坐标蜂群拓扑**：调用 `"type": "agent_swarm_polar"` 自动渲染双向 `<marker>` 实线辐射矢量与中心轨道环（支持长名双行折行与中心半径防碰撞）；三栏副驾界面调用 `"type": "workstation_copilot_ui"`（支持长句双行智能折行，零截断）。
+
+## 4. 原型 X / AA / AB（v3.6 新增）：集成部署拓扑 (`deployment_topology`)、数据模型 ER 图 (`er_schema`) 与交互时序图 (`sequence_diagram`)
+
+- **系统集成与部署拓扑（`deployment_topology`）**：支持网络分区容器（`DMZ` / `VPC` / `院内核心网`）、节点类型（`gateway` / `service` / `db` / `cluster`）、`ha` 主备标签与双向加密链路：
+```json
+{
+  "type": "deployment_topology",
+  "zones": [
+    {"id": "dmz", "title": "DMZ 接入边界区", "badge": "HTTPS / TLS 1.3", "role": "secondary", "nodes": [
+      {"id": "gw", "label": "API 安全网关", "sub": "零信任鉴权", "kind": "gateway", "ha": "主备 HA"}
+    ]},
+    {"id": "core", "title": "院内私有云核心域", "badge": "K8s 集群", "role": "accent", "nodes": [
+      {"id": "orch", "label": "智能体编排引擎", "sub": "状态机调度", "kind": "cluster"},
+      {"id": "msl", "label": "医疗语义服务层", "sub": "术语实时映射", "kind": "service"}
+    ]},
+    {"id": "data", "title": "核心数据持久化域", "badge": "国密加密", "role": "indigo", "nodes": [
+      {"id": "db", "label": "临床主数据仓库", "sub": "读写分离", "kind": "db", "ha": "双活"}
+    ]}
+  ],
+  "links": [
+    {"from": "gw", "to": "orch", "label": "mTLS 路由", "bidirectional": true},
+    {"from": "orch", "to": "msl", "label": "语义校验"},
+    {"from": "msl", "to": "db", "label": "受控读写", "hero": true}
+  ]
+}
+```
+
+- **数据模型与 ER 图（`er_schema`）**：支持 `PK`/`FK` 字段徽章、字段类型及标准 Crow's Foot 基数（`1:1` / `1:N` / `N:M` / `0:N`）：
+```json
+{
+  "type": "er_schema",
+  "entities": [
+    {"id": "pat", "name": "PATIENT_MPI", "role": "secondary", "fields": [
+      {"name": "mpi_id", "type": "UUID", "key": "PK"},
+      {"name": "id_card_hash", "type": "CHAR(64)"},
+      {"name": "updated_at", "type": "TIMESTAMP"}
+    ]},
+    {"id": "enc", "name": "ENCOUNTER_VISIT", "role": "accent", "fields": [
+      {"name": "visit_id", "type": "UUID", "key": "PK"},
+      {"name": "mpi_id", "type": "UUID", "key": "FK"},
+      {"name": "dept_code", "type": "VARCHAR"}
+    ]},
+    {"id": "ord", "name": "CLINICAL_ORDER", "role": "indigo", "fields": [
+      {"name": "order_id", "type": "UUID", "key": "PK"},
+      {"name": "visit_id", "type": "UUID", "key": "FK"},
+      {"name": "sign_status", "type": "ENUM"}
+    ]}
+  ],
+  "relations": [
+    {"from": "pat", "to": "enc", "cardinality": "1:N", "label": "1:N 就诊归档"},
+    {"from": "enc", "to": "ord", "cardinality": "1:N", "label": "1:N 医嘱闭环"}
+  ]
+}
+```
+
+- **系统交互时序图（`sequence_diagram`）**：支持生命线、激活条（`activate`）、同步/异步/返回/自调用消息及 `alt`/`loop`/`opt` 组合片段：
+```json
+{
+  "type": "sequence_diagram",
+  "participants": [
+    {"id": "doc", "label": "医生工作站", "role": "secondary"},
+    {"id": "agent", "label": "临床智能体", "role": "accent"},
+    {"id": "rule", "label": "本体规则库", "role": "indigo"},
+    {"id": "emr", "label": "EMR 核心库", "role": "muted"}
+  ],
+  "messages": [
+    {"from": "doc", "to": "agent", "label": "提交查房语义指令", "kind": "sync", "activate": true},
+    {"from": "agent", "to": "rule", "label": "禁忌症与医保规则核验", "kind": "sync"},
+    {"from": "rule", "to": "agent", "label": "返回循证依据与拦截标", "kind": "return"},
+    {"from": "agent", "to": "agent", "label": "结构化字段自检", "kind": "self"},
+    {"from": "agent", "to": "emr", "label": "异步写入草稿待签章", "kind": "async"}
+  ],
+  "fragments": [
+    {"kind": "loop", "label": "规则校验直至零冲突", "start_step": 1, "end_step": 2}
+  ]
+}
+```

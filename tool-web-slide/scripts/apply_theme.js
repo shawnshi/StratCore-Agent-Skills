@@ -44,15 +44,16 @@ function resolvePythonRunner() {
     candidates.push(["python3", []], ["python", []]);
   }
   for (const [bin, prefixArgs] of candidates) {
-    const probe = spawnSync(bin, [...prefixArgs, "-c", "import sys; sys.exit(0)"], {
-      stdio: "ignore",
-      windowsHide: true,
-    });
+    const probe = spawnSync(
+      bin,
+      [...prefixArgs, "-c", "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"],
+      { stdio: "ignore", windowsHide: true }
+    );
     if (probe && probe.status === 0) {
       return { bin, prefixArgs };
     }
   }
-  throw new Error("No working Python 3 interpreter found in PATH (checked PYTHON, python, py -3, python3).");
+  throw new Error("No working Python >= 3.10 interpreter found in PATH (checked PYTHON, python, py -3, python3).");
 }
 
 async function applyTheme(pptxPath, theme) {
@@ -81,11 +82,13 @@ if (require.main === module) {
     process.exit(1);
   }
   const pptxFile = args[0];
-  const themeObj = JSON.parse(fs.readFileSync(path.resolve(args[1]), "utf-8"));
+  const rawThemeText = fs.readFileSync(path.resolve(args[1]), "utf-8").replace(/^\uFEFF/, "");
+  const themeObj = JSON.parse(rawThemeText);
   applyTheme(pptxFile, themeObj)
     .then((out) => console.log(`[OK] Applied OOXML theme '${themeObj.name || "Custom"}' -> ${out}`))
     .catch((err) => {
-      console.error(`[ERROR] ${err.message}`);
+      const stderrText = err && err.stderr ? Buffer.from(err.stderr).toString("utf-8").trim() : "";
+      console.error(`[ERROR] ${err.message}${stderrText ? "\n" + stderrText : ""}`);
       process.exit(1);
     });
 }

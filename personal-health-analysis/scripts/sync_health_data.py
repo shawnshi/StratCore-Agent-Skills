@@ -436,6 +436,8 @@ def default_config_dir() -> Path | None:
 
 def default_garmindb_python() -> Path | None:
     for candidate in (
+        Path.home() / ".gemini/venvs/personal-health-sync-390/Scripts/python.exe",
+        Path.home() / ".gemini/venvs/personal-health-sync-390/bin/python",
         Path.home() / ".pi/agent/venvs/personal-health-sync-390/Scripts/python.exe",
         Path.home() / ".pi/agent/venvs/personal-health-sync-390/bin/python",
     ):

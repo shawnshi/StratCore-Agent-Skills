@@ -1,8 +1,14 @@
 {
   "name": "tool-web-slide",
-  "version": "3.4.0",
+  "version": "4.0.0",
   "private": true,
   "description": "Local Node runtime dependencies for tool-web-slide PPTX export bridge.",
+  "scripts": {
+    "doctor": "python scripts/doctor.py",
+    "check:tokens": "python scripts/sync_tokens.py --check",
+    "test:unit": "python scripts/test_unit.py",
+    "test:e2e": "python -m unittest -v scripts/test_web_slide_toolchain.py"
+  },
   "dependencies": {
     "pptxgenjs": "^4.0.1"
   }

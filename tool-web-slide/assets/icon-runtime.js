@@ -130,32 +130,44 @@
   const fallback = [['circle',{cx:'12',cy:'12',r:'9'}],['path',{d:'M8 12h8M12 8v8'}]];
   const ns = 'http://www.w3.org/2000/svg';
 
-  function createIcons(options = {}) {
-    const root = options.root || document;
+  function createIcons(options) {
+    const opts = (options && typeof options === 'object') ? options : {};
+    const root = opts.root || document;
     root.querySelectorAll('[data-lucide]').forEach(node => {
       if (node.dataset.lucideRendered === 'true') return;
       const name = (node.getAttribute('data-lucide') || '').trim().toLowerCase();
+      const hasIcon = Object.prototype.hasOwnProperty.call(N, name);
       const svg = document.createElementNS(ns, 'svg');
       for (const attr of node.attributes) {
         if (!['data-lucide','data-lucide-rendered'].includes(attr.name) && !/^on/i.test(attr.name)) {
           svg.setAttribute(attr.name, attr.value);
         }
       }
-      Object.entries(options.attrs || {}).forEach(([key,value]) => {
-        if (!/^on/i.test(key)) svg.setAttribute(key, value);
-      });
+      if (opts.attrs && typeof opts.attrs === 'object') {
+        Object.entries(opts.attrs).forEach(([key, value]) => {
+          if (/^on/i.test(key)) return;
+          if (key === 'class') {
+            String(value || '').split(/\s+/).filter(Boolean).forEach(cls => svg.classList.add(cls));
+          } else {
+            svg.setAttribute(key, value);
+          }
+        });
+      }
       svg.setAttribute('data-lucide', name);
       svg.dataset.lucideRendered = 'true';
-      if (!N[name]) svg.dataset.lucideFallback = 'true';
+      if (!hasIcon) svg.dataset.lucideFallback = 'true';
       svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('fill', 'none');
+      if (!svg.hasAttribute('fill')) svg.setAttribute('fill', 'none');
       svg.setAttribute('stroke', svg.getAttribute('stroke') || 'currentColor');
       svg.setAttribute('stroke-width', svg.getAttribute('stroke-width') || '2');
       svg.setAttribute('stroke-linecap', 'round');
       svg.setAttribute('stroke-linejoin', 'round');
-      svg.classList.add('lucide', `lucide-${name || 'fallback'}`);
-      if (!node.hasAttribute('aria-label')) svg.setAttribute('aria-hidden', 'true');
-      (N[name] || fallback).forEach(([tag, attrs]) => {
+      const safeName = name.replace(/[^a-zA-Z0-9_-]/g, '-') || 'fallback';
+      svg.classList.add('lucide', `lucide-${safeName}`);
+      if (!node.hasAttribute('aria-label') && !node.hasAttribute('aria-labelledby')) {
+        svg.setAttribute('aria-hidden', 'true');
+      }
+      (hasIcon ? N[name] : fallback).forEach(([tag, attrs]) => {
         const child = document.createElementNS(ns, tag);
         Object.entries(attrs).forEach(([key,value]) => child.setAttribute(key, value));
         svg.appendChild(child);

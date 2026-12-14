@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "tool-text-forger",
-  "generated_at": "2026-11-14T07:48:34+08:00",
+  "generated_at": "2026-12-05T13:33:43+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "045c845086e7eaa51dc3b41e592d0901c7b8e3583abf4b5eb1564501a8da15ac",
+  "skill_md_sha256": "31ec5f930fd68e135ce420517d2d6a6f029bfacefba0548329bbb5b19b11504a",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "045c845086e7eaa51dc3b41e592d0901c7b8e3583abf4b5eb1564501a8da15ac"
+      "sha256": "31ec5f930fd68e135ce420517d2d6a6f029bfacefba0548329bbb5b19b11504a"
     }
   ],
   "top_level_directories": [
@@ -42,7 +42,7 @@
   "resource_file_hashes": [
     {
       "path": "agents/openai.yaml",
-      "sha256": "5306a628945e4211a3740fc7e4d2199d450ea257d241620b15c30ce66aee246a"
+      "sha256": "d41c4b465eea8a313ab112036dfaebc5f70391571a398b88901e9dcb1d8ab942"
     },
     {
       "path": "assets/icon.svg",

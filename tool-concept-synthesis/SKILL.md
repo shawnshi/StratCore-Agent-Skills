@@ -1,6 +1,7 @@
 ---
 name: tool-concept-synthesis
 description: 跨来源梳理概念、实体与关系，形成有证据支撑的体系图和战略长文。当用户要求概念裂变、跨界联系、全景缝合或体系化解释多个碎片信息时使用。
+disable-model-invocation: true
 ---
 
 # Concept Synthesis

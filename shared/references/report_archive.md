@@ -41,7 +41,7 @@ if ($LASTEXITCODE -ne 0) { throw "BLOCKED: preserve receipt and recovery evidenc
 
 - 自有 radar 校验器：同样五个必需参数，可选 `--window-mode {rolling7,natural_week,explicit}`（默认 rolling7）、`--report-timezone`（默认 Asia/Shanghai）、`--allow-custom-filename`；没有 `--allow-custom-period`。
 
-共享 validate 从报告头提取参数并再次调用自有校验器；草稿临时文件名可不同，但默认目标仍须为身份指定的 DHWB/DHLS/DHWB-Radar 文件名（radar 日期恒为周期结束日）。结构通过不证明 DOI 真实、临床证据强度、原文链接可访问或日期行在同日 cutoff 之前；仍需人工来源门禁。
+共享 validate 从报告头提取参数并再次调用自有校验器；草稿临时文件名可不同，但默认目标仍须为身份指定的 DHWB/DHLS/DHWG-Radar 文件名（radar 日期恒为周期结束日）。结构通过不证明 DOI 真实、临床证据强度、原文链接可访问或日期行在同日 cutoff 之前；仍需人工来源门禁。
 
 ## 新版身份与既有报告
 

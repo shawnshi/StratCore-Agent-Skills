@@ -1,6 +1,7 @@
 ---
 name: cognitive-personal-roundtable
 description: 对存在真实取舍的复杂决策开展多视角压力测试，识别事实冲突、隐含假设与执行路径。用于圆桌推演、反方检验或张力分析；不用于简单事实查询或替代专业审查。
+disable-model-invocation: true
 ---
 
 # 证据化认知圆桌

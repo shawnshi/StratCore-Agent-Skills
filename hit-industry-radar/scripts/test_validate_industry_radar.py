@@ -124,7 +124,7 @@ class ValidateIndustryRadarTests(unittest.TestCase):
     def check(self, content=None, args=None, name=None):
         args = self.args if args is None else args
         content = self.content if content is None else content
-        file = self.root / (name or f"DHWB-Radar-{args['issue_date']:%Y%m%d}.md")
+        file = self.root / (name or f"DHWG-Radar-{args['issue_date']:%Y%m%d}.md")
         file.write_bytes(
             content if isinstance(content, bytes) else content.encode("utf-8")
         )
@@ -332,7 +332,7 @@ class ValidateIndustryRadarTests(unittest.TestCase):
         self.reject(self.content.replace(line, "") + line)
 
     def test_filename_issue_title_and_custom_filename(self):
-        self.reject(name="DHWB-Radar-20260909.md", contains="filename")
+        self.reject(name="DHWG-Radar-20260909.md", contains="filename")
         self.assertEqual(
             [],
             self.check(
@@ -748,7 +748,7 @@ class ValidateIndustryRadarTests(unittest.TestCase):
         assert spec is not None and spec.loader is not None
         archive = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(archive)
-        path = self.root / "DHWB-Radar-20260910.md"
+        path = self.root / "DHWG-Radar-20260910.md"
         options = {
             "skill": "hit-industry-radar",
             "custom_filename": False,
@@ -797,7 +797,7 @@ class ValidateIndustryRadarTests(unittest.TestCase):
         finally:
             sys.path.pop(0)
         source = self.root / "draft.md"
-        target = self.root / "DHWB-Radar-20260910.md"
+        target = self.root / "DHWG-Radar-20260910.md"
         target.write_text(self.content, encoding="utf-8")
         variants = [
             self.content.replace("## 结论摘要", "<!--\n## 结论摘要") + "\n-->",
@@ -859,7 +859,7 @@ class ValidateIndustryRadarTests(unittest.TestCase):
 
     def test_cli_positive_negative_and_no_writes(self):
         content, args = fixture("2024-02-24", "2024-03-01", "2024-03-01T09:00:00+08:00")
-        file = self.root / "DHWB-Radar-20240301.md"
+        file = self.root / "DHWG-Radar-20240301.md"
         file.write_text(content, encoding="utf-8")
         cmd = [
             sys.executable,

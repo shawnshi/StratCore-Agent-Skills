@@ -41,6 +41,14 @@ DEFAULT_CANVAS: Dict[str, Tuple[float, float]] = {
     "state-machine": (960.0, 620.0),
     "er-diagram": (960.0, 680.0),
     "network-topology": (960.0, 620.0),
+    "deployment-topology": (1160.0, 620.0),
+    "swimlane": (1160.0, 620.0),
+    "quadrant": (960.0, 640.0),
+    "pyramid": (960.0, 600.0),
+    "radar": (960.0, 620.0),
+    "sankey": (1160.0, 560.0),
+    "gantt": (1160.0, 580.0),
+    "burndown": (960.0, 560.0),
 }
 
 _PORTS = {"left", "right", "top", "bottom"}

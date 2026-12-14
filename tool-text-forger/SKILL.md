@@ -1,6 +1,7 @@
 ---
 name: tool-text-forger
 description: 对事实定稿文本做忠实校对、轻度润色、受控重组或压缩。去AI味口吻改写交personal-write-humanizer，新增或变更医疗主张交personal-writing-assistant。
+disable-model-invocation: true
 ---
 
 # Text Forger

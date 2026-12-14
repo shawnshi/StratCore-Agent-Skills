@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "cognitive-storm-research",
-  "generated_at": "2026-11-14T07:48:19+08:00",
+  "generated_at": "2026-12-05T13:33:34+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "11f49ebf61b9c31ed9beb1c688098c4f48f53c763276644c5c4665bb928e35c4",
+  "skill_md_sha256": "90ce7778c29bd84170dcd143e207f1b060b87664260482d2d8d95f61075df1fd",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "11f49ebf61b9c31ed9beb1c688098c4f48f53c763276644c5c4665bb928e35c4"
+      "sha256": "90ce7778c29bd84170dcd143e207f1b060b87664260482d2d8d95f61075df1fd"
     }
   ],
   "top_level_directories": [
@@ -37,7 +37,7 @@
   "resource_file_hashes": [
     {
       "path": "agents/openai.yaml",
-      "sha256": "a503c636c65a4f8e3afb1719d71789deaa041a89c1a48a941e63bc827ccc189d"
+      "sha256": "d06296719eb3fc44695b7d4984147efd0e36fad8576ffe86dc149475e79d3d5c"
     },
     {
       "path": "assets/icon.svg",

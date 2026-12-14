@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "personal-cognitive-prescription",
-  "generated_at": "2026-09-24T09:41:50+08:00",
+  "generated_at": "2026-12-05T13:33:36+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "409f71134579e83bdb09bf34f59b9ee24ea518be3ce88fc4b55b8a416054ae16",
+  "skill_md_sha256": "a0a9063bdb8f269e11e1425042a9791fd70c776a04a6739be2f7cf2fe7b57880",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "409f71134579e83bdb09bf34f59b9ee24ea518be3ce88fc4b55b8a416054ae16"
+      "sha256": "a0a9063bdb8f269e11e1425042a9791fd70c776a04a6739be2f7cf2fe7b57880"
     }
   ],
   "top_level_directories": [],

@@ -1,6 +1,7 @@
 ---
 name: personal-cognitive-prescription
 description: 从用户提供的近期问题、决策或复盘材料中识别认知盲区，并给出可核验到具体章节的跨领域阅读处方。用于“开认知处方”“针对这个盲区推荐书和章节”“为复盘匹配阅读材料”等请求；不用于一般书单、医疗诊断或未经授权分析私人历史记录。
+disable-model-invocation: true
 ---
 
 # 认知阅读处方

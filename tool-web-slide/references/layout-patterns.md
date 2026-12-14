@@ -1,6 +1,6 @@
-# Layout Patterns (Keynote 六大要素舞台原型、MWG 无障碍交互与 Bento 拍照墙契约 v3.1)
+# Layout Patterns (Keynote 六大要素舞台原型、MWG 无障碍交互与 Bento 拍照墙契约 v4.0)
 
-`references/layouts.json` 是所有版式 ID 的唯一机器可读真源。v3.1 在 `1920x1080` 画布上完整融合了 **戏剧转折、3秒极简巨锤、端到端动态实战回放、Apple 标志性拍照级 Bento 总览墙、One More Thing 聚光揭幕舞台** 与 **MWG 1.0 原生无障碍语义契约**。
+`references/layouts.json` 是所有版式 ID 的唯一机器可读真源。v4.0 在 `1920x1080` 画布上完整融合了 **戏剧转折、3秒极简巨锤、端到端动态实战回放、Apple 标志性拍照级 Bento 总览墙、One More Thing 聚光揭幕舞台、无chrome全出血摄影舞台** 与 **MWG 1.0 原生无障碍语义契约**。
 
 ## 1. 首尾殿堂舞台单层双场背景骨架（`.keynote-bg-stage`）
 
@@ -32,8 +32,7 @@ v3.1 使用单一 `.keynote-bg-stage` 背景节点自动响应根级 `color-sche
 ```html
 <div class="c-live-demo flex-1" data-live-demo data-demo-interval="950">
   <div class="c-demo-toolbar">
-    <div class="c-demo-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-    <span class="c-demo-title">LIVE CLINICAL STREAM · WiNTalk 查房实时流式工作站</span>
+    <span class="c-demo-title">INTERACTIVE WORKFLOW · 端到端临床链路实时回放</span>
     <div class="c-demo-controls">
       <span class="c-demo-clock" data-demo-clock>2.4s</span>
       <button type="button" class="c-demo-play-btn" data-demo-play>▶ 现场演示回放 (D)</button>
@@ -111,15 +110,15 @@ v3.1 使用单一 `.keynote-bg-stage` 背景节点自动响应根级 `color-sche
 </section>
 ```
 
-### 2.4 “One More Thing” 压轴揭幕聚光舞台 (`layout-reveal` + `data-page-role="reveal"`)
+### 2.4 聚光揭幕舞台 (`layout-reveal` + `data-page-role="reveal"`)
 
-专用于重磅新产品/新架构压轴登场，顶部自带天光锥形聚光束与 `.c-reveal-kicker` 徽章：
+专用于重磅新产品/新架构发布，顶部自带天光锥形聚光束与 `.c-reveal-kicker` 徽章：
 
 ```html
-<section class="slide layout-reveal" data-slide-id="encore-reveal" data-layout="reveal" data-page-role="reveal" data-evidence="none" data-chapter="压轴揭晓" data-time="02:00" data-notes="【压轴揭幕逐字稿】今天，我们正式揭晓下一代原生智能核心系统！">
+<section class="slide layout-reveal" data-slide-id="encore-reveal" data-layout="reveal" data-page-role="reveal" data-evidence="none" data-chapter="架构发布" data-time="02:00" data-notes="【现场逐字稿】下面揭晓下一代原生智能核心系统方案。">
   <header class="shrink-0">
-    <div class="c-reveal-kicker"><i data-lucide="sparkles" class="ico-sm"></i><span>ONE MORE THING · 压轴重磅发布</span></div>
-    <h1 class="t-primary">正式揭晓下一代原生智能核心系统 IHS</h1>
+    <div class="c-reveal-kicker"><i data-lucide="sparkles" class="ico-sm"></i><span>KEYNOTE REVEAL · 核心架构发布</span></div>
+    <h1 class="t-primary">正式揭晓下一代原生智能核心系统架构</h1>
   </header>
   <div class="canvas-card layout-reveal flex-1 min-h-0">...</div>
 </section>
@@ -139,3 +138,14 @@ v3.1 使用单一 `.keynote-bg-stage` 背景节点自动响应根级 `color-sche
   </div>
 </div>
 ```
+
+## 4. 演讲者可控渐进揭示 (`data-step`) 与跨页 Magic Move (`data-morph-id`)
+
+- **分步揭示 (`data-step="1..N"`)**：挂载于卡片或 SVG `<g data-step="2">` 上。舞台模式按 `→` / `Space` 优先推进当前页待揭示步骤；PDF 打印、总览视图及 `prefers-reduced-motion: reduce` 自动全量展开。
+- **跨页 Magic Move (`data-morph-id`)**：在连续两页的锚点要素上挂载相同 `data-morph-id="hero-metric"`，翻页时自动绑定原生 `view-transition-name` 实现无缝位移缩放（每页同 ID 仅生效首个可见元素）。
+
+## 5. 零页框满出血舞台 (`full-bleed-media` / `split-photo-bleed` / `blackout-statement`) 与留存稿假设条
+
+- `full-bleed-media`：使用 `.bleed-media-layer` + `.bleed-scrim-bottom` + `.bleed-caption-panel`，免除标准页眉与页脚。
+- `split-photo-bleed`：左侧 `.split-bleed-visual` 满出血实景图，右侧 `.split-bleed-copy` 无框文字与指标。
+- `leave-behind` 异步决策留存稿：可在页脚上方嵌入 `<div class="c-assumption-strip">` 注明口径边界，并在 `.source-note` 上标注 `data-source-tier="primary|audited|estimate|illustrative"`。

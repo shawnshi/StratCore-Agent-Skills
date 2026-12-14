@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "personal-travel-research",
-  "generated_at": "2026-11-14T08:25:36+08:00",
+  "generated_at": "2026-12-05T13:33:36+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "4c53e7ff4bcd959f585f9167b2aced09a74a71b2b382aa46110e1860dd8ea1a7",
+  "skill_md_sha256": "70e4716b85e3bb55735d3685442ac4c8611a61713c8ecd54261c0b1ced5a2756",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "4c53e7ff4bcd959f585f9167b2aced09a74a71b2b382aa46110e1860dd8ea1a7"
+      "sha256": "70e4716b85e3bb55735d3685442ac4c8611a61713c8ecd54261c0b1ced5a2756"
     }
   ],
   "top_level_directories": [],

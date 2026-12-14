@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "senior-osint-analyst",
-  "generated_at": "2026-11-14T08:25:36+08:00",
+  "generated_at": "2026-12-05T13:33:38+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "963c7b1cc9fbf0f14b88c8563287a5f3bea487c351bab5fc007ebf1c6b6d4f50",
+  "skill_md_sha256": "adc324de627280a1fcc23ea4d92e73405c71b8177ff1713f09fe9bfacd11a6eb",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "963c7b1cc9fbf0f14b88c8563287a5f3bea487c351bab5fc007ebf1c6b6d4f50"
+      "sha256": "adc324de627280a1fcc23ea4d92e73405c71b8177ff1713f09fe9bfacd11a6eb"
     }
   ],
   "top_level_directories": [
@@ -37,7 +37,7 @@
   "resource_file_hashes": [
     {
       "path": "agents/openai.yaml",
-      "sha256": "28e2ac0fb2624e78a89f4da71175da06b50e6a7c87eb3ded4352d6ff670e559e"
+      "sha256": "08301216ad5379b36eb8bc3213632d6a519e3cecc27d19fe47c5709d0e3cb166"
     },
     {
       "path": "assets/icon.svg",

@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "academic-paper-reader",
-  "generated_at": "2026-11-14T07:48:17+08:00",
+  "generated_at": "2026-12-05T13:33:30+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "90e00f761d74cd5d9133aa6dd80eddc0104a424691bd7e0696b573cc4a948b1c",
+  "skill_md_sha256": "6837693c2c4efff6830c9a627afc02a80d76f95f5b6e8e723bf1058d8d116fda",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "90e00f761d74cd5d9133aa6dd80eddc0104a424691bd7e0696b573cc4a948b1c"
+      "sha256": "6837693c2c4efff6830c9a627afc02a80d76f95f5b6e8e723bf1058d8d116fda"
     }
   ],
   "top_level_directories": [
@@ -47,7 +47,7 @@
   "resource_file_hashes": [
     {
       "path": "agents/openai.yaml",
-      "sha256": "b9e45aaa4f094a7381017cf42444e5db606b39f7831892c02b1fc5242e10c560"
+      "sha256": "016553a5dd555652dcde09557fb6530a0b82f2292c9b94d4e1a195040ac3379c"
     },
     {
       "path": "assets/icon.svg",

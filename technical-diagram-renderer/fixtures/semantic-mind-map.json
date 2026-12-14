@@ -1,0 +1,13 @@
+{
+  "title": "原生智能体医院能力导图",
+  "style": 1,
+  "root": "智能体底座",
+  "root_sub": "1+X 解耦",
+  "layout": "balanced",
+  "branches": [
+    {"id": "clin", "label": "临床协同", "children": ["语音查房", "病历质控", "会诊摘要"]},
+    {"id": "ops", "label": "运营风控", "children": ["DRG 预警", "床位调度"]},
+    {"id": "sem", "label": "语义中枢", "children": ["术语本体", "证据图谱", "主索引"]},
+    {"id": "sec", "label": "安全治理", "children": ["终审签章", "全链路审计"]}
+  ]
+}

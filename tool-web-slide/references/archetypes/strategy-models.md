@@ -34,9 +34,9 @@
 </div>
 ```
 
-## 2. 原型 T / L（v2.6 新增）：三波次演进路线图 (`horizon_roadmap`) 与四阶物理阶梯 (`.c-staircase-grid`)
+## 2. 原型 T / L（v3.6 升级）：三波次演进路线图 (`horizon_roadmap`) 与四阶物理阶梯 (`.c-staircase-grid`)
 
-- **三波次 S 曲线路线图（`horizon_roadmap`）**：渲染 H1 筑底、H2 扩张、H3 自智三阶段卡片、平滑 S 型价值跃升曲线与里程碑锚点：
+- **三波次 S 曲线路线图（`horizon_roadmap`）**：渲染 H1 筑底、H2 扩张、H3 自智三阶段卡片（自动 2 行折行防溢出）、平滑 S 型价值跃升曲线、里程碑锚点及可选 `date` / `timeframe` 底轴刻度：
 ```html
 <div class="stage-open flex-1">
   <div class="svg-stage">
@@ -44,9 +44,9 @@
     {
       "type": "horizon_roadmap",
       "horizons": [
-        {"phase": "HORIZON 01 · 底座共生", "title": "存量不拆 · 高频单点破局", "desc": "WiNTalk 语音病历与端侧算力快速上线", "kpi": "书写压缩 -60%"},
-        {"phase": "HORIZON 02 · 专科贯通", "title": "三流合一 · 事中质控闭环", "desc": "重症预警、影像内涵质控与医保防线全链路合龙", "kpi": "预警提前 3h"},
-        {"phase": "HORIZON 03 · 原生自智", "title": "IHS 演进 · 主动协同医院", "desc": "MCP 总线驱动全院多智能体蜂群自治协同", "kpi": "1天级敏捷构建"}
+        {"phase": "HORIZON 01 · 底座共生", "title": "存量不拆 · 高频单点破局", "desc": "语音病历与端侧算力快速上线", "kpi": "书写压缩 -60%", "date": "2026 Q1-Q2"},
+        {"phase": "HORIZON 02 · 专科贯通", "title": "三流合一 · 事中质控闭环", "desc": "重症预警、影像内涵质控与医保防线全链路合龙", "kpi": "预警提前 3h", "date": "2026 Q3-Q4"},
+        {"phase": "HORIZON 03 · 原生自智", "title": "IHS 演进 · 主动协同医院", "desc": "MCP 总线驱动全院多智能体蜂群自治协同", "kpi": "1天级敏捷构建", "date": "2027+"}
       ]
     }
     </script>
@@ -60,3 +60,55 @@
 - **`value_chain_porter`**：v2.6 采用 `<defs><marker>` 矢量箭头与正交圆角 RWD 闭环回流轨，彻底淘汰字符箭头。
 - **`causal_kpi_tree`**：采用正交圆角汇流折线（`ortho_elbow_path`）建立“考核指标 → 运营抓手 → 数智底座”因果传导链。
 - **`role-pitch`**：`data-tabs data-print-expand="all"` 在交互汇报时点击切换角色，在导出 PDF 时由 `slide-engine.js` 自动克隆为多张独立 `1920×1080` 分页幻灯片，零高度裁切。
+
+## 4. 原型 Y / Z / AC（v3.6 新增）：战略金字塔 (`pyramid_hierarchy`)、思维导图 (`mind_map_radial`) 与项目甘特图 (`gantt_schedule`)
+
+- **战略金字塔（`pyramid_hierarchy`）**：自动识别窄塔尖防截断，并由右侧开放式说明行承载机理拆解：
+```json
+{
+  "type": "pyramid_hierarchy",
+  "callout_header": "医院数智化四层治理架构",
+  "tiers": [
+    {"label": "临床自智决策", "metric": "Top 5%", "desc": "多智能体协同制定个体化诊疗路径", "role": "accent"},
+    {"label": "事中规则护栏", "metric": "L3", "desc": "DRG/DIP 与用药禁忌实时拦截", "role": "indigo"},
+    {"label": "医疗语义层 MSL", "metric": "L2", "desc": "跨系统术语对齐与循证证据链", "role": "secondary"},
+    {"label": "可信数据与算力底座", "metric": "L1", "desc": "院内异构算力池与主索引标准化", "role": "muted"}
+  ]
+}
+```
+
+- **多级思维导图（`mind_map_radial`）**：支持 `balanced`（左右双翼平衡）或 `right`（单侧展开）模式及有机三次贝塞尔分支：
+```json
+{
+  "type": "mind_map_radial",
+  "root": "智能体医院底座",
+  "root_sub": "1+X 解耦演进",
+  "layout": "balanced",
+  "branches": [
+    {"title": "临床协同场景", "role": "accent", "children": ["床旁语音查房", "病历内涵质控", "MDT 会诊摘要"]},
+    {"title": "运营与医保风控", "role": "secondary", "children": ["DRG 费用预警", "床位资源调度"]},
+    {"title": "语义与知识中枢", "role": "indigo", "children": ["临床术语本体", "循证知识图谱", "患者主索引"]},
+    {"title": "安全与工程治理", "role": "muted", "children": ["医生终审签章", "审计全链路溯源"]}
+  ]
+}
+```
+
+- **项目甘特图（`gantt_schedule`）**：支持时间刻度网格、任务进度填充、里程碑菱形标、`today_pos` 当前节点竖线与前置依赖折线：
+```json
+{
+  "type": "gantt_schedule",
+  "time_labels": ["M1", "M2", "M3", "M4", "M5", "M6"],
+  "today_pos": 2.5,
+  "tasks": [
+    {"id": "t1", "label": "核心主索引与接口摸底", "start": 0, "end": 2, "progress": 100, "role": "secondary"},
+    {"id": "t2", "label": "医疗语义层部署与联调", "start": 1.5, "end": 4, "progress": 65, "role": "accent"},
+    {"id": "t3", "label": "专科试点验收里程碑", "start": 4, "end": 4, "milestone": true, "tag": "试运行冻结"},
+    {"id": "t4", "label": "全院临床科室推广上线", "start": 4, "end": 6, "progress": 0, "role": "indigo"}
+  ],
+  "dependencies": [
+    {"from": "t1", "to": "t2"},
+    {"from": "t2", "to": "t3"},
+    {"from": "t3", "to": "t4"}
+  ]
+}
+```

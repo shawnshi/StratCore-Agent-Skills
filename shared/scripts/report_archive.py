@@ -151,7 +151,7 @@ def identity(path: Path, skill: str, *, validate: bool, custom_filename: bool,
         if heading != expected_title:
             raise ValueError("skill-specific canonical title identity mismatch; review legacy metadata manually")
         prefix = {"hit-weekly-brief": "DHWB", "hit-lectures-scout": "DHLS",
-                  "hit-industry-radar": "DHWB-Radar"}[skill]
+                  "hit-industry-radar": "DHWG-Radar"}[skill]
         expected_name = f"{prefix}-{date.fromisoformat(issue):%Y%m%d}.md"
         if not custom_filename and target_name != expected_name:
             raise ValueError(f"target filename must be {expected_name}")

@@ -5,4 +5,4 @@ interface:
   icon_large: "./assets/icon.svg"
   default_prompt: "使用 $cognitive-personal-roundtable 对这个复杂决策做证据化多视角压力测试，并给出条件性建议与验证路径。"
 policy:
-  allow_implicit_invocation: true
+  allow_implicit_invocation: false

@@ -15,9 +15,9 @@ description: 将系统关系或科研/流程描述规范化为JSON，按独立�
    - `web-slide`：面向网页演示文稿（对齐 MWG 1.0 / `DESIGN.md` / `tool-web-slide`），剥离不透明底板与重复页头，全量输出 `var(--svg-card)` / `var(--text-primary)` / `var(--accent)` 等双场光学语义变量（支持 `light-dark()` 零闪烁切换），实例级哈希作用域隔离 `#tdr-<uid>`，锁死最小字号 `>=14px`（`1920x1080` 舞台等效 `>=15px`）、汉字字重 `<=700` 与圆角正交弯头。
    - `journal-single` / `journal-double`：面向顶刊论文投稿（单栏 `89 mm` / 双栏 `183 mm` 物理宽度锁），采用 `6–8 pt` 无衬线字阶、`0.75 pt` 均匀线宽、双色盲正交色板（Protan/Deutan 可辨 + 虚实线双重编码）、面板标号（`--panel-label a`）、`_{下标}` / `^{上标}` 排版及 CONSORT/PRISMA `exclusion` 侧向排除框。
 3. 选择输入模式并读取 [输入契约](references/input-schema.md)：
-   - `architecture`、`data-flow` 等通用节点图使用 `nodes`、`arrows`（或各自语义集合），支持同侧多边自动端口分槽与严格法线桩避障路由。
-   - `flowchart`（含 `exclusion` 旁路框）、`sequence`、`state-machine`、`er-diagram`、`use-case`、`timeline` 使用各自语义对象，由脚本规范化后渲染。
-   - 语义适配只覆盖输入契约声明的元素，不等同于完整 UML/BPMN/Chen/Crow's Foot 实现。
+   - 系统与工程图：`architecture`、`data-flow`、`deployment-topology`（DMZ/VPC 分区与主备链路）、`flowchart`（含 `exclusion` 旁路框；传入 `lanes` 时转泳道）、`swimlane`（跨角色 BPMN 泳道与网关）、`sequence`（支持 `fragments` 与 `activate`）、`state-machine`、`er-diagram`（原生 Crow's Foot 基数标记）、`use-case`。
+   - 战略与项目管理图：`quadrant`（2×2 矩阵）、`pyramid`（防截断塔尖金字塔）、`radar`（极坐标雷达）、`mind-map`（多级思维导图）、`sankey`（流量守恒桑基）、`timeline`（时间轴与 `roadmap`/`phases` 路线图）、`gantt`（排期与依赖甘特）、`burndown`（迭代燃尽曲线）。
+   - 语义适配覆盖输入契约声明的元素；复杂专业 CAD/EDA/全集 BPMN 2.0 仍需专用工具及人工审查。
 4. 在 `standalone` 轨道下从 1–7 号样式中选择风格（`web-slide` 与 `journal-*` 自动接管专属光学/出版令牌）。先读 [样式与图型矩阵](references/style-diagram-matrix.md)，仅在需要精确视觉控制时再读对应样式文件、[布局规范](references/svg-layout-best-practices.md) 与 [图标规范](references/icons.md)。Style 8 仅为设计参考，生成器不接受该值。
 5. 将输入保存为 UTF-8 JSON 文件，通过统一入口完成语义规范化、自动布局、渲染、真实文本包围盒验证和原子发布：
 

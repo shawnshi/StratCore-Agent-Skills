@@ -1,6 +1,7 @@
 ---
 name: tool-smart-latex
 description: 将 Markdown 或结构化内容排版为 LaTeX，并在依赖可用时编译和视觉验收 PDF；适用于明确要求 TeX、期刊模板或公式密集文档的任务，不因一般论文、简历或报告编辑请求强制转 TeX。
+disable-model-invocation: true
 ---
 
 # Smart LaTeX Publisher

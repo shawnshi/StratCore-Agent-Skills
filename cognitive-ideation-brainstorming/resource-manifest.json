@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "cognitive-ideation-brainstorming",
-  "generated_at": "2026-09-24T09:41:50+08:00",
+  "generated_at": "2026-12-05T13:33:32+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "968cda5fb62f044785f79159e91a99408a571188c2945887ab3b1c89a9cf6dba",
+  "skill_md_sha256": "45d2310367910c870dbcb2caca0631d11f31264ce1865fd15df7ea4b2ed0f947",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "968cda5fb62f044785f79159e91a99408a571188c2945887ab3b1c89a9cf6dba"
+      "sha256": "45d2310367910c870dbcb2caca0631d11f31264ce1865fd15df7ea4b2ed0f947"
     }
   ],
   "top_level_directories": [],

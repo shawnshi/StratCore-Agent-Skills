@@ -10,7 +10,7 @@ description: 汇总指定周期数字健康、医疗政策与医疗IT动态，�
 1. **核心定位**：面向中国医疗机构管理层与医疗 IT 经营决策者，按自然周（周一至周日，或显式授权的自定义周期）汇总研判**医疗政策与医保支付、医院数字化转型、临床 AI 落地与国内外厂商战略动态**。
    - 项目级招投标与竞对事件扫描交 `hit-industry-radar`；学术论文与预印本侦察交 `hit-lectures-scout`；每日跨技术与医疗简报交 `personal-intelligence-hub`。
 2. **输出模式**：
-   - `formal_weekly`（默认）：生成完整 8 章节管理层周报，通过 `validate_weekly_brief.py` 校验后自动调用 `shared/scripts/report_archive.py` 归档至 `C:\Users\shich\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-YYYYMMDD.md`。
+   - `formal_weekly`（默认）：生成完整 8 章节管理层周报，通过 `validate_weekly_brief.py` 校验后自动调用 `shared/scripts/report_archive.py` 归档至 `D:\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-YYYYMMDD.md`。
    - `quick_digest`（用户明确要求速览/预览/不保存）：输出核心判断、关键事件简表与来源，不写盘。
    - `single_event_readout`（单条政策/事件解读）：直接交付事实、传导机制与建议动作，不写盘。
    - 正式周报默认自动归档。若用户明确要求预览或不保存，则只在答复交付，不落盘报告。
@@ -23,7 +23,7 @@ description: 汇总指定周期数字健康、医疗政策与医疗IT动态，�
 
 1. **前置历史去重检查（只读）**：
    ```powershell
-   python -X utf8 <SKILLS_ROOT>\hit-weekly-brief\scripts\inspect_report_headers.py C:\Users\shich\MEMORY\raw\DigitalHealthWeeklyBrief --limit 4
+   python -X utf8 <SKILLS_ROOT>\hit-weekly-brief\scripts\inspect_report_headers.py --directory D:\MEMORY\raw\DigitalHealthWeeklyBrief --before <YYYY-MM-DD>
    ```
    核对近期已出刊周期，避免重复收录往期已报道的旧事件。
 2. **四大维度并发检索**：
@@ -79,6 +79,6 @@ description: 汇总指定周期数字健康、医疗政策与医疗IT动态，�
    ```
 2. **原子归档发布（`status=VALID` 时执行）**：
    ```powershell
-   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py validate --source <draft.md> --target C:\Users\shich\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-<YYYYMMDD>.md --skill hit-weekly-brief
-   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py commit --plan <plan.json> --target C:\Users\shich\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-<YYYYMMDD>.md
+   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py validate --source <draft.md> --target D:\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-<YYYYMMDD>.md --allow-target D:\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-<YYYYMMDD>.md --skill hit-weekly-brief
+   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py commit --plan <plan.json> --allow-target D:\MEMORY\raw\DigitalHealthWeeklyBrief\DHWB-<YYYYMMDD>.md
    ```

@@ -1,0 +1,17 @@
+{
+  "title": "六个月实施里程碑甘特图",
+  "style": 1,
+  "time_labels": ["M1", "M2", "M3", "M4", "M5", "M6"],
+  "today_pos": 2.5,
+  "tasks": [
+    {"id": "t1", "label": "主索引与接口摸底", "start": 0, "end": 2, "progress": 100},
+    {"id": "t2", "label": "语义层部署与联调", "start": 1.5, "end": 4, "progress": 65},
+    {"id": "t3", "label": "试运行冻结", "start": 4, "end": 4, "milestone": true, "tag": "试运行冻结"},
+    {"id": "t4", "label": "全院推广上线", "start": 4, "end": 6, "progress": 0}
+  ],
+  "dependencies": [
+    {"from": "t1", "to": "t2"},
+    {"from": "t2", "to": "t3"},
+    {"from": "t3", "to": "t4"}
+  ]
+}

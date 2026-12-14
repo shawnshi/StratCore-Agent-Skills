@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Lightweight Slide Markdown Extractor & Placeholder Scanner for tool-web-slide (v3.2).
+Lightweight Slide Markdown Extractor & Placeholder Scanner for tool-web-slide (v4.0).
 Counterpart to `slide_text.py`: strips inline CSS/JS, HUD chrome, and Base64 media payloads from compiled
 standalone/bundle HTML decks (or raw slide fragments), outputting clean per-slide Markdown (<1% token cost).
 """
@@ -14,16 +14,18 @@ import re
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _deck_dom  # noqa: E402
+
 PLACEHOLDER_RE = re.compile(
     r"(?:\bx{3,}\b|lorem|ipsum|\bTODO\b|\bTBD\b|\[insert|\[插入|\[待填|待补充|其余页面省略|同上省略|Slides?\s+\d+\s*-\s*\d+\s*omitted)",
     re.IGNORECASE,
 )
-WHITESPACE_RE = re.compile(r"[ \t\r\f\v]+")
-VOID_HTML_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+WHITESPACE_RE = _deck_dom.WHITESPACE_RE
+VOID_HTML_TAGS = _deck_dom.VOID_HTML_TAGS
+INLINE_PHRASING_TAGS = {"b", "strong", "i", "em", "span", "code", "mark", "sup", "sub", "small", "u", "s", "abbr", "cite", "q"}
 
-
-def clean_ws(text: str) -> str:
-    return WHITESPACE_RE.sub(" ", text).strip()
+clean_ws = _deck_dom.clean_ws
 
 
 class SlideTextExtractor(HTMLParser):
@@ -46,12 +48,14 @@ class SlideTextExtractor(HTMLParser):
         self._in_cell = False
         self._cur_tag_stack: list[str] = []
         self._cur_slide: dict[str, Any] | None = None
+        self._table_stack: list[tuple[list[list[str]], list[str], list[str], bool, bool]] = []
         self._cur_row: list[str] = []
         self._cur_cell_chunks: list[str] = []
         self._cur_block_chunks: list[str] = []
         self._cur_block_kind: str = ""
         self._cur_block_depth: int = 0
         self._cur_svg_chunks: list[str] = []
+        self._in_svg_text = False
 
     def _flush_block(self) -> None:
         if self._cur_slide is None or not self._cur_block_chunks:
@@ -65,6 +69,8 @@ class SlideTextExtractor(HTMLParser):
         if not txt:
             return
         if kind == "h1":
+            if txt not in self._cur_slide["all_titles"]:
+                self._cur_slide["all_titles"].append(txt)
             self._cur_slide["title"] = txt
         elif kind == "eyebrow":
             if txt not in self._cur_slide["eyebrows"]:
@@ -89,10 +95,10 @@ class SlideTextExtractor(HTMLParser):
             for k in ("lang", "data-theme", "data-theme-mode", "data-aspect"):
                 if k in attr_map:
                     self.deck_attrs[k] = attr_map[k]
-        elif tag_l == "title" and not self._in_slide:
+        elif tag_l == "title" and not self._in_slide and self._in_svg == 0 and self._skip_depth == 0:
             self._in_title = True
 
-        if tag_l in ("style", "script", "defs"):
+        if tag_l in ("style", "script", "defs", "template", "noscript"):
             self._skip_depth += 1
             return
         if self._skip_depth > 0:
@@ -107,6 +113,7 @@ class SlideTextExtractor(HTMLParser):
             self._footer_depth = 0
             self._cur_block_kind = ""
             self._cur_block_depth = 0
+            self._table_stack = []
             self._cur_slide = {
                 "number": len(self.slides) + 1,
                 "id": attr_map.get("data-slide-id", ""),
@@ -117,6 +124,7 @@ class SlideTextExtractor(HTMLParser):
                 "evidence": attr_map.get("data-evidence", ""),
                 "notes": attr_map.get("data-notes", "").strip(),
                 "title": "",
+                "all_titles": [],
                 "eyebrows": [],
                 "blocks": [],
                 "tables": [],
@@ -137,6 +145,11 @@ class SlideTextExtractor(HTMLParser):
                 self._cur_slide["images"].append(alt)
             return
         if tag_l in VOID_HTML_TAGS:
+            if tag_l in ("br", "hr"):
+                if self._in_table > 0 and self._in_cell:
+                    self._cur_cell_chunks.append(" ")
+                elif self._cur_block_kind:
+                    self._cur_block_chunks.append(" ")
             return
 
         self._cur_tag_stack.append(tag_l)
@@ -149,11 +162,20 @@ class SlideTextExtractor(HTMLParser):
         if self._in_svg > 0:
             if tag_l == "text":
                 self._cur_svg_chunks = []
+                self._in_svg_text = True
+            elif tag_l == "tspan" and self._cur_svg_chunks:
+                self._cur_svg_chunks.append(" ")
             return
 
         if tag_l == "table":
             self._flush_block()
+            if self._in_table > 0:
+                self._table_stack.append((self._cur_slide["tables"][-1], self._cur_row, self._cur_cell_chunks, self._in_row, self._in_cell))
             self._in_table += 1
+            self._in_row = False
+            self._in_cell = False
+            self._cur_row = []
+            self._cur_cell_chunks = []
             self._cur_slide["tables"].append([])
             return
         if self._in_table > 0:
@@ -163,6 +185,8 @@ class SlideTextExtractor(HTMLParser):
             elif tag_l in ("th", "td"):
                 self._in_cell = True
                 self._cur_cell_chunks = []
+            elif tag_l not in INLINE_PHRASING_TAGS and self._in_cell and self._cur_cell_chunks:
+                self._cur_cell_chunks.append(" ")
             return
 
         if "slide-num" in classes:
@@ -201,14 +225,16 @@ class SlideTextExtractor(HTMLParser):
             self._flush_block()
             self._cur_block_kind = tag_l
             self._cur_block_depth = 1
-        elif tag_l == "div" and not self._cur_block_kind:
-            if classes & {
-                "kpi-value", "kpi-label", "kpi-sub", "c-hammer-mega", "c-metric-hammer",
-                "c-metric-hammer-sm", "item-title", "item-desc", "bento-cell", "c-demo-step",
-            }:
-                self._flush_block()
-                self._cur_block_kind = "div"
-                self._cur_block_depth = 1
+        elif tag_l == "div" and classes & {
+            "kpi-value", "kpi-label", "kpi-sub", "c-hammer-mega", "c-metric-hammer",
+            "c-metric-hammer-sm", "item-title", "item-desc", "bento-cell", "c-demo-step",
+            "card-title", "card-body",
+        } and self._cur_block_kind not in ("eyebrow", "source"):
+            self._flush_block()
+            self._cur_block_kind = "div"
+            self._cur_block_depth = 1
+        elif tag_l not in INLINE_PHRASING_TAGS and self._cur_block_depth == 0 and self._cur_block_kind:
+            self._flush_block()
         elif self._cur_block_kind:
             self._cur_block_depth += 1
 
@@ -227,10 +253,24 @@ class SlideTextExtractor(HTMLParser):
         if not self._in_slide or self._cur_slide is None:
             return
 
+        if tag_l == "section":
+            self._slide_depth -= 1
+            if self._slide_depth <= 0:
+                self._flush_block()
+                self.slides.append(self._cur_slide)
+                self._cur_slide = None
+                self._in_slide = False
+                self._in_svg = 0
+                self._in_table = 0
+                self._in_footer = False
+                self._table_stack = []
+                return
+
         if self._in_svg > 0:
             if tag_l == "text":
                 stxt = clean_ws("".join(self._cur_svg_chunks))
                 self._cur_svg_chunks = []
+                self._in_svg_text = False
                 if stxt and stxt not in self._cur_slide["svg_texts"]:
                     self._cur_slide["svg_texts"].append(stxt)
             elif tag_l == "svg":
@@ -251,6 +291,12 @@ class SlideTextExtractor(HTMLParser):
                 self._in_row = False
             elif tag_l == "table":
                 self._in_table -= 1
+                if self._table_stack:
+                    _, prev_row, prev_cell, prev_in_row, prev_in_cell = self._table_stack.pop()
+                    self._cur_row = prev_row
+                    self._cur_cell_chunks = prev_cell
+                    self._in_row = prev_in_row
+                    self._in_cell = prev_in_cell
             if self._cur_tag_stack:
                 self._cur_tag_stack.pop()
             return
@@ -274,17 +320,11 @@ class SlideTextExtractor(HTMLParser):
                 self._flush_block()
         elif tag_l in ("footer", "header"):
             self._flush_block()
+        elif tag_l not in INLINE_PHRASING_TAGS and self._cur_block_kind:
+            self._flush_block()
 
         if self._cur_tag_stack:
             self._cur_tag_stack.pop()
-
-        if tag_l == "section":
-            self._slide_depth -= 1
-            if self._slide_depth == 0:
-                self._flush_block()
-                self.slides.append(self._cur_slide)
-                self._cur_slide = None
-                self._in_slide = False
 
     def handle_data(self, data: str) -> None:
         if self._in_title:
@@ -293,7 +333,8 @@ class SlideTextExtractor(HTMLParser):
         if self._skip_depth > 0 or not self._in_slide or self._cur_slide is None:
             return
         if self._in_svg > 0:
-            self._cur_svg_chunks.append(data)
+            if self._in_svg_text:
+                self._cur_svg_chunks.append(data)
             return
         if self._in_table > 0:
             if self._in_cell:
@@ -301,7 +342,7 @@ class SlideTextExtractor(HTMLParser):
             return
         if self._in_footer:
             if self._cur_block_kind == "source":
-                self._cur_block_chunks.append(data + " ")
+                self._cur_block_chunks.append(data)
             else:
                 txt = clean_ws(data)
                 if txt and not self.footer_org:
@@ -312,7 +353,14 @@ class SlideTextExtractor(HTMLParser):
                 self._cur_block_kind = "div"
                 self._cur_block_depth = 0
         if self._cur_block_kind:
-            self._cur_block_chunks.append(data + " ")
+            self._cur_block_chunks.append(data)
+
+    def finalize(self) -> None:
+        if self._in_slide and self._cur_slide is not None:
+            self._flush_block()
+            self.slides.append(self._cur_slide)
+            self._cur_slide = None
+            self._in_slide = False
 
 
 def format_markdown(extractor: SlideTextExtractor, include_notes: bool = True) -> str:
@@ -320,6 +368,9 @@ def format_markdown(extractor: SlideTextExtractor, include_notes: bool = True) -
     if extractor.deck_title.strip():
         lines.append(f"<!-- Deck: {clean_ws(extractor.deck_title)} | Slides: {len(extractor.slides)} -->")
         lines.append("")
+
+    def _md_cell(c: str) -> str:
+        return clean_ws(c).replace("|", "\\|")
 
     for sl in extractor.slides:
         lines.append(
@@ -335,7 +386,7 @@ def format_markdown(extractor: SlideTextExtractor, include_notes: bool = True) -
             if not tbl:
                 continue
             width = max(len(r) for r in tbl)
-            padded = [r + [""] * (width - len(r)) for r in tbl]
+            padded = [[_md_cell(c) for c in r] + [""] * (width - len(r)) for r in tbl]
             lines.append("| " + " | ".join(padded[0]) + " |")
             lines.append("| " + " | ".join(["---"] * width) + " |")
             for row in padded[1:]:
@@ -347,7 +398,7 @@ def format_markdown(extractor: SlideTextExtractor, include_notes: bool = True) -
         for src in sl["sources"]:
             lines.append(f"[Source]: {src}")
         if include_notes and sl["notes"]:
-            notes_single = sl["notes"].replace("\n", " / ")
+            notes_single = sl["notes"].replace("\r\n", "\n").replace("\r", "\n").replace("\n", " / ")
             lines.append(f"> Notes: {notes_single}")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
@@ -355,13 +406,20 @@ def format_markdown(extractor: SlideTextExtractor, include_notes: bool = True) -
 
 def scan_placeholders(extractor: SlideTextExtractor) -> list[str]:
     hits: list[str] = []
+    title_m = PLACEHOLDER_RE.search(extractor.deck_title)
+    if title_m:
+        hits.append(f"Deck [title] leftover placeholder: {title_m.group(0)!r}")
     for sl in extractor.slides:
         sid = sl["id"] or f"slide-{sl['number']:02d}"
+        all_h1 = " ".join(sl.get("all_titles") or ([sl["title"]] if sl["title"] else []))
         haystacks = [
-            ("title", sl["title"]),
+            ("title", all_h1),
+            ("eyebrow", " ".join(sl["eyebrows"])),
             ("body", " ".join(sl["blocks"])),
             ("table", " ".join(" ".join(r) for t in sl["tables"] for r in t)),
             ("svg", " ".join(sl["svg_texts"])),
+            ("image", " ".join(sl["images"])),
+            ("source", " ".join(sl["sources"])),
             ("notes", sl["notes"]),
         ]
         for field_name, text in haystacks:
@@ -373,7 +431,9 @@ def scan_placeholders(extractor: SlideTextExtractor) -> list[str]:
 
 def extract_deck(html_path: Path) -> SlideTextExtractor:
     ext = SlideTextExtractor()
-    ext.feed(html_path.read_text(encoding="utf-8"))
+    ext.feed(html_path.read_text(encoding="utf-8-sig"))
+    ext.close()
+    ext.finalize()
     return ext
 
 

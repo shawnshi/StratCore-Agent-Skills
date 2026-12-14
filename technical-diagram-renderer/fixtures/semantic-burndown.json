@@ -1,0 +1,9 @@
+{
+  "title": "Sprint 交付需求燃尽图",
+  "style": 1,
+  "labels": ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"],
+  "actual": [100, 88, 72, 54, 38, null, null, null],
+  "forecast": [null, null, null, null, 38, 24, 10, 0],
+  "y_label": "Remaining Points",
+  "x_label": "Sprint Day"
+}

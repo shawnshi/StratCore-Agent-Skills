@@ -1,0 +1,10 @@
+{
+  "title": "系统五维能力雷达对比",
+  "style": 1,
+  "axes": ["语义治理", "实时推理", "审计追溯", "信创适配", "交付效率"],
+  "max_score": 100,
+  "baseline_label": "现状基线",
+  "baseline_scores": [42, 38, 45, 55, 40],
+  "target_label": "目标态能力",
+  "target_scores": [90, 88, 94, 86, 92]
+}

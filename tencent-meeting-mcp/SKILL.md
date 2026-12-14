@@ -1,6 +1,7 @@
 ---
 name: tencent-meeting-mcp
 description: 通过本地已授权腾讯会议CLI查询会议、录制、转写与纪要，并在明确确认后创建、修改或取消会议。用于腾讯会议查询、管理与纪要总结。
+disable-model-invocation: true
 ---
 
 # 腾讯会议操作

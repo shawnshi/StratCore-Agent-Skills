@@ -1,0 +1,39 @@
+{
+  "title": "网络分区集成部署拓扑",
+  "style": 1,
+  "zones": [
+    {
+      "id": "dmz",
+      "title": "DMZ 安全边界区",
+      "badge": "TLS 1.3",
+      "nodes": [
+        {"id": "gw", "label": "API 安全网关", "sublabel": "零信任鉴权", "kind": "gateway", "ha": "主备 HA"},
+        {"id": "mq", "label": "边界消息代理", "sublabel": "协议脱敏", "kind": "service"}
+      ]
+    },
+    {
+      "id": "core",
+      "title": "院内私有云核心域",
+      "badge": "K8s 集群",
+      "nodes": [
+        {"id": "orch", "label": "智能体编排引擎", "sublabel": "状态机调度", "kind": "cluster"},
+        {"id": "msl", "label": "医疗语义层服务", "sublabel": "术语映射", "kind": "service"},
+        {"id": "rule", "label": "规则护栏引擎", "sublabel": "禁忌拦截", "kind": "service"},
+        {"id": "audit", "label": "全链路审计服务", "sublabel": "证据留痕", "kind": "service"}
+      ]
+    },
+    {
+      "id": "data",
+      "title": "核心持久化域",
+      "badge": "国密存储",
+      "nodes": [
+        {"id": "db", "label": "临床主数据仓库", "sublabel": "读写分离", "kind": "db", "ha": "双活"}
+      ]
+    }
+  ],
+  "links": [
+    {"from": "gw", "to": "orch", "label": "mTLS", "bidirectional": true, "flow": "control"},
+    {"from": "mq", "to": "msl", "label": "事件总线", "flow": "async"},
+    {"from": "msl", "to": "db", "label": "受控读写", "flow": "data"}
+  ]
+}

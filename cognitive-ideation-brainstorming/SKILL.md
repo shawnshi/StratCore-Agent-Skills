@@ -1,6 +1,7 @@
 ---
 name: cognitive-ideation-brainstorming
 description: 将模糊创意或产品需求收敛为可验证的问题、范围、方案和设计决策。用户明确要求脑暴、评估想法、设计功能、比较架构方案、判断是否值得做或在实现前澄清需求时使用。
+disable-model-invocation: true
 ---
 
 # 创意与需求收敛

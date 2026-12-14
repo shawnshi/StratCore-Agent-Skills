@@ -1,0 +1,46 @@
+{
+  "contracts": [
+    {
+      "skill": "personal-cognitive-auditor",
+      "trigger_request": "生成当前自然周、月或季度的精确 canonical 个人日志审计请求",
+      "bounded_targets": "personal-diary-writer` 权威入口返回的 canonical 季度个人日志内同周期审计区块",
+      "readonly_opt_out": "草稿、预览、只读、不保存、日度、年度、自定义路径或第二处存储"
+    },
+    {
+      "skill": "personal-diary-writer",
+      "trigger_request": "生成通过受保护 `personal-diary-request-v1` 与内容门的完整个人日记，或承接 `personal-cognitive-auditor` 的当前自然周、月、季度审计请求",
+      "bounded_targets": "对应权威入口返回的 canonical 季度个人日志",
+      "readonly_opt_out": "草稿、预览、只读、不保存、专用操作日志写入、自定义路径或第二处存储"
+    },
+    {
+      "skill": "personal-health-analysis",
+      "trigger_request": "明确启用 Garmin 自动同步",
+      "bounded_targets": "绑定的 GarminDB 本地数据库、一个当前用户计划任务及单一脱敏运行状态文件",
+      "readonly_opt_out": "仅诊断、预览、试运行、不同步、禁用、移除自动同步或自定义第二处存储"
+    },
+    {
+      "skill": "personal-intelligence-hub",
+      "trigger_request": "生成正式日简报",
+      "bounded_targets": "正式新闻文件及新闻目录内的去重索引",
+      "readonly_opt_out": "预览或明确不保存时不归档；生产预览仍产生运行中间态"
+    },
+    {
+      "skill": "hit-weekly-brief",
+      "trigger_request": "生成正式数字健康周报",
+      "bounded_targets": "DigitalHealthWeeklyBrief 本地归档",
+      "readonly_opt_out": "草稿、预览或明确不保存"
+    },
+    {
+      "skill": "hit-industry-radar",
+      "trigger_request": "生成正式医疗行业雷达",
+      "bounded_targets": "HealthcareIndustryRadar 本地归档",
+      "readonly_opt_out": "草稿、预览或明确不保存"
+    },
+    {
+      "skill": "hit-lectures-scout",
+      "trigger_request": "生成正式医疗数字化文献侦察报告",
+      "bounded_targets": "DigitalHealthLecturesScout 本地归档",
+      "readonly_opt_out": "草稿、预览或明确不保存"
+    }
+  ]
+}

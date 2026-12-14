@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "industry-strategy-analyst",
-  "generated_at": "2026-11-14T08:25:36+08:00",
+  "generated_at": "2026-12-05T13:33:35+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "4a40fd644d857b5413825a50d80b301a6f3b64d6694fbae6c4157c64345dfb20",
+  "skill_md_sha256": "1de78122d7c38352b106edfe148efc8f46c70650597503d2fcb15e88995058d8",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "4a40fd644d857b5413825a50d80b301a6f3b64d6694fbae6c4157c64345dfb20"
+      "sha256": "1de78122d7c38352b106edfe148efc8f46c70650597503d2fcb15e88995058d8"
     }
   ],
   "top_level_directories": [
@@ -37,7 +37,7 @@
   "resource_file_hashes": [
     {
       "path": "agents/openai.yaml",
-      "sha256": "401fa53ae11ea6c8d61e811ab53e442f23ed757c75d5bcba90fecd0fb499f1bb"
+      "sha256": "bbce2e038464db2cacfc09b4044f29acada11d73b58b86ab9a7258d99074e088"
     },
     {
       "path": "assets/icon.svg",

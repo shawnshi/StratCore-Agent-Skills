@@ -70,12 +70,14 @@ def inspect_headers(directory: Path, before: date) -> dict:
         raise ValueError("archive directory must already exist")
     candidates = []
     for path in directory.iterdir():
-        match = re.fullmatch(r"DHWB-(\d{4})(\d{2})(\d{2})\.md", path.name)
+        match = re.fullmatch(r"DHW[GB]-(\d{4})(\d{2})(\d{2})\.md", path.name)
         if match:
             day = date(*(int(part) for part in match.groups()))
             if day < before:
-                candidates.append(path)
-    selected = sorted(candidates, key=lambda path: path.name, reverse=True)[:3]
+                candidates.append((day, path))
+    selected = [
+        path for _, path in sorted(candidates, key=lambda item: (item[0], item[1].name), reverse=True)[:3]
+    ]
     records = [read_header(path, directory) for path in selected]
     regions = {record.get("地区", "") for record in records}
     zones = {record.get("报告时区", "") for record in records}

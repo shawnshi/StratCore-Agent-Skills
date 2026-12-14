@@ -130,6 +130,16 @@ class HeaderInspectionTests(unittest.TestCase):
         self.assertEqual("", bad.stdout)
         self.assertEqual("error", json.loads(bad.stderr)["status"])
 
+    def test_mixed_dhwg_and_legacy_dhwb_sort_chronologically(self):
+        self.report("2000-01-02")
+        dhwg = self.root / "DHWG-20000109.md"
+        dhwg.write_text("# 合成周报 2000-01-09\n地区：中国为主\n报告时区：Asia/Shanghai\n\n## 本周结论\n", encoding="utf-8")
+        self.report("2000-01-16")
+        result = inspect_headers(self.root, date(2000, 1, 23))
+        self.assertEqual("stable", result["status"])
+        self.assertEqual(["DHWB-20000116.md", "DHWG-20000109.md", "DHWB-20000102.md"],
+                         [row["filename"] for row in result["records"]])
+
 
 if __name__ == "__main__":
     unittest.main()

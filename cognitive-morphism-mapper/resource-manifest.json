@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "cognitive-morphism-mapper",
-  "generated_at": "2026-09-24T09:41:50+08:00",
+  "generated_at": "2026-12-05T13:33:33+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "2a386c6ac765b6b18058a9c5d0788e1b94d8c10ecf88318033fc70cebb8f2727",
+  "skill_md_sha256": "ae3a5b2a3b40972722a6ddf0fb93fa55fa0d3fac8b0c58b0300c6ccdba6e42ac",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "2a386c6ac765b6b18058a9c5d0788e1b94d8c10ecf88318033fc70cebb8f2727"
+      "sha256": "ae3a5b2a3b40972722a6ddf0fb93fa55fa0d3fac8b0c58b0300c6ccdba6e42ac"
     }
   ],
   "top_level_directories": [

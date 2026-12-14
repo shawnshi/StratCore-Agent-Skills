@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "3.1.0",
+  "schemaVersion": "3.2.0",
   "attribute": "data-layout",
   "layouts": [
     {
@@ -11,7 +11,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-hero",
-      "description": "专用于封面与收官尾页的居中对称殿堂舞台：主标题默认启用 .is-single-line 单行不折行排版，支持暗/亮双模自适应高清背景图与渐变遮罩。"
+      "description": "专用于封面与收官尾页的居中对称殿堂舞台：主标题默认启用 .is-single-line 单行不折行排版，支持暗/亮双模自适应高清背景图与渐变遮罩。",
+      "visualArchetype": "stage-hero",
+      "domainScope": "general"
     },
     {
       "id": "section-divider",
@@ -22,7 +24,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-section-divider",
-      "description": "专用于中间章节开篇过渡：左侧承载 .c-sec-numeral 超大号半透明章节数字与章节标题，右侧聚焦本章核心破题拷问卡。"
+      "description": "专用于中间章节开篇过渡：左侧承载 .c-sec-numeral 超大号半透明章节数字与章节标题，右侧聚焦本章核心破题拷问卡。",
+      "visualArchetype": "stage-divider",
+      "domainScope": "general"
     },
     {
       "id": "role-pitch",
@@ -33,7 +37,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-role-pitch",
-      "description": "专用于售前实战、变革沟通与汇报训练：通过 data-tabs 切换买方角色（打印时自动克隆为独立 1080p 分页），对照展示 .c-pitch-bad vs .c-pitch-good。"
+      "description": "专用于售前实战、变革沟通与汇报训练：通过 data-tabs 切换买方角色（打印时自动克隆为独立 1080p 分页），对照展示 .c-pitch-bad vs .c-pitch-good。",
+      "visualArchetype": "table-scorecard",
+      "domainScope": "general"
     },
     {
       "id": "split",
@@ -44,7 +50,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-split",
-      "description": "原型A：支持 .is-grid-split (5:7) 不对称网格，左冷灰中性降噪（.c-muted-item）、右 .surface-highlight 核心解法与数字视觉锤动线。"
+      "description": "原型A：支持 .is-grid-split (5:7) 不对称网格，左冷灰中性降噪（.c-muted-item）、右 .surface-highlight 核心解法与数字视觉锤动线。",
+      "visualArchetype": "split-2col",
+      "domainScope": "general"
     },
     {
       "id": "biostat-split",
@@ -55,7 +63,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-biostat-split",
-      "description": "原型B：支持 .is-grid-biostat (7:5) 无框舞台（.stage-open + kaplan_meier_step / scissors_divergence）配右侧精炼归因。"
+      "description": "原型B：支持 .is-grid-biostat (7:5) 无框舞台（.stage-open + kaplan_meier_step / scissors_divergence）配右侧精炼归因。",
+      "visualArchetype": "split-2col",
+      "domainScope": "general"
     },
     {
       "id": "comparison",
@@ -66,7 +76,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-comparison",
-      "description": "原型C：左侧冷灰降噪展示传统流程局限，右侧 .surface-highlight 高亮展示新范式主动引擎闭环。"
+      "description": "原型C：左侧冷灰降噪展示传统流程局限，右侧 .surface-highlight 高亮展示新范式主动引擎闭环。",
+      "visualArchetype": "split-2col",
+      "domainScope": "general"
     },
     {
       "id": "architecture",
@@ -77,7 +89,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-architecture",
-      "description": "原型D：全幅 .stage-open 工业架构图，执行层内积木块、跨层耦合舱、双翼实线铆钉治理栓与乐高卡榫四大原语。"
+      "description": "原型D：全幅 .stage-open 工业架构图，执行层内积木块、跨层耦合舱、双翼实线铆钉治理栓与乐高卡榫四大原语。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "general"
     },
     {
       "id": "architecture-d1",
@@ -88,7 +102,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-architecture-d1",
-      "description": "原型D-1：调用 architecture_d1 参数化生成多层模块化积木矩阵 + 跨层耦合舱 + 左右双治理支柱铆钉横栓。"
+      "description": "原型D-1：调用 architecture_d1 参数化生成多层模块化积木矩阵 + 跨层耦合舱 + 左右双治理支柱铆钉横栓。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "general"
     },
     {
       "id": "architecture-d2",
@@ -99,7 +115,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-architecture-d2",
-      "description": "原型D-2：顶层有向状态机 + 中层横贯式协议网关总线 + 底层带双凸起乐高卡榫的可组装微服务。"
+      "description": "原型D-2：顶层有向状态机 + 中层横贯式协议网关总线 + 底层带双凸起乐高卡榫的可组装微服务。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "general"
     },
     {
       "id": "pathway",
@@ -110,7 +128,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-pathway",
-      "description": "原型E：调用 value_chain_porter（矢量箭头 + 正交圆角闭环回流轨）呈现端到端价值链。"
+      "description": "原型E：调用 value_chain_porter（矢量箭头 + 正交圆角闭环回流轨）呈现端到端价值链。",
+      "visualArchetype": "diagram-flow",
+      "domainScope": "general"
     },
     {
       "id": "multi-campus",
@@ -121,7 +141,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-multi-campus",
-      "description": "原型F：带星型轨道与十字辐射轴的牵头中枢向成员节点外溢拓扑看板 + 关键成效指标行。"
+      "description": "原型F：带星型轨道与十字辐射轴的牵头中枢向成员节点外溢拓扑看板 + 关键成效指标行。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "healthcare-clinical"
     },
     {
       "id": "hero-formula",
@@ -132,7 +154,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-hero-formula",
-      "description": "原型G：采用核心价值复合公式或三阶自进化飞轮拓扑，辅以分步精炼解读。"
+      "description": "原型G：采用核心价值复合公式或三阶自进化飞轮拓扑，辅以分步精炼解读。",
+      "visualArchetype": "billboard-focus",
+      "domainScope": "general"
     },
     {
       "id": "pdca-loop",
@@ -143,7 +167,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-pdca-loop",
-      "description": "原型H：带中心闭环徽标的四象限循环或 value_chain_porter 数字回流轨。"
+      "description": "原型H：带中心闭环徽标的四象限循环或 value_chain_porter 数字回流轨。",
+      "visualArchetype": "diagram-flow",
+      "domainScope": "general"
     },
     {
       "id": "rag-traceability",
@@ -154,7 +180,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-rag-traceability",
-      "description": "原型I：全链路实时流转机制 + 审计溯源总线 + 数字视觉锤。"
+      "description": "原型I：全链路实时流转机制 + 审计溯源总线 + 数字视觉锤。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "general"
     },
     {
       "id": "tri-grid",
@@ -165,7 +193,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-tri-grid",
-      "description": "三个同层级核心论点或战略行动铁律支柱。"
+      "description": "三个同层级核心论点或战略行动铁律支柱。",
+      "visualArchetype": "grid-3col",
+      "domainScope": "general"
     },
     {
       "id": "focus",
@@ -176,7 +206,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-focus",
-      "description": "承载 .c-quote-monument 发布会级巨幕金句宣言或单一高冲击力视觉锚点。"
+      "description": "承载 .c-quote-monument 发布会级巨幕金句宣言或单一高冲击力视觉锚点。",
+      "visualArchetype": "billboard-focus",
+      "domainScope": "general"
     },
     {
       "id": "kpi-scene",
@@ -187,7 +219,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-kpi-scene",
-      "description": "7:5 黄金分割：左侧高管实时运营透视图 + 右侧核心指标视觉锤。"
+      "description": "7:5 黄金分割：左侧高管实时运营透视图 + 右侧核心指标视觉锤。",
+      "visualArchetype": "split-2col",
+      "domainScope": "general"
     },
     {
       "id": "z-pattern",
@@ -198,7 +232,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-z-pattern",
-      "description": "支持 .c-z-stage 2x2 对角视线动线或左旧右新跃迁拓扑。"
+      "description": "支持 .c-z-stage 2x2 对角视线动线或左旧右新跃迁拓扑。",
+      "visualArchetype": "grid-4col",
+      "domainScope": "general"
     },
     {
       "id": "gallery",
@@ -209,7 +245,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-gallery",
-      "description": "单页不超过4个大号序号导览柱 + 底部贯通脉络轨。"
+      "description": "单页不超过4个大号序号导览柱 + 底部贯通脉络轨。",
+      "visualArchetype": "grid-4col",
+      "domainScope": "general"
     },
     {
       "id": "cdss-matrix",
@@ -220,7 +258,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-cdss-matrix",
-      "description": "业务节点 × 事后盲区 vs 事中实时拦截二维控制矩阵 + 右侧覆盖率视觉锤。"
+      "description": "业务节点 × 事后盲区 vs 事中实时拦截二维控制矩阵 + 右侧覆盖率视觉锤。",
+      "visualArchetype": "grid-4col",
+      "domainScope": "healthcare-clinical"
     },
     {
       "id": "emr-radar",
@@ -231,7 +271,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-emr-radar",
-      "description": "左侧 radar_polygon 多维雷达 + 右侧 .c-open-row 开放式买方指标拆解。"
+      "description": "左侧 radar_polygon 多维雷达 + 右侧 .c-open-row 开放式买方指标拆解。",
+      "visualArchetype": "split-2col",
+      "domainScope": "healthcare-clinical"
     },
     {
       "id": "data-lake-funnel",
@@ -242,7 +284,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-data-lake-funnel",
-      "description": "异构源数据到高价值标准资产的三级收敛漏斗。"
+      "description": "异构源数据到高价值标准资产的三级收敛漏斗。",
+      "visualArchetype": "chart-full",
+      "domainScope": "general"
     },
     {
       "id": "policy-grid",
@@ -253,7 +297,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-policy-grid",
-      "description": "顶层政策支柱 + 下部 causal_kpi_tree 正交圆角矢量传导钩稽树。"
+      "description": "顶层政策支柱 + 下部 causal_kpi_tree 正交圆角矢量传导钩稽树。",
+      "visualArchetype": "diagram-flow",
+      "domainScope": "general"
     },
     {
       "id": "tri-terminal",
@@ -264,7 +310,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-tri-terminal",
-      "description": "顶部单一业务触发动作 + 下方三端实时联动微窗口与数字视觉锤。"
+      "description": "顶部单一业务触发动作 + 下方三端实时联动微窗口与数字视觉锤。",
+      "visualArchetype": "grid-3col",
+      "domainScope": "general"
     },
     {
       "id": "drg-matrix",
@@ -275,7 +323,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-drg-matrix",
-      "description": "业务质量获益与资源消耗二维矩阵。"
+      "description": "业务质量获益与资源消耗二维矩阵。",
+      "visualArchetype": "grid-4col",
+      "domainScope": "healthcare-clinical"
     },
     {
       "id": "mekko-matrix",
@@ -286,7 +336,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-mekko-matrix",
-      "description": "原型V：调用 marimekko_matrix 参数化生成横轴按规模/营收加权、纵轴按结构/利润率堆叠的不等宽战略矩阵。"
+      "description": "原型V：调用 marimekko_matrix 参数化生成横轴按规模/营收加权、纵轴按结构/利润率堆叠的不等宽战略矩阵。",
+      "visualArchetype": "chart-full",
+      "domainScope": "general"
     },
     {
       "id": "bar-cagr",
@@ -297,7 +349,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-bar-cagr",
-      "description": "原型W：调用 bar_cagr_bridge 生成纵向/横向序列对比柱及顶部麦肯锡椭圆 CAGR / Δ 净增跨柱弧。"
+      "description": "原型W：调用 bar_cagr_bridge 生成纵向/横向序列对比柱及顶部麦肯锡椭圆 CAGR / Δ 净增跨柱弧。",
+      "visualArchetype": "chart-full",
+      "domainScope": "general"
     },
     {
       "id": "hl7-bus",
@@ -308,7 +362,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-hl7-bus",
-      "description": "带乐高卡榫的底座系统与标准协议网关挂载拓扑。"
+      "description": "带乐高卡榫的底座系统与标准协议网关挂载拓扑。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "healthcare-clinical"
     },
     {
       "id": "patient-journey",
@@ -319,7 +375,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-patient-journey",
-      "description": "传统排队折返轨 vs 数智无感连续服务轨对比 SVG + 精炼指标锚点。"
+      "description": "传统排队折返轨 vs 数智无感连续服务轨对比 SVG + 精炼指标锚点。",
+      "visualArchetype": "diagram-flow",
+      "domainScope": "healthcare-clinical"
     },
     {
       "id": "quadrant-sweetspot",
@@ -330,7 +388,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-quadrant-sweetspot",
-      "description": "原型J：调用 quadrant_sweetspot（含防碰撞排斥标签与矢量坐标轴箭头）呈现投资优先级矩阵。"
+      "description": "原型J：调用 quadrant_sweetspot（含防碰撞排斥标签与矢量坐标轴箭头）呈现投资优先级矩阵。",
+      "visualArchetype": "chart-full",
+      "domainScope": "general"
     },
     {
       "id": "waterfall-bridge",
@@ -341,7 +401,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-waterfall-bridge",
-      "description": "原型K：调用 waterfall_bridge（支持正负双向防穿模归因柱）+ 效能跃迁视觉锤。"
+      "description": "原型K：调用 waterfall_bridge（支持正负双向防穿模归因柱）+ 效能跃迁视觉锤。",
+      "visualArchetype": "chart-full",
+      "domainScope": "general"
     },
     {
       "id": "maturity-staircase",
@@ -352,7 +414,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-maturity-staircase",
-      "description": "原型L：支持 .c-staircase-grid 四阶递升物理高度阶梯（62%→75%→88%→100%）与里程碑锚点。"
+      "description": "原型L：支持 .c-staircase-grid 四阶递升物理高度阶梯（62%→75%→88%→100%）与里程碑锚点。",
+      "visualArchetype": "grid-3col",
+      "domainScope": "general"
     },
     {
       "id": "clinical-forest",
@@ -363,7 +427,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-clinical-forest",
-      "description": "原型M：调用 forest_plot 渲染中轴无效线、各队列置信区间与合并效应菱形标。"
+      "description": "原型M：调用 forest_plot 渲染中轴无效线、各队列置信区间与合并效应菱形标。",
+      "visualArchetype": "chart-full",
+      "domainScope": "healthcare-clinical"
     },
     {
       "id": "sankey-funnel",
@@ -374,7 +440,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-sankey-funnel",
-      "description": "原型N：调用 sankey_flow 按端口堆叠偏移与流量守恒渲染多级分流曲线。"
+      "description": "原型N：调用 sankey_flow 按端口堆叠偏移与流量守恒渲染多级分流曲线。",
+      "visualArchetype": "chart-full",
+      "domainScope": "general"
     },
     {
       "id": "hardware-teardown",
@@ -385,7 +453,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-hardware-teardown",
-      "description": "原型O：边缘算力隔离框或双锁追溯链 + 100% 安全视觉锤。"
+      "description": "原型O：边缘算力隔离框或双锁追溯链 + 100% 安全视觉锤。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "general"
     },
     {
       "id": "lego-composable",
@@ -396,7 +466,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-lego-composable",
-      "description": "原型P：底部带双凸起乐高卡榫的统一底座并发驱动上层核心场景柱。"
+      "description": "原型P：底部带双凸起乐高卡榫的统一底座并发驱动上层核心场景柱。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "general"
     },
     {
       "id": "agent-swarm",
@@ -407,7 +479,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-agent-swarm",
-      "description": "原型Q：调用 agent_swarm_polar 渲染带双向矢量箭头的极坐标多智能体拓扑。"
+      "description": "原型Q：调用 agent_swarm_polar 渲染带双向矢量箭头的极坐标多智能体拓扑。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "general"
     },
     {
       "id": "bimodal-swimlane",
@@ -418,7 +492,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-bimodal-swimlane",
-      "description": "原型R：支持调用 swimlane_dag（跨角色正交泳道 + 菱形审批网关）或 workstation_copilot_ui（双行自动折行三栏工作台）。"
+      "description": "原型R：支持调用 swimlane_dag（跨角色正交泳道 + 菱形审批网关）或 workstation_copilot_ui（双行自动折行三栏工作台）。",
+      "visualArchetype": "diagram-flow",
+      "domainScope": "general"
     },
     {
       "id": "table1-scorecard",
@@ -429,7 +505,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-table1-scorecard",
-      "description": "原型S：.c-table-editorial 搭配 .c-sparkbar 内嵌数据条与 .c-harvey 哈维球构建高管记分卡。"
+      "description": "原型S：.c-table-editorial 搭配 .c-sparkbar 内嵌数据条与 .c-harvey 哈维球构建高管记分卡。",
+      "visualArchetype": "table-scorecard",
+      "domainScope": "general"
     },
     {
       "id": "horizon-roadmap",
@@ -440,7 +518,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-horizon-roadmap",
-      "description": "原型T：调用 horizon_roadmap 参数化生成 H1筑底、H2扩张、H3自智 S 型增长曲线与阶段里程碑。"
+      "description": "原型T：调用 horizon_roadmap 参数化生成 H1筑底、H2扩张、H3自智 S 型增长曲线与阶段里程碑。",
+      "visualArchetype": "diagram-flow",
+      "domainScope": "general"
     },
     {
       "id": "equilibrium-lever",
@@ -451,7 +531,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-equilibrium-lever",
-      "description": "原型U：支持 .c-lever-stage 支点平衡模型或双核共生搭扣拓扑。"
+      "description": "原型U：支持 .c-lever-stage 支点平衡模型或双核共生搭扣拓扑。",
+      "visualArchetype": "grid-4col",
+      "domainScope": "general"
     },
     {
       "id": "bento-summary",
@@ -462,7 +544,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-bento-summary",
-      "description": "Keynote要素5核心原型：配合 data-page-role='summary' 与 .c-bento-grid (12列非对称跨行跨列拼图)，将整章或全篇亮点浓缩为一屏适合拍照传播的高信噪比总览图（审计门禁豁免至 <=14 拼图格）。"
+      "description": "Keynote要素5核心原型：配合 data-page-role='summary' 与 .c-bento-grid (12列非对称跨行跨列拼图)，将整章或全篇亮点浓缩为一屏适合拍照传播的高信噪比总览图（审计门禁豁免至 <=14 拼图格）。",
+      "visualArchetype": "bento-mosaic",
+      "domainScope": "general"
     },
     {
       "id": "reveal",
@@ -473,7 +557,9 @@
         "winning-clinical"
       ],
       "componentClass": "layout-reveal",
-      "description": "Keynote要素1/6核心原型：配合 data-page-role='reveal' 与顶置天光聚光灯，专用于新品/新物种压轴揭晓（允许短促有力的悬念揭幕标题）。"
+      "description": "Keynote要素1/6核心原型：配合 data-page-role='reveal' 与顶置天光聚光灯，专用于新品/新物种压轴揭晓（允许短促有力的悬念揭幕标题）。",
+      "visualArchetype": "stage-hero",
+      "domainScope": "general"
     },
     {
       "id": "billboard",
@@ -484,7 +570,191 @@
         "winning-clinical"
       ],
       "componentClass": "layout-billboard",
-      "description": "Keynote要素2/3核心原型：承载单个 .c-hammer-mega (136px 破屏数字巨锤) + .c-multiplier-bar (1x vs Nx 基线碾压条)，作为高密度章节间的认知呼吸锚点。"
+      "description": "Keynote要素2/3核心原型：承载单个 .c-hammer-mega (136px 破屏数字巨锤) + .c-multiplier-bar (1x vs Nx 基线碾压条)，作为高密度章节间的认知呼吸锚点。",
+      "visualArchetype": "billboard-focus",
+      "domainScope": "general"
+    },
+    {
+      "id": "deployment-topology",
+      "label": "Deployment Topology / 网络分区与主备集成部署拓扑",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-deployment-topology",
+      "description": "原型X：调用 deployment_topology 参数化生成 DMZ/VPC/内网隔离域、主备 HA 节点、数据库与异构网关正交拓扑图。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "general"
+    },
+    {
+      "id": "pyramid-hierarchy",
+      "label": "Strategy Pyramid / 战略金字塔层级与机理剖析",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-pyramid-hierarchy",
+      "description": "原型Y：调用 pyramid_hierarchy 参数化生成带防截断塔尖引出栓的多层战略金字塔与右侧机制说明。",
+      "visualArchetype": "diagram-flow",
+      "domainScope": "general"
+    },
+    {
+      "id": "mind-map",
+      "label": "Mind Map / 多级有机发散思维导图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-mind-map",
+      "description": "原型Z：调用 mind_map_radial 参数化生成双侧平衡或右向发散的多级三次贝塞尔分支思维导图。",
+      "visualArchetype": "diagram-flow",
+      "domainScope": "general"
+    },
+    {
+      "id": "er-schema",
+      "label": "Data Model ER / 实体关系与 Crow's Foot 数据模型图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-er-schema",
+      "description": "原型AA：调用 er_schema 参数化生成带 PK/FK 徽章、字段类型及 Crow's Foot 基数（1:1 / 1:N / N:M）的实体关系图。",
+      "visualArchetype": "diagram-arch",
+      "domainScope": "general"
+    },
+    {
+      "id": "sequence-diagram",
+      "label": "Sequence Diagram / 跨系统交互时序与片段图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-sequence-diagram",
+      "description": "原型AB：调用 sequence_diagram 参数化生成生命线、激活条、同步/异步/返回/自调用箭头与 alt/loop 组合片段。",
+      "visualArchetype": "diagram-flow",
+      "domainScope": "general"
+    },
+    {
+      "id": "gantt-schedule",
+      "label": "Gantt Schedule / 里程碑排期与依赖甘特图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-gantt-schedule",
+      "description": "原型AC：调用 gantt_schedule 参数化生成时间刻度网格、进度填充条、里程碑菱形标、当前节点线与前置依赖折线。",
+      "visualArchetype": "diagram-flow",
+      "domainScope": "general"
+    },
+    {
+      "id": "burndown-chart",
+      "label": "Burndown Chart / 迭代剩余工作量燃尽与预测图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-burndown-chart",
+      "description": "原型AD：调用 burndown_chart 参数化生成理想基线、实际剩余工作量曲线、偏差阴影与预测延伸线。",
+      "visualArchetype": "chart-full",
+      "domainScope": "general"
+    },
+    {
+      "id": "full-bleed-media",
+      "label": "Full-Bleed Media / 零页框满出血影像与实景聚光舞台",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-full-bleed-media",
+      "description": "Keynote 零页框全出血影像/产品实景舞台：满画布视觉冲击 + 底部渐变暗角字幕面板，豁免标准页眉页脚。",
+      "visualArchetype": "stage-hero",
+      "domainScope": "general"
+    },
+    {
+      "id": "split-photo-bleed",
+      "label": "Split Photo Bleed / 半幅满出血影像与无框社论分屏",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-split-photo-bleed",
+      "description": "50/50 贴边满出血实景视觉区与右侧无框高对比文字宣言区组合，消除卡片嵌套疲劳。",
+      "visualArchetype": "split-2col",
+      "domainScope": "general"
+    },
+    {
+      "id": "blackout-statement",
+      "label": "Blackout Statement / 零修饰高反差单句宣言舞台",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-blackout-statement",
+      "description": "零页框、大留白的舞台呼吸宣言页，用于承转章节或定调核心战略判断。",
+      "visualArchetype": "stage-hero",
+      "domainScope": "general"
+    },
+    {
+      "id": "bar-table",
+      "label": "Archetype AE: Bar-Table / 多指标独立比例尺微条形对标表",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-bar-table",
+      "description": "多指标对齐微条形记分卡：每列独立归一化比例尺，首行支持灰色中位数/行业标杆基线，末列支持定性状态芯片（Pass/Watch/Fail）。",
+      "visualArchetype": "table-scorecard",
+      "domainScope": "general"
+    },
+    {
+      "id": "dumbbell-gap",
+      "label": "Archetype AF: Dumbbell Gap / 前后跃迁与标杆差距哑铃图",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-dumbbell-gap",
+      "description": "单轴双点连线差距图：直观对比改造前后或我方与标杆差距幅度，按差距自动排序并在右侧单列展示净变化量。",
+      "visualArchetype": "chart-full",
+      "domainScope": "general"
+    },
+    {
+      "id": "estimate-model",
+      "label": "Archetype AG: Estimate Model / 驱动因子假设表与龙卷风敏感性模型",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-estimate-model",
+      "description": "可审计 ROI/TCO 测算模型页：左侧列明各驱动假设的基准值、依据与高低区间，右侧联动绘制双向龙卷风敏感性振幅图。",
+      "visualArchetype": "split-2col",
+      "domainScope": "general"
+    },
+    {
+      "id": "exec-summary",
+      "label": "Archetype AH: Executive Summary / 金字塔顶层论点与执行摘要页",
+      "themes": [
+        "magazine",
+        "swiss",
+        "winning-clinical"
+      ],
+      "componentClass": "layout-exec-summary",
+      "description": "由 storyline.governingThought 与 execSummary[] 自动编译的执行摘要页：顶部承载金字塔核心论断横幅，下方展开结构化分论点支柱与支撑页码索引。",
+      "visualArchetype": "grid-3col",
+      "domainScope": "general"
     }
   ],
   "modifiers": [

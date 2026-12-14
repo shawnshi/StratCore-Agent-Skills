@@ -5,4 +5,4 @@ interface:
   icon_large: "./assets/icon.svg"
   default_prompt: "使用 $tool-text-forger 忠实校对、压缩或受控重组这段既有文本，并保持事实与格式不变量。"
 policy:
-  allow_implicit_invocation: true
+  allow_implicit_invocation: false

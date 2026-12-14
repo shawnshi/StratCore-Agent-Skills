@@ -240,7 +240,7 @@ def validate_report(
         errors.append("unknown window mode")
     if (
         not allow_custom_filename
-        and file_path.name != f"DHWB-Radar-{issue_date:%Y%m%d}.md"
+        and file_path.name != f"DHWG-Radar-{issue_date:%Y%m%d}.md"
     ):
         errors.append("issue filename mismatch")
     lines = visible_lines(content, errors)

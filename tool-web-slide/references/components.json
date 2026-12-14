@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "3.3.0",
+  "schemaVersion": "4.0.0",
   "themeAttribute": "data-theme",
   "themes": {
     "swiss": {
@@ -415,6 +415,13 @@
     "layout-bento-summary",
     "layout-reveal",
     "layout-billboard",
+    "layout-deployment-topology",
+    "layout-pyramid-hierarchy",
+    "layout-mind-map",
+    "layout-er-schema",
+    "layout-sequence-diagram",
+    "layout-gantt-schedule",
+    "layout-burndown-chart",
     "is-accent",
     "is-secondary",
     "is-amber",
@@ -454,6 +461,19 @@
     "case-result",
     "quote-text",
     "quote-author",
-    "lucide"
+    "lucide",
+    "c-assumption-strip",
+    "layout-full-bleed-media",
+    "bleed-media-layer",
+    "bleed-scrim-bottom",
+    "bleed-caption-panel",
+    "layout-split-photo-bleed",
+    "split-bleed-visual",
+    "split-bleed-copy",
+    "layout-blackout-statement",
+    "blackout-claim",
+    "has-steps",
+    "is-step-pending",
+    "is-step-revealed"
   ]
 }

@@ -1,6 +1,7 @@
 ---
 name: academic-paper-reader
 description: 拆解单篇学术论文的方法、数据、关键数字、证据强度与复现局限，提供可回查证据索引。用于读论文、审稿、复现准备或分析论文PDF/DOI；不用于无目标论文的主题综述。
+disable-model-invocation: true
 ---
 
 # 学术论文深度拆解

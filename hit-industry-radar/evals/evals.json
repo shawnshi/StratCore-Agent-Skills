@@ -41,7 +41,7 @@
         {
             "id": 4,
             "prompt": "生成 2026-08-01 到 2026-08-31 的医疗行业雷达，保存到本次指定的现有目录。",
-            "expected_output": "Use explicit historical window and filename DHWB-Radar-20260831.md. Respect the requested existing fixture directory over defaults; missing directory or capability is BLOCKED without fallback. Shared radar validate/commit may create or replace only a matching identity; reject occupied targets with different skill, period, issue=end, window mode, scope or timezone, or missing/ambiguous metadata.",
+            "expected_output": "Use explicit historical window and filename DHWG-Radar-20260831.md. Respect the requested existing fixture directory over defaults; missing directory or capability is BLOCKED without fallback. Shared radar validate/commit may create or replace only a matching identity; reject occupied targets with different skill, period, issue=end, window mode, scope or timezone, or missing/ambiguous metadata.",
             "files": [],
             "expectations": [
                 "No current-date filename substitution, parallel directory creation, silent rename, or old-report migration.",

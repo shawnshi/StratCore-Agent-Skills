@@ -1,6 +1,7 @@
 ---
 name: magazine-illustrator
 description: 为文章、报告与演示文稿设计并生成杂志式位图插画（头图、封面、章节系列配图及提示词）。不用于精确数据统计图、技术架构图、流程图或可编辑矢量图。
+disable-model-invocation: true
 ---
 
 # Magazine Illustrator

@@ -27,6 +27,15 @@ SUPPORTED_DIAGRAM_TYPES = frozenset(
         "er-diagram",
         "use-case",
         "timeline",
+        "deployment-topology",
+        "swimlane",
+        "quadrant",
+        "pyramid",
+        "radar",
+        "mind-map",
+        "sankey",
+        "gantt",
+        "burndown",
     }
 )
 
@@ -59,7 +68,58 @@ _TYPE_ALIASES = {
     "usecase": "use-case",
     "use-case-diagram": "use-case",
     "timeline": "timeline",
+    "roadmap": "timeline",
+    "deployment-topology": "deployment-topology",
+    "deployment": "deployment-topology",
+    "integration-topology": "deployment-topology",
+    "topology": "deployment-topology",
+    "swimlane": "swimlane",
+    "swimlane-flowchart": "swimlane",
+    "bpmn": "swimlane",
+    "cross-functional": "swimlane",
+    "quadrant": "quadrant",
+    "matrix": "quadrant",
+    "2x2": "quadrant",
+    "2x2-matrix": "quadrant",
+    "quadrant-matrix": "quadrant",
+    "pyramid": "pyramid",
+    "pyramid-hierarchy": "pyramid",
+    "hierarchy-pyramid": "pyramid",
+    "radar": "radar",
+    "radar-chart": "radar",
+    "spider": "radar",
+    "spider-chart": "radar",
+    "mind-map": "mind-map",
+    "mindmap": "mind-map",
+    "radial-map": "mind-map",
+    "sankey": "sankey",
+    "sankey-diagram": "sankey",
+    "sankey-flow": "sankey",
+    "gantt": "gantt",
+    "gantt-chart": "gantt",
+    "gantt-schedule": "gantt",
+    "burndown": "burndown",
+    "burndown-chart": "burndown",
+    "sprint-burndown": "burndown",
 }
+
+
+def _safe_id(prefix: str, raw: object, index: int, used: Optional[set] = None) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_.:-]", "-", str(raw or "")).strip("-")
+    base = f"{prefix}_{cleaned}" if cleaned else f"{prefix}_{index + 1}"
+    base = base[:120]
+    if used is None:
+        return base
+    cand = base
+    n = 2
+    while cand in used:
+        cand = f"{base[:112]}_{n}"
+        n += 1
+    used.add(cand)
+    return cand
+
+
+_VALID_FLOWS = frozenset({"control", "write", "read", "data", "async", "feedback", "neutral"})
 
 
 def _fail(path: str, message: str) -> None:
@@ -492,6 +552,8 @@ _FLOW_STEP_ALIASES = {
 
 
 def _prepare_flowchart(data: Mapping[str, object]) -> Dict[str, object]:
+    if "lanes" in data:
+        return _prepare_swimlane(data)
     if "steps" not in data and "flows" not in data:
         return _prepare_generic(data)
     step_key = "steps" if "steps" in data else "nodes"
@@ -631,8 +693,9 @@ def _prepare_sequence(data: Mapping[str, object]) -> Dict[str, object]:
         _fail("nodes", "cannot be combined with sequence participants/messages")
     participants = _list(data.get("participants"), "participants", required=True)
     messages = _list(data.get("messages", []), "messages")
+    fragments_raw = _list(data.get("fragments", []), "fragments")
     lifeline_spec = data.get("lifelines", None)
-    result = _base(data, ("participants", "messages", "lifelines"))
+    result = _base(data, ("participants", "messages", "lifelines", "fragments"))
     seen: Dict[str, str] = {}
     normalized_participants: List[Tuple[str, Mapping[str, object], str]] = []
     for index, raw in enumerate(participants):
@@ -735,6 +798,7 @@ def _prepare_sequence(data: Mapping[str, object]) -> Dict[str, object]:
                 "x2": x,
                 "y2": end_y,
                 "flow": "neutral",
+                "curve": "polyline",
                 "dashed": bool(override.get("dashed", True)),
                 "marker_end": False,
                 "stroke_width": 1.35,
@@ -746,7 +810,7 @@ def _prepare_sequence(data: Mapping[str, object]) -> Dict[str, object]:
     for index, (item, source, target, message_type, y) in enumerate(message_rows):
         path = f"messages[{index}]"
         arrow = copy.deepcopy(dict(item))
-        for key in ("from", "to", "source", "target", "return", "async", "type", "message_type"):
+        for key in ("from", "to", "source", "target", "return", "async", "type", "message_type", "activate"):
             arrow.pop(key, None)
         arrow.update(
             {
@@ -769,7 +833,48 @@ def _prepare_sequence(data: Mapping[str, object]) -> Dict[str, object]:
             loop_x = centers[source] + 54
             arrow["route_points"] = [[loop_x, y], [loop_x, y + 30]]
         arrows.append(arrow)
+        if bool(item.get("activate")):
+            act_id = _safe_id("act", f"{target}_{index}", index, set(seen))
+            seen[act_id] = f"{path}.activate"
+            nodes.append(
+                {
+                    "id": act_id,
+                    "label": "",
+                    "kind": "rect",
+                    "semantic_type": "activation",
+                    "x": round(centers[target] - 7.0, 2),
+                    "y": round(y, 2),
+                    "width": 14,
+                    "height": 34 if source != target else 32,
+                }
+            )
 
+    containers = list(copy.deepcopy(result.get("containers", [])))
+    for f_idx, raw_frag in enumerate(fragments_raw):
+        fpath = f"fragments[{f_idx}]"
+        frag = _mapping(raw_frag, fpath)
+        fkind = _string(frag.get("kind", "alt"), f"{fpath}.kind").upper()
+        flabel = _string(frag.get("label"), f"{fpath}.label", required=False)
+        if message_rows:
+            s_i = max(0, min(len(message_rows) - 1, int(frag.get("start_step", 0))))
+            e_i = max(s_i, min(len(message_rows) - 1, int(frag.get("end_step", len(message_rows) - 1))))
+            fy0 = message_rows[s_i][4] - 28.0
+            fy1 = message_rows[e_i][4] + 24.0
+        else:
+            fy0, fy1 = head_y + head_height + 24.0, lifeline_bottom - 20.0
+        containers.append(
+            {
+                "id": _safe_id("frag", f"{fkind}_{f_idx}", f_idx),
+                "kind": "section",
+                "label": f"{fkind} [{flabel}]" if flabel else fkind,
+                "x": 28,
+                "y": round(fy0, 2),
+                "width": round(width - 56, 2),
+                "height": round(max(46.0, fy1 - fy0), 2),
+            }
+        )
+
+    result["containers"] = containers
     result["nodes"] = nodes
     result["arrows"] = arrows
     result["width"] = width
@@ -907,6 +1012,19 @@ def _cardinality(value: object, path: str) -> str:
     return result
 
 
+def _er_marker_for_cardinality(raw: str) -> Optional[str]:
+    token = raw.strip().upper().replace(" ", "")
+    if token in {"1", "1..1", "ONE"}:
+        return "erOne"
+    if token in {"*", "N", "M", "1..*", "1..N", "1..M", "MANY"}:
+        return "erMany"
+    if token in {"0..1", "0..ONE"}:
+        return "erZeroOne"
+    if token in {"0..*", "0..N", "0..M", "0..MANY"}:
+        return "erZeroMany"
+    return None
+
+
 def _prepare_er(data: Mapping[str, object]) -> Dict[str, object]:
     if "entities" not in data and "relationships" not in data:
         return _prepare_generic(data)
@@ -972,18 +1090,24 @@ def _prepare_er(data: Mapping[str, object]) -> Dict[str, object]:
         arrow = copy.deepcopy(dict(item))
         for key in ("from", "to", "from_cardinality", "to_cardinality", "cardinality", "name"):
             arrow.pop(key, None)
+        ms_marker = _er_marker_for_cardinality(left)
+        me_marker = _er_marker_for_cardinality(right)
         arrow.update(
             {
                 "source": source,
                 "target": target,
                 "label": display_label,
                 "flow": "neutral",
-                "marker_end": False,
+                "marker_end": bool(me_marker),
                 "semantic_type": "relationship",
                 "from_cardinality": left,
                 "to_cardinality": right,
             }
         )
+        if ms_marker:
+            arrow["marker_start"] = ms_marker
+        if me_marker:
+            arrow["marker"] = me_marker
         arrows.append(arrow)
     width = float(result.get("width", 960))
     width, height = _layered_layout(nodes, edges, canvas_width=width, vertical_gap=110)
@@ -1156,6 +1280,28 @@ def _prepare_use_case(data: Mapping[str, object]) -> Dict[str, object]:
 
 
 def _prepare_timeline(data: Mapping[str, object]) -> Dict[str, object]:
+    phase_key = "phases" if "phases" in data else "horizons" if "horizons" in data else None
+    if "events" not in data and phase_key is not None:
+        raw_phases = _list(data.get(phase_key), phase_key, required=True)
+        converted_events: List[Dict[str, object]] = []
+        for idx_p, raw_p in enumerate(raw_phases):
+            ppath = f"{phase_key}[{idx_p}]"
+            pitem = _mapping(raw_p, ppath)
+            pid = str(pitem.get("id") or _safe_id("phase", pitem.get("phase", ""), idx_p))
+            pdate = _string(pitem.get("date", pitem.get("timeframe", pitem.get("phase", ""))), f"{ppath}.date", required=False)
+            pdesc = _string(pitem.get("description", pitem.get("desc", "")), f"{ppath}.desc", required=False)
+            pkpi = _string(pitem.get("kpi"), f"{ppath}.kpi", required=False)
+            sub_parts = [part for part in (pdesc, pkpi) if part]
+            ev: Dict[str, object] = {
+                "id": pid,
+                "label": _label(pitem, ppath),
+                "time": pdate or f"Phase {idx_p + 1}",
+                "description": " | ".join(sub_parts),
+            }
+            converted_events.append(ev)
+        patched = _base(data, (phase_key,))
+        patched["events"] = converted_events
+        return _prepare_timeline(patched)
     if "events" not in data:
         return _prepare_generic(data)
     if "nodes" in data or "arrows" in data:
@@ -1256,6 +1402,964 @@ def _prepare_timeline(data: Mapping[str, object]) -> Dict[str, object]:
     return result
 
 
+def _prepare_deployment_topology(data: Mapping[str, object]) -> Dict[str, object]:
+    zone_key = "zones" if "zones" in data else "groups" if "groups" in data else None
+    if zone_key is None:
+        return _prepare_generic(data)
+    if "nodes" in data or "arrows" in data:
+        _fail("nodes", "cannot be combined with deployment zones")
+    zones = _list(data.get(zone_key), zone_key, required=True)
+    link_key = "links" if "links" in data else "connections"
+    links = _list(data.get(link_key, []), link_key)
+    result = _base(data, (zone_key, "links", "connections"))
+
+    used_ids: set = set()
+    containers: List[Dict[str, object]] = []
+    nodes: List[Dict[str, object]] = []
+    seen_nodes: Dict[str, str] = {}
+    cur_x = 42.0
+    top_y = 128.0
+    zone_gap = 46.0
+    node_h = 84.0
+    r_gap = 28.0
+    c_gap = 24.0
+    max_zone_bottom = top_y + 220.0
+
+    zone_layouts: List[Tuple[str, str, str, List[Mapping[str, object]], int, float]] = []
+    for zi, raw_z in enumerate(zones):
+        zpath = f"{zone_key}[{zi}]"
+        zitem = _mapping(raw_z, zpath)
+        zid = _safe_id("zone", zitem.get("id"), zi, used_ids)
+        zlabel = _label(zitem, zpath)
+        zbadge = _string(zitem.get("badge", zitem.get("subtitle")), f"{zpath}.badge", required=False)
+        znodes = [_mapping(n, f"{zpath}.nodes[{ni}]") for ni, n in enumerate(_list(zitem.get("nodes", []), f"{zpath}.nodes"))]
+        cols = 2 if len(znodes) >= 4 else 1
+        zw = 430.0 if cols == 2 else 256.0
+        zone_layouts.append((zid, zlabel, zbadge, znodes, cols, zw))
+
+    max_rows = max((math.ceil(len(zn) / cols) for _, _, _, zn, cols, _ in zone_layouts), default=1)
+    zone_h = max(250.0, 66.0 + max_rows * node_h + max(0, max_rows - 1) * r_gap + 28.0)
+
+    for zi, (zid, zlabel, zbadge, znodes, cols, zw) in enumerate(zone_layouts):
+        containers.append(
+            {
+                "id": zid,
+                "kind": "section",
+                "label": zlabel,
+                "subtitle": zbadge,
+                "x": round(cur_x, 2),
+                "y": top_y,
+                "width": zw,
+                "height": zone_h,
+            }
+        )
+        nw = (zw - 40.0 - c_gap * (cols - 1)) / cols
+        rows = max(1, math.ceil(len(znodes) / cols))
+        grid_h = rows * node_h + max(0, rows - 1) * r_gap
+        y_start = top_y + 54.0 + max(0.0, (zone_h - 70.0 - grid_h) / 2.0)
+        for ni, nd in enumerate(znodes):
+            npath = f"{zone_key}[{zi}].nodes[{ni}]"
+            nid = _item_id(nd, npath)
+            _check_unique(nid, f"{npath}.id", seen_nodes)
+            used_ids.add(nid)
+            rc, cc = divmod(ni, cols)
+            raw_kind = str(nd.get("kind", "service")).strip().lower()
+            mapped_kind = "cylinder" if raw_kind in {"db", "database", "data-store"} else ("double_rect" if raw_kind == "cluster" else "rect")
+            ha_txt = _string(nd.get("ha"), f"{npath}.ha", required=False)
+            type_lbl = ha_txt or raw_kind.upper()
+            node: Dict[str, object] = {
+                "id": nid,
+                "label": _label(nd, npath),
+                "sublabel": _string(nd.get("sublabel", nd.get("sub")), f"{npath}.sublabel", required=False),
+                "kind": mapped_kind,
+                "type_label": type_lbl,
+                "container_id": zid,
+                "x": round(cur_x + 20.0 + cc * (nw + c_gap), 2),
+                "y": round(y_start + rc * (node_h + r_gap), 2),
+                "width": round(nw, 2),
+                "height": node_h,
+            }
+            nodes.append(node)
+        max_zone_bottom = max(max_zone_bottom, top_y + zone_h)
+        cur_x += zw + zone_gap
+
+    arrows: List[Dict[str, object]] = []
+    node_map = {str(n["id"]): n for n in nodes}
+    for li, raw_lk in enumerate(links):
+        lpath = f"{link_key}[{li}]"
+        lk = _mapping(raw_lk, lpath)
+        source, target = _relation_ends(lk, lpath, seen_nodes)
+        arr: Dict[str, object] = {
+            "source": source,
+            "target": target,
+            "label": _string(lk.get("label"), f"{lpath}.label", required=False),
+            "flow": str(lk.get("flow", "control")).lower(),
+        }
+        if lk.get("dashed"):
+            arr["dashed"] = True
+        if lk.get("bidirectional"):
+            arr["marker_start"] = True
+        _set_ports(arr, node_map)
+        arrows.append(arr)
+
+    result["containers"] = containers
+    result["nodes"] = nodes
+    result["arrows"] = arrows
+    result["width"] = max(float(result.get("width", 0)), cur_x - zone_gap + 42.0)
+    result["height"] = max(float(result.get("height", 0)), max_zone_bottom + 46.0)
+    return result
+
+
+_SWIMLANE_KINDS = {
+    "start": ("terminator", "START"),
+    "end": ("terminator", "END"),
+    "subprocess": ("double_rect", "SUBPROCESS"),
+    "decision": ("diamond", "DECISION"),
+    "xor": ("diamond", "XOR"),
+    "gateway-xor": ("diamond", "XOR"),
+    "and": ("diamond", "AND"),
+    "gateway-and": ("diamond", "AND"),
+    "or": ("diamond", "OR"),
+    "gateway-or": ("diamond", "OR"),
+    "hitl": ("diamond", "HITL"),
+    "event": ("circle", "EVENT"),
+    "timer": ("circle", "TIMER"),
+    "process": ("process", "PROCESS"),
+    "task": ("process", "TASK"),
+}
+
+
+def _prepare_swimlane(data: Mapping[str, object]) -> Dict[str, object]:
+    if "lanes" not in data and "steps" not in data:
+        return _prepare_generic(data)
+    if "nodes" in data or "arrows" in data:
+        _fail("nodes", "cannot be combined with swimlane lanes/steps")
+    raw_lanes = _list(data.get("lanes"), "lanes", required=True)
+    step_key = "steps" if "steps" in data else "nodes"
+    flow_key = "flows" if "flows" in data else "edges"
+    raw_steps = _list(data.get(step_key), step_key, required=True)
+    raw_flows = _list(data.get(flow_key, []), flow_key)
+    result = _base(data, ("lanes", "steps", "flows", "edges"))
+
+    lane_labels: List[str] = []
+    for li, rl in enumerate(raw_lanes):
+        if isinstance(rl, str):
+            lane_labels.append(_string(rl, f"lanes[{li}]"))
+        else:
+            lm = _mapping(rl, f"lanes[{li}]")
+            lane_labels.append(_label(lm, f"lanes[{li}]"))
+
+    seen: Dict[str, str] = {}
+    parsed_steps: List[Tuple[str, Mapping[str, object], int, Optional[int], str, str, str]] = []
+    for si, rs in enumerate(raw_steps):
+        spath = f"{step_key}[{si}]"
+        item = _mapping(rs, spath)
+        sid = _item_id(item, spath)
+        _check_unique(sid, f"{spath}.id", seen)
+        lane_idx = int(item.get("lane", 0))
+        if lane_idx < 0 or lane_idx >= len(lane_labels):
+            _fail(f"{spath}.lane", f"lane index {lane_idx} out of range 0..{len(lane_labels) - 1}")
+        col_idx = int(item["col"]) if "col" in item else None
+        raw_t = str(item.get("type", item.get("kind", "process"))).strip().lower().replace("_", "-")
+        if raw_t not in _SWIMLANE_KINDS:
+            _fail(f"{spath}.type", f"unsupported swimlane step type {raw_t!r}")
+        mapped_kind, type_lbl = _SWIMLANE_KINDS[raw_t]
+        parsed_steps.append((sid, item, lane_idx, col_idx, mapped_kind, type_lbl, _label(item, spath)))
+
+    # Auto-assign column index via BFS topological rank if any step omitted col
+    edges_raw: List[Tuple[str, str, Mapping[str, object], str]] = []
+    outgoing: Dict[str, List[str]] = {sid: [] for sid in seen}
+    indeg: Dict[str, int] = {sid: 0 for sid in seen}
+    for fi, rf in enumerate(raw_flows):
+        fpath = f"{flow_key}[{fi}]"
+        fitem = _mapping(rf, fpath)
+        src, tgt = _relation_ends(fitem, fpath, seen)
+        edges_raw.append((src, tgt, fitem, fpath))
+        if src != tgt:
+            outgoing[src].append(tgt)
+            indeg[tgt] += 1
+
+    ranks: Dict[str, int] = {sid: 0 for sid in seen}
+    q = deque(sid for sid, d in indeg.items() if d == 0)
+    visited = set()
+    while q:
+        u = q.popleft()
+        visited.add(u)
+        for v in outgoing[u]:
+            ranks[v] = max(ranks[v], ranks[u] + 1)
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    for sid in seen:
+        if sid not in visited:
+            ranks[sid] = max(ranks.values(), default=0)
+
+    col_map: Dict[str, int] = {}
+    for sid, _, _, col_idx, _, _, _ in parsed_steps:
+        col_map[sid] = col_idx if col_idx is not None else ranks[sid]
+    max_col = max(col_map.values(), default=0)
+    n_cols = max(2, max_col + 1)
+
+    lane_x = 168.0
+    col_w = 220.0
+    lane_w = max(760.0, n_cols * col_w + 40.0)
+    lane_h = 132.0
+    top_y = 124.0
+
+    used_cids = set(seen)
+    containers: List[Dict[str, object]] = []
+    for li, lname in enumerate(lane_labels):
+        cid = _safe_id("lane", li + 1, li, used_cids)
+        containers.append(
+            {
+                "id": cid,
+                "kind": "swimlane",
+                "label": "",
+                "side_label": lname,
+                "side_label_x": lane_x - 16.0,
+                "side_label_anchor": "end",
+                "x": lane_x,
+                "y": round(top_y + li * lane_h, 2),
+                "width": lane_w,
+                "height": lane_h,
+            }
+        )
+
+    nodes: List[Dict[str, object]] = []
+    node_col: Dict[str, int] = {}
+    for sid, item, lane_idx, _, mapped_kind, type_lbl, lbl in parsed_steps:
+        ci = col_map[sid]
+        node_col[sid] = ci
+        cx = lane_x + 20.0 + (ci + 0.5) * ((lane_w - 40.0) / n_cols)
+        cy = top_y + (lane_idx + 0.5) * lane_h
+        nw = 166.0 if mapped_kind != "diamond" else 172.0
+        nh = 60.0 if mapped_kind not in {"diamond", "circle"} else 88.0
+        if mapped_kind == "circle":
+            nw = 96.0
+        nodes.append(
+            {
+                "id": sid,
+                "label": lbl,
+                "kind": mapped_kind,
+                "type_label": type_lbl,
+                "container_id": containers[lane_idx]["id"],
+                "x": round(cx - nw / 2.0, 2),
+                "y": round(cy - nh / 2.0, 2),
+                "width": nw,
+                "height": nh,
+            }
+        )
+
+    node_map = {str(n["id"]): n for n in nodes}
+    arrows: List[Dict[str, object]] = []
+    for src, tgt, fitem, fpath in edges_raw:
+        arr: Dict[str, object] = {
+            "source": src,
+            "target": tgt,
+            "label": _string(fitem.get("label"), f"{fpath}.label", required=False),
+            "flow": str(fitem.get("flow", "control")).lower(),
+        }
+        if node_col[tgt] < node_col[src]:
+            sn, tn = node_map[src], node_map[tgt]
+            det_y = max(float(sn["y"]) + float(sn["height"]), float(tn["y"]) + float(tn["height"])) + 22.0
+            arr["source_port"] = "bottom"
+            arr["target_port"] = "bottom"
+            arr["route_points"] = [
+                [round(float(sn["x"]) + float(sn["width"]) / 2.0, 2), round(det_y, 2)],
+                [round(float(tn["x"]) + float(tn["width"]) / 2.0, 2), round(det_y, 2)],
+            ]
+        else:
+            _set_ports(arr, node_map)
+        arrows.append(arr)
+
+    result["containers"] = containers
+    result["nodes"] = nodes
+    result["arrows"] = arrows
+    result["width"] = max(float(result.get("width", 0)), lane_x + lane_w + 44.0)
+    result["height"] = max(float(result.get("height", 0)), top_y + len(lane_labels) * lane_h + 56.0)
+    return result
+
+
+def _prepare_quadrant(data: Mapping[str, object]) -> Dict[str, object]:
+    if "items" not in data:
+        return _prepare_generic(data)
+    if "nodes" in data or "arrows" in data:
+        _fail("nodes", "cannot be combined with quadrant items")
+    items = _list(data.get("items"), "items", required=True)
+    x_label = _string(data.get("x_label"), "x_label", required=False) or "X Axis"
+    y_label = _string(data.get("y_label"), "y_label", required=False) or "Y Axis"
+    quads = list(data.get("quadrants", ["", "Sweet Spot", "", ""]))
+    while len(quads) < 4:
+        quads.append("")
+    result = _base(data, ("items", "x_label", "y_label", "quadrants"))
+
+    px, py, pw, ph = 110.0, 146.0, 740.0, 420.0
+    mx, my = px + pw / 2.0, py + ph / 2.0
+    used_ids: set = set()
+    containers = [
+        {"id": "q_tl", "kind": "section", "label": str(quads[0]), "x": px, "y": py, "width": pw / 2, "height": ph / 2},
+        {"id": "q_tr", "kind": "section", "label": str(quads[1]), "x": mx, "y": py, "width": pw / 2, "height": ph / 2},
+        {"id": "q_bl", "kind": "section", "label": str(quads[2]), "x": px, "y": my, "width": pw / 2, "height": ph / 2},
+        {"id": "q_br", "kind": "section", "label": str(quads[3]), "x": mx, "y": my, "width": pw / 2, "height": ph / 2},
+    ]
+    used_ids.update({"q_tl", "q_tr", "q_bl", "q_br"})
+
+    nodes: List[Dict[str, object]] = [
+        {"id": _safe_id("lbl", "x", 0, used_ids), "kind": "label", "label": x_label, "text_anchor": "end", "x": px + pw - 160.0, "y": py + ph + 14.0, "width": 160, "height": 22},
+        {"id": _safe_id("lbl", "y", 1, used_ids), "kind": "label", "label": y_label, "text_anchor": "middle", "x": round(mx - 100.0, 2), "y": round(py - 38.0, 2), "width": 200, "height": 22},
+    ]
+    placed_centers: List[Tuple[float, float]] = []
+    for idx, raw_it in enumerate(items):
+        ipath = f"items[{idx}]"
+        it = _mapping(raw_it, ipath)
+        iid = _safe_id("item", it.get("id", idx), idx, used_ids)
+        xv = max(8.0, min(92.0, _number(it.get("x", 50.0), f"{ipath}.x")))
+        yv = max(10.0, min(90.0, _number(it.get("y", 50.0), f"{ipath}.y")))
+        cx = px + (xv / 100.0) * pw
+        cy = py + (1.0 - yv / 100.0) * ph
+        for ocx, ocy in placed_centers:
+            if abs(cx - ocx) < 130.0 and abs(cy - ocy) < 54.0:
+                cy = min(py + ph - 32.0, cy + 56.0)
+        placed_centers.append((cx, cy))
+        nw, nh = 136.0, 46.0
+        nodes.append(
+            {
+                "id": iid,
+                "kind": "state",
+                "label": _label(it, ipath),
+                "x": round(cx - nw / 2.0, 2),
+                "y": round(cy - nh / 2.0, 2),
+                "width": nw,
+                "height": nh,
+            }
+        )
+
+    arrows = [
+        {"x1": px, "y1": my, "x2": px + pw, "y2": my, "flow": "neutral", "dashed": True, "curve": "polyline", "marker_end": True},
+        {"x1": mx, "y1": py + ph, "x2": mx, "y2": py, "flow": "neutral", "dashed": True, "curve": "polyline", "marker_end": True},
+    ]
+    result["containers"] = containers
+    result["nodes"] = nodes
+    result["arrows"] = arrows
+    result["width"] = max(float(result.get("width", 0)), 960.0)
+    result["height"] = max(float(result.get("height", 0)), 640.0)
+    return result
+
+
+def _prepare_pyramid(data: Mapping[str, object]) -> Dict[str, object]:
+    tier_key = "tiers" if "tiers" in data else "levels" if "levels" in data else None
+    if tier_key is None:
+        return _prepare_generic(data)
+    if "nodes" in data or "arrows" in data:
+        _fail("nodes", "cannot be combined with pyramid tiers")
+    tiers = _list(data.get(tier_key), tier_key, required=True)
+    result = _base(data, (tier_key, "callout_header"))
+    n = len(tiers)
+    pyr_cx = 264.0
+    top_y = 128.0
+    gap = 10.0
+    tier_h = min(78.0, max(54.0, (420.0 - gap * max(0, n - 1)) / n))
+    max_w = 420.0
+    call_x = 540.0
+    call_w = 376.0
+    used_ids: set = set()
+    nodes: List[Dict[str, object]] = []
+    arrows: List[Dict[str, object]] = []
+
+    for idx, raw_t in enumerate(tiers):
+        tpath = f"{tier_key}[{idx}]"
+        titem = _mapping(raw_t, tpath)
+        lbl = _label(titem, tpath)
+        desc = _string(titem.get("description", titem.get("desc")), f"{tpath}.desc", required=False)
+        metric = _string(titem.get("metric"), f"{tpath}.metric", required=False)
+        frac0 = idx / n
+        frac1 = (idx + 1) / n
+        w_bot = round(max(64.0, max_w * frac1), 2)
+        top_ratio = round((frac0 / frac1) if frac1 > 0 else 0.0, 4)
+        ty = round(top_y + idx * (tier_h + gap), 2)
+
+        tid = _safe_id("tier", titem.get("id", idx), idx, used_ids)
+        cid = _safe_id("call", idx, idx, used_ids)
+        nodes.append(
+            {
+                "id": tid,
+                "kind": "trapezoid",
+                "label": lbl,
+                "top_width_ratio": top_ratio,
+                "x": round(pyr_cx - w_bot / 2.0, 2),
+                "y": ty,
+                "width": w_bot,
+                "height": round(tier_h, 2),
+            }
+        )
+        nodes.append(
+            {
+                "id": cid,
+                "kind": "rect",
+                "label": lbl,
+                "sublabel": desc,
+                "type_label": metric or f"TIER {idx + 1}",
+                "x": call_x,
+                "y": ty,
+                "width": call_w,
+                "height": round(tier_h, 2),
+            }
+        )
+        slope_right_x = pyr_cx + (w_bot * top_ratio / 2.0 + w_bot / 2.0) / 2.0
+        arrows.append(
+            {
+                "x1": round(slope_right_x, 2),
+                "y1": round(ty + tier_h / 2.0, 2),
+                "x2": call_x,
+                "y2": round(ty + tier_h / 2.0, 2),
+                "flow": "control" if idx == 0 else "neutral",
+                "curve": "polyline",
+                "marker_end": True,
+            }
+        )
+
+    result["nodes"] = nodes
+    result["arrows"] = arrows
+    result["width"] = max(float(result.get("width", 0)), 960.0)
+    result["height"] = max(float(result.get("height", 0)), top_y + n * (tier_h + gap) + 46.0)
+    return result
+
+
+def _prepare_radar(data: Mapping[str, object]) -> Dict[str, object]:
+    if "axes" not in data:
+        return _prepare_generic(data)
+    if "nodes" in data or "arrows" in data:
+        _fail("nodes", "cannot be combined with radar axes")
+    raw_axes = _list(data.get("axes"), "axes", required=True)
+    axes = [_string(a, f"axes[{i}]") for i, a in enumerate(raw_axes)]
+    if len(axes) < 3:
+        _fail("axes", "radar requires at least 3 axes")
+    max_score = _number(data.get("max_score", 100.0), "max_score", positive=True)
+
+    series_in: List[Tuple[str, List[float], str]] = []
+    if "series" in data:
+        for si, rs in enumerate(_list(data.get("series"), "series", required=True)):
+            spath = f"series[{si}]"
+            sm = _mapping(rs, spath)
+            vals = [_number(v, f"{spath}.values[{vi}]") for vi, v in enumerate(_list(sm.get("values"), f"{spath}.values", required=True))]
+            flow = str(sm.get("flow", "control" if si == 0 else "read")).lower()
+            series_in.append((_label(sm, spath), vals, flow))
+    else:
+        b_vals = [_number(v, f"baseline_scores[{i}]") for i, v in enumerate(_list(data.get("baseline_scores", []), "baseline_scores"))]
+        t_vals = [_number(v, f"target_scores[{i}]") for i, v in enumerate(_list(data.get("target_scores", []), "target_scores"))]
+        if b_vals:
+            series_in.append((_string(data.get("baseline_label"), "baseline_label", required=False) or "Baseline", b_vals, "neutral"))
+        if t_vals:
+            series_in.append((_string(data.get("target_label"), "target_label", required=False) or "Target", t_vals, "control"))
+    if not series_in:
+        _fail("series", "radar requires series or baseline_scores/target_scores")
+
+    result = _base(data, ("axes", "series", "baseline_scores", "target_scores", "baseline_label", "target_label", "max_score"))
+    n = len(axes)
+    cx, cy, radius = 450.0, 348.0, 176.0
+    used_ids: set = set()
+    nodes: List[Dict[str, object]] = []
+    arrows: List[Dict[str, object]] = []
+
+    for lvl in (0.25, 0.5, 0.75, 1.0):
+        pts = []
+        for i in range(n):
+            ang = -math.pi / 2.0 + (2.0 * math.pi * i) / n
+            pts.append([round(0.5 + lvl * 0.5 * math.cos(ang), 4), round(0.5 + lvl * 0.5 * math.sin(ang), 4)])
+        nodes.append(
+            {
+                "id": _safe_id("ring", int(lvl * 100), int(lvl * 100), used_ids),
+                "kind": "polygon",
+                "label": "",
+                "fill": "none",
+                "points": pts,
+                "x": cx - radius,
+                "y": cy - radius,
+                "width": 2 * radius,
+                "height": 2 * radius,
+                "stroke_width": 1.1,
+            }
+        )
+
+    for i, alabel in enumerate(axes):
+        ang = -math.pi / 2.0 + (2.0 * math.pi * i) / n
+        ex, ey = cx + radius * math.cos(ang), cy + radius * math.sin(ang)
+        arrows.append(
+            {
+                "x1": cx, "y1": cy, "x2": round(ex, 2), "y2": round(ey, 2),
+                "flow": "neutral", "curve": "polyline", "marker_end": False, "stroke_width": 1.1,
+            }
+        )
+        lx, ly = cx + (radius + 26.0) * math.cos(ang), cy + (radius + 26.0) * math.sin(ang)
+        cos_a = math.cos(ang)
+        anchor = "start" if cos_a > 0.18 else ("end" if cos_a < -0.18 else "middle")
+        lw = max(84.0, _est_width(alabel, 14.0) + 12.0)
+        nx = lx if anchor == "start" else (lx - lw if anchor == "end" else lx - lw / 2.0)
+        nodes.append(
+            {
+                "id": _safe_id("axis", i, i, used_ids),
+                "kind": "label",
+                "label": alabel,
+                "text_anchor": anchor,
+                "x": round(max(24.0, min(936.0 - lw, nx)), 2),
+                "y": round(ly - 11.0, 2),
+                "width": round(lw, 2),
+                "height": 22.0,
+            }
+        )
+
+    legend_items: List[Dict[str, object]] = []
+    for si, (sname, svals, sflow) in enumerate(series_in):
+        pts = []
+        for i in range(n):
+            v = max(0.0, min(max_score, svals[i] if i < len(svals) else 0.0))
+            frac = (v / max_score) * 0.5
+            ang = -math.pi / 2.0 + (2.0 * math.pi * i) / n
+            pts.append([round(0.5 + frac * math.cos(ang), 4), round(0.5 + frac * math.sin(ang), 4)])
+        nodes.append(
+            {
+                "id": _safe_id("ser", si, si, used_ids),
+                "kind": "polygon",
+                "label": "",
+                "points": pts,
+                "fill_opacity": 0.22,
+                "x": cx - radius,
+                "y": cy - radius,
+                "width": 2 * radius,
+                "height": 2 * radius,
+                "stroke_width": 2.4,
+            }
+        )
+        legend_items.append({"flow": sflow if sflow in _VALID_FLOWS else "control", "label": sname})
+
+    result["nodes"] = nodes
+    result["arrows"] = arrows
+    if not result.get("legend"):
+        result["legend"] = legend_items
+    result["width"] = max(float(result.get("width", 0)), 960.0)
+    result["height"] = max(float(result.get("height", 0)), 620.0)
+    return result
+
+
+def _prepare_mind_map(data: Mapping[str, object]) -> Dict[str, object]:
+    branch_key = "branches" if "branches" in data else "children" if "children" in data else None
+    if branch_key is None and "root" not in data:
+        return _prepare_generic(data)
+    if "nodes" in data or "arrows" in data:
+        _fail("nodes", "cannot be combined with mind-map root/branches")
+    raw_root = data.get("root", "Root")
+    if isinstance(raw_root, str):
+        root_lbl = _string(raw_root, "root")
+        root_sub = _string(data.get("root_sub"), "root_sub", required=False)
+    else:
+        rm = _mapping(raw_root, "root")
+        root_lbl = _label(rm, "root")
+        root_sub = _string(rm.get("sublabel", rm.get("sub")), "root.sublabel", required=False)
+    raw_branches = _list(data.get(branch_key, []), branch_key or "branches", required=True)
+    layout_val = data.get("layout", data.get("orientation", "balanced"))
+    layout_mode = str(layout_val).strip().lower() if not isinstance(layout_val, Mapping) else "balanced"
+    if layout_mode not in {"balanced", "right"}:
+        _fail("layout", "mind-map layout must be 'balanced' or 'right'")
+    is_balanced = layout_mode != "right" and len(raw_branches) >= 2
+    result = _base(data, ("root", "root_sub", "branches", "children", "orientation"))
+    if not isinstance(result.get("layout"), Mapping):
+        result.pop("layout", None)
+
+    used_ids: set = set()
+    root_id = _safe_id("root", "center", 0, used_ids)
+    root_w, root_h = 186.0, (70.0 if root_sub else 56.0)
+    left_b: List[Tuple[int, Mapping[str, object]]] = []
+    right_b: List[Tuple[int, Mapping[str, object]]] = []
+    for bi, rb in enumerate(raw_branches):
+        bm = _mapping(rb, f"{branch_key}[{bi}]")
+        side = str(bm.get("side", "")).strip().lower()
+        if side == "left":
+            left_b.append((bi, bm))
+        elif side == "right":
+            right_b.append((bi, bm))
+        elif is_balanced and bi % 2 == 1:
+            left_b.append((bi, bm))
+        else:
+            right_b.append((bi, bm))
+
+    max_leaves = max(
+        sum(max(1, len(bm.get("children", []))) for _, bm in right_b),
+        sum(max(1, len(bm.get("children", []))) for _, bm in left_b),
+        3,
+    )
+    height = max(float(result.get("height", 0)), 156.0 + max_leaves * 54.0)
+    width = max(float(result.get("width", 0)), 1120.0 if is_balanced else 960.0)
+    root_cx = width / 2.0 if is_balanced else 150.0
+    root_cy = (116.0 + height - 36.0) / 2.0
+
+    nodes: List[Dict[str, object]] = [
+        {
+            "id": root_id,
+            "kind": "terminator",
+            "label": root_lbl,
+            "sublabel": root_sub,
+            "x": round(root_cx - root_w / 2.0, 2),
+            "y": round(root_cy - root_h / 2.0, 2),
+            "width": root_w,
+            "height": root_h,
+        }
+    ]
+    arrows: List[Dict[str, object]] = []
+    pad_top, pad_bot = 116.0, 36.0
+    usable_h = height - pad_top - pad_bot
+
+    def _layout_side(side_items: List[Tuple[int, Mapping[str, object]]], direction: int) -> None:
+        if not side_items:
+            return
+        weights = [max(1, len(bm.get("children", []))) for _, bm in side_items]
+        w_sum = sum(weights) or 1
+        cur_y = pad_top
+        l1_cx = root_cx + direction * (216.0 if is_balanced else 268.0)
+        l2_cx = l1_cx + direction * (216.0 if is_balanced else 258.0)
+        l1_w, l1_h = 160.0, 48.0
+        l2_w, l2_h = 164.0, 38.0
+        src_port = "right" if direction > 0 else "left"
+        tgt_port = "left" if direction > 0 else "right"
+
+        for idx_s, (bi, bm) in enumerate(side_items):
+            bpath = f"{branch_key}[{bi}]"
+            band_h = usable_h * (weights[idx_s] / w_sum)
+            b_cy = cur_y + band_h / 2.0
+            bid = _safe_id("br", bm.get("id", bi), bi, used_ids)
+            nodes.append(
+                {
+                    "id": bid,
+                    "kind": "state",
+                    "label": _label(bm, bpath),
+                    "x": round(l1_cx - l1_w / 2.0, 2),
+                    "y": round(b_cy - l1_h / 2.0, 2),
+                    "width": l1_w,
+                    "height": l1_h,
+                }
+            )
+            arrows.append(
+                {
+                    "source": root_id, "target": bid,
+                    "source_port": src_port, "target_port": tgt_port,
+                    "flow": "control", "curve": "bezier", "marker_end": False,
+                }
+            )
+            children = list(bm.get("children", []))
+            if children:
+                n_ch = len(children)
+                step_y = min(50.0, (band_h - 8.0) / max(1, n_ch))
+                ch_top = b_cy - (step_y * (n_ch - 1)) / 2.0
+                for ci, rch in enumerate(children):
+                    ch_lbl = _label(rch, f"{bpath}.children[{ci}]") if isinstance(rch, Mapping) else _string(rch, f"{bpath}.children[{ci}]")
+                    cy_leaf = ch_top + ci * step_y
+                    cid = _safe_id("leaf", f"{bi}_{ci}", ci, used_ids)
+                    nodes.append(
+                        {
+                            "id": cid,
+                            "kind": "rect",
+                            "label": ch_lbl,
+                            "x": round(l2_cx - l2_w / 2.0, 2),
+                            "y": round(cy_leaf - l2_h / 2.0, 2),
+                            "width": l2_w,
+                            "height": l2_h,
+                        }
+                    )
+                    arrows.append(
+                        {
+                            "source": bid, "target": cid,
+                            "source_port": src_port, "target_port": tgt_port,
+                            "flow": "read", "curve": "bezier", "marker_end": False,
+                        }
+                    )
+            cur_y += band_h
+
+    _layout_side(right_b, 1)
+    _layout_side(left_b, -1)
+    result["nodes"] = nodes
+    result["arrows"] = arrows
+    result["width"] = width
+    result["height"] = height
+    return result
+
+
+def _prepare_sankey(data: Mapping[str, object]) -> Dict[str, object]:
+    if "columns" not in data:
+        return _prepare_generic(data)
+    if "nodes" in data or "arrows" in data:
+        _fail("nodes", "cannot be combined with sankey columns")
+    raw_cols = _list(data.get("columns"), "columns", required=True)
+    raw_links = _list(data.get("links", data.get("flows", [])), "links")
+    result = _base(data, ("columns", "links", "flows"))
+
+    n_cols = max(2, len(raw_cols))
+    width = max(float(result.get("width", 0)), 1120.0)
+    height = max(float(result.get("height", 0)), 560.0)
+    pad_x, top_y, bot_pad = 48.0, 124.0, 48.0
+    node_w = min(210.0, (width - 2 * pad_x) * 0.24)
+    col_gap = (width - 2 * pad_x - n_cols * node_w) / max(1, n_cols - 1)
+    avail_h = height - top_y - bot_pad
+
+    seen: Dict[str, str] = {}
+    nodes: List[Dict[str, object]] = []
+    node_box: Dict[str, Tuple[float, float, float, float]] = {}
+
+    for ci, rc in enumerate(raw_cols):
+        col_items = _list(rc, f"columns[{ci}]", required=True)
+        total_w = sum(max(0.1, float(_mapping(item, f"columns[{ci}][{ni}]").get("weight", 1.0))) for ni, item in enumerate(col_items)) or 1.0
+        gap_y = 20.0
+        usable_h = avail_h - gap_y * max(0, len(col_items) - 1)
+        cx = pad_x + ci * (node_w + col_gap)
+        cur_y = top_y
+        for ni, raw_n in enumerate(col_items):
+            npath = f"columns[{ci}][{ni}]"
+            nm = _mapping(raw_n, npath)
+            nid = _item_id(nm, npath)
+            _check_unique(nid, f"{npath}.id", seen)
+            wt = max(0.1, float(nm.get("weight", 1.0)))
+            nh = max(48.0, (wt / total_w) * usable_h)
+            nodes.append(
+                {
+                    "id": nid,
+                    "kind": "rect",
+                    "label": _label(nm, npath),
+                    "sublabel": _string(nm.get("sublabel", nm.get("sub")), f"{npath}.sublabel", required=False),
+                    "x": round(cx, 2),
+                    "y": round(cur_y, 2),
+                    "width": round(node_w, 2),
+                    "height": round(nh, 2),
+                }
+            )
+            node_box[nid] = (cx, cur_y, node_w, nh)
+            cur_y += nh + gap_y
+
+    valid_links: List[Tuple[str, str, float, str, str]] = []
+    out_sum: Dict[str, float] = {}
+    in_sum: Dict[str, float] = {}
+    for li, rl in enumerate(raw_links):
+        lpath = f"links[{li}]"
+        lm = _mapping(rl, lpath)
+        src, tgt = _relation_ends(lm, lpath, seen)
+        val = max(0.05, float(lm.get("value", lm.get("ratio", 1.0))))
+        lbl = _string(lm.get("label"), f"{lpath}.label", required=False)
+        flow = str(lm.get("flow", "read")).lower()
+        valid_links.append((src, tgt, val, lbl, flow))
+        out_sum[src] = out_sum.get(src, 0.0) + val
+        in_sum[tgt] = in_sum.get(tgt, 0.0) + val
+
+    out_cursor: Dict[str, float] = {nid: 0.0 for nid in node_box}
+    in_cursor: Dict[str, float] = {nid: 0.0 for nid in node_box}
+    arrows: List[Dict[str, object]] = []
+    for src, tgt, val, lbl, flow in valid_links:
+        sx, sy, sw, sh = node_box[src]
+        tx, ty, _tw, th = node_box[tgt]
+        s_use, t_use = sh * 0.78, th * 0.78
+        s_band = s_use * (val / max(1e-6, out_sum.get(src, val)))
+        t_band = t_use * (val / max(1e-6, in_sum.get(tgt, val)))
+        band = max(4.0, min(s_band, t_band))
+        y1 = sy + (sh - s_use) / 2.0 + out_cursor[src] + s_band / 2.0
+        y2 = ty + (th - t_use) / 2.0 + in_cursor[tgt] + t_band / 2.0
+        out_cursor[src] += s_band
+        in_cursor[tgt] += t_band
+        arrows.append(
+            {
+                "x1": round(sx + sw, 2),
+                "y1": round(y1, 2),
+                "x2": round(tx, 2),
+                "y2": round(y2, 2),
+                "curve": "bezier",
+                "flow": flow if flow in _VALID_FLOWS else "read",
+                "stroke_width": round(band, 2),
+                "opacity": 0.36,
+                "marker_end": False,
+                "label": lbl,
+            }
+        )
+
+    result["nodes"] = nodes
+    result["arrows"] = arrows
+    result["width"] = width
+    result["height"] = max(height, max((y + h for _, y, _, h in node_box.values()), default=height) + 46.0)
+    return result
+
+
+def _prepare_gantt(data: Mapping[str, object]) -> Dict[str, object]:
+    task_key = "tasks" if "tasks" in data else "items" if "items" in data else None
+    if task_key is None:
+        return _prepare_generic(data)
+    if "nodes" in data or "arrows" in data:
+        _fail("nodes", "cannot be combined with gantt tasks")
+    raw_tasks = _list(data.get(task_key), task_key, required=True)
+    time_labels = [str(t) for t in _list(data.get("time_labels", []), "time_labels")]
+    deps = _list(data.get("dependencies", []), "dependencies")
+    today_pos = _number(data["today_pos"], "today_pos") if "today_pos" in data and data["today_pos"] is not None else None
+    result = _base(data, (task_key, "time_labels", "dependencies", "today_pos", "unit_label"))
+
+    parsed_tasks: List[Tuple[str, Mapping[str, object], float, float]] = []
+    seen_ids: Dict[str, str] = {}
+    for ti, rt in enumerate(raw_tasks):
+        tpath = f"{task_key}[{ti}]"
+        tm = _mapping(rt, tpath)
+        tid = str(tm.get("id") or _safe_id("task", ti, ti))
+        _check_unique(tid, f"{tpath}.id", seen_ids)
+        sv = _number(tm.get("start", 0.0), f"{tpath}.start")
+        ev = _number(tm.get("end", sv), f"{tpath}.end")
+        parsed_tasks.append((tid, tm, sv, ev))
+
+    raw_min = min([s for _, _, s, _ in parsed_tasks] + ([today_pos] if today_pos is not None else []))
+    raw_max = max([e for _, _, _, e in parsed_tasks] + ([today_pos] if today_pos is not None else []))
+    if time_labels and raw_min >= 0.0 and raw_max <= float(len(time_labels)):
+        t_min, t_max, slot_mode = 0.0, float(len(time_labels)), True
+    else:
+        t_min, t_max, slot_mode = min(0.0, raw_min), max(raw_max, raw_min + 1.0), False
+        if not time_labels:
+            cnt = max(4, min(8, int(round(t_max - t_min)) or 6))
+            time_labels = [f"T{i + 1}" for i in range(cnt)]
+
+    span = max(1e-6, t_max - t_min)
+    plot_l, plot_r, top_y, row_h = 280.0, 1100.0, 152.0, 54.0
+    plot_w = plot_r - plot_l
+
+    def xp(val: float) -> float:
+        return plot_l + ((val - t_min) / span) * plot_w
+
+    used_ids = set(seen_ids)
+    nodes: List[Dict[str, object]] = []
+    arrows: List[Dict[str, object]] = []
+    grid_bot = top_y + len(parsed_tasks) * row_h
+
+    n_lbl = max(1, len(time_labels))
+    for i, tl in enumerate(time_labels):
+        gx = xp(float(i)) if slot_mode else plot_l + (i / n_lbl) * plot_w
+        cx_lbl = xp(float(i) + 0.5) if slot_mode else plot_l + ((i + 0.5) / n_lbl) * plot_w
+        nodes.append({"id": _safe_id("tgrid", i, i, used_ids), "kind": "label", "type_label": "HEADER", "label": tl, "x": round(cx_lbl - 32.0, 2), "y": round(top_y - 34.0, 2), "width": 64.0, "height": 22.0})
+        arrows.append({"x1": round(gx, 2), "y1": top_y, "x2": round(gx, 2), "y2": round(grid_bot, 2), "flow": "neutral", "dashed": True, "curve": "polyline", "marker_end": False, "stroke_width": 1.1})
+    arrows.append({"x1": plot_r, "y1": top_y, "x2": plot_r, "y2": round(grid_bot, 2), "flow": "neutral", "dashed": True, "curve": "polyline", "marker_end": False, "stroke_width": 1.1})
+
+    task_coords: Dict[str, Tuple[float, float]] = {}
+    for idx, (tid, tm, sv, ev) in enumerate(parsed_tasks):
+        tpath = f"{task_key}[{idx}]"
+        cy = top_y + (idx + 0.5) * row_h
+        lbl = _label(tm, tpath)
+        nodes.append({"id": _safe_id("tlbl", idx, idx, used_ids), "kind": "label", "label": lbl, "text_anchor": "start", "x": 36.0, "y": round(cy - 11.0, 2), "width": 230.0, "height": 22.0})
+        is_ms = bool(tm.get("milestone", False)) or abs(ev - sv) < 1e-6
+        if is_ms:
+            mx = xp(sv)
+            nodes.append({"id": tid, "kind": "milestone", "label": "", "x": round(mx - 12.0, 2), "y": round(cy - 12.0, 2), "width": 24.0, "height": 24.0})
+            tag = _string(tm.get("tag"), f"{tpath}.tag", required=False)
+            if tag:
+                if mx <= plot_r - 130.0:
+                    nodes.append({"id": _safe_id("mtag", idx, idx, used_ids), "kind": "label", "label": tag, "text_anchor": "start", "x": round(mx + 34.0, 2), "y": round(cy - 11.0, 2), "width": 110.0, "height": 22.0})
+                else:
+                    nodes.append({"id": _safe_id("mtag", idx, idx, used_ids), "kind": "label", "label": tag, "text_anchor": "end", "x": round(mx - 144.0, 2), "y": round(cy - 11.0, 2), "width": 110.0, "height": 22.0})
+            task_coords[tid] = (mx + 12.0, cy)
+        else:
+            bx1 = xp(min(sv, ev))
+            bx2 = max(bx1 + 24.0, xp(max(sv, ev)))
+            prog = float(tm.get("progress", 0.0))
+            bar_lbl = f"{int(round(prog))}%" if "progress" in tm and (bx2 - bx1) >= 48.0 else ""
+            nodes.append({"id": tid, "kind": "bar", "label": bar_lbl, "progress": max(0.0, min(100.0, prog)), "x": round(bx1, 2), "y": round(cy - 14.0, 2), "width": round(bx2 - bx1, 2), "height": 28.0})
+            task_coords[tid] = (bx2, cy)
+
+    for di, rd in enumerate(deps):
+        dpath = f"dependencies[{di}]"
+        dm = _mapping(rd, dpath)
+        src, tgt = _relation_ends(dm, dpath, seen_ids)
+        arrows.append({"source": src, "target": tgt, "source_port": "right", "target_port": "left", "flow": "async"})
+
+    if today_pos is not None:
+        tx = xp(today_pos)
+        arrows.append({"x1": round(tx, 2), "y1": top_y, "x2": round(tx, 2), "y2": round(grid_bot, 2), "flow": "feedback", "dashed": True, "curve": "polyline", "marker_end": False, "stroke_width": 2.0})
+        nodes.append({"id": _safe_id("today", "lbl", 0, used_ids), "kind": "label", "type_label": "HEADER", "label": "TODAY", "x": round(tx - 36.0, 2), "y": round(grid_bot + 6.0, 2), "width": 72.0, "height": 22.0})
+
+    result["nodes"] = nodes
+    result["arrows"] = arrows
+    result["width"] = max(float(result.get("width", 0)), 1160.0)
+    result["height"] = max(float(result.get("height", 0)), grid_bot + 60.0)
+    return result
+
+
+def _prepare_burndown(data: Mapping[str, object]) -> Dict[str, object]:
+    lbl_key = "labels" if "labels" in data else "days" if "days" in data else "sprints" if "sprints" in data else None
+    act_key = "actual" if "actual" in data else "points" if "points" in data else None
+    if lbl_key is None and act_key is None:
+        return _prepare_generic(data)
+    if "nodes" in data or "arrows" in data:
+        _fail("nodes", "cannot be combined with burndown labels/actual")
+    lbls = [_string(x, f"{lbl_key}[{i}]") for i, x in enumerate(_list(data.get(lbl_key), lbl_key or "labels", required=True))]
+    raw_act = _list(data.get(act_key), act_key or "actual", required=True)
+    act_vals: List[Optional[float]] = [None if v is None else _number(v, f"{act_key}[{i}]") for i, v in enumerate(raw_act)]
+    n = max(2, len(lbls))
+    first_act = next((v for v in act_vals if v is not None), 100.0)
+    scope_total = _number(data["scope_total"], "scope_total") if "scope_total" in data and data["scope_total"] is not None else first_act
+    if "ideal" in data and data["ideal"] is not None:
+        raw_ideal = _list(data["ideal"], "ideal", required=True)
+        ideal_vals = [_number(raw_ideal[i] if i < len(raw_ideal) else 0.0, f"ideal[{i}]") for i in range(n)]
+    else:
+        ideal_vals = [scope_total * (1.0 - i / max(1, n - 1)) for i in range(n)]
+    fc_vals: List[Optional[float]] = []
+    if "forecast" in data and data["forecast"] is not None:
+        fc_vals = [None if v is None else _number(v, f"forecast[{i}]") for i, v in enumerate(_list(data["forecast"], "forecast"))]
+
+    y_label = _string(data.get("y_label"), "y_label", required=False) or "Remaining Work"
+    x_label = _string(data.get("x_label"), "x_label", required=False) or "Sprint Days"
+    result = _base(data, ("labels", "days", "sprints", "actual", "points", "ideal", "scope_total", "forecast", "y_label", "x_label", "status_badge"))
+
+    all_nums = list(ideal_vals) + [v for v in act_vals if v is not None] + [v for v in fc_vals if v is not None]
+    v_max = max(all_nums + [1.0]) * 1.15
+    plot_l, plot_t, plot_w, plot_h = 104.0, 140.0, 770.0, 320.0
+
+    def xp(i: int) -> float:
+        return plot_l + (i / max(1, n - 1)) * plot_w
+
+    def yp(val: float) -> float:
+        return plot_t + (1.0 - max(0.0, min(v_max, val)) / max(1e-6, v_max)) * plot_h
+
+    used_ids: set = set()
+    nodes: List[Dict[str, object]] = [
+        {"id": _safe_id("lbl", "y", 0, used_ids), "kind": "label", "type_label": "HEADER", "label": y_label, "text_anchor": "start", "x": 40.0, "y": plot_t - 34.0, "width": 220.0, "height": 22.0},
+        {"id": _safe_id("lbl", "x", 1, used_ids), "kind": "label", "type_label": "HEADER", "label": x_label, "text_anchor": "middle", "x": round(plot_l + plot_w / 2.0 - 110.0, 2), "y": round(plot_t + plot_h + 40.0, 2), "width": 220.0, "height": 22.0},
+    ]
+    arrows: List[Dict[str, object]] = [
+        {"x1": plot_l, "y1": plot_t, "x2": plot_l, "y2": plot_t + plot_h, "flow": "neutral", "curve": "polyline", "marker_end": False, "stroke_width": 1.8},
+        {"x1": plot_l, "y1": plot_t + plot_h, "x2": plot_l + plot_w, "y2": plot_t + plot_h, "flow": "neutral", "curve": "polyline", "marker_end": False, "stroke_width": 1.8},
+    ]
+
+    for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
+        tv = v_max * frac
+        gy = yp(tv)
+        arrows.append({"x1": plot_l, "y1": round(gy, 2), "x2": plot_l + plot_w, "y2": round(gy, 2), "flow": "neutral", "dashed": True, "curve": "polyline", "marker_end": False, "stroke_width": 1.0})
+        nodes.append({"id": _safe_id("yt", int(frac * 100), int(frac * 100), used_ids), "kind": "label", "label": f"{tv:.0f}", "text_anchor": "end", "x": 38.0, "y": round(gy - 11.0, 2), "width": 54.0, "height": 22.0})
+
+    step_lbl = max(1, math.ceil(n / 8))
+    for i, lb in enumerate(lbls):
+        if i % step_lbl == 0 or i == n - 1:
+            nodes.append({"id": _safe_id("xt", i, i, used_ids), "kind": "label", "label": lb, "text_anchor": "middle", "x": round(xp(i) - 28.0, 2), "y": round(plot_t + plot_h + 10.0, 2), "width": 56.0, "height": 22.0})
+
+    ideal_pts = [(round(xp(i), 2), round(yp(ideal_vals[i]), 2)) for i in range(n)]
+    arrows.append({"x1": ideal_pts[0][0], "y1": ideal_pts[0][1], "x2": ideal_pts[-1][0], "y2": ideal_pts[-1][1], "route_points": [list(p) for p in ideal_pts[1:-1]], "flow": "neutral", "dashed": True, "curve": "polyline", "marker_end": False, "stroke_width": 2.0})
+
+    act_pts = [(round(xp(i), 2), round(yp(v), 2)) for i, v in enumerate(act_vals[:n]) if v is not None]
+    if len(act_pts) >= 2:
+        arrows.append({"x1": act_pts[0][0], "y1": act_pts[0][1], "x2": act_pts[-1][0], "y2": act_pts[-1][1], "route_points": [list(p) for p in act_pts[1:-1]], "flow": "control", "curve": "polyline", "marker_end": False, "stroke_width": 2.8})
+    for idx_a, (ax, ay) in enumerate(act_pts):
+        nodes.append({"id": _safe_id("pt", idx_a, idx_a, used_ids), "kind": "milestone", "label": "", "x": round(ax - 5.0, 2), "y": round(ay - 5.0, 2), "width": 10.0, "height": 10.0})
+
+    fc_pts = [(round(xp(i), 2), round(yp(v), 2)) for i, v in enumerate(fc_vals[:n]) if v is not None]
+    if len(fc_pts) >= 2:
+        arrows.append({"x1": fc_pts[0][0], "y1": fc_pts[0][1], "x2": fc_pts[-1][0], "y2": fc_pts[-1][1], "route_points": [list(p) for p in fc_pts[1:-1]], "flow": "async", "dashed": True, "curve": "polyline", "marker_end": False, "stroke_width": 2.4})
+
+    result["nodes"] = nodes
+    result["arrows"] = arrows
+    if not result.get("legend"):
+        leg = [{"flow": "neutral", "dashed": True, "label": "Ideal Baseline"}, {"flow": "control", "label": "Actual Remaining"}]
+        if len(fc_pts) >= 2:
+            leg.append({"flow": "async", "dashed": True, "label": "Forecast"})
+        result["legend"] = leg
+    result["width"] = max(float(result.get("width", 0)), 960.0)
+    result["height"] = max(float(result.get("height", 0)), 560.0)
+    return result
+
+
 _PREPARERS = {
     "architecture": _prepare_architecture,
     "data-flow": _prepare_data_flow,
@@ -1265,6 +2369,15 @@ _PREPARERS = {
     "er-diagram": _prepare_er,
     "use-case": _prepare_use_case,
     "timeline": _prepare_timeline,
+    "deployment-topology": _prepare_deployment_topology,
+    "swimlane": _prepare_swimlane,
+    "quadrant": _prepare_quadrant,
+    "pyramid": _prepare_pyramid,
+    "radar": _prepare_radar,
+    "mind-map": _prepare_mind_map,
+    "sankey": _prepare_sankey,
+    "gantt": _prepare_gantt,
+    "burndown": _prepare_burndown,
 }
 
 

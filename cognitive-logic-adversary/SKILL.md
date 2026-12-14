@@ -1,6 +1,7 @@
 ---
 name: cognitive-logic-adversary
 description: 对计划、论证和关键决策执行红队压力测试，识别矛盾、脆弱假设、单点故障和激励错位，并重构为更可防守的方案。用户要求寻找逻辑漏洞、审核风险、模拟反方、质疑决定、压力测试或钢人化论证时使用。
+disable-model-invocation: true
 ---
 
 # 逻辑红队

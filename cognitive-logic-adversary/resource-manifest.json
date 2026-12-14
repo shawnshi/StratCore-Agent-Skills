@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "cognitive-logic-adversary",
-  "generated_at": "2026-10-25T08:44:27+08:00",
+  "generated_at": "2026-12-05T13:33:32+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "320227042563d376cb86855a0ec23d939e2df53932e50da7cab92fe1adb802b9",
+  "skill_md_sha256": "1aef12fb5cb0e88a2144cdc46ceebecc60e2e665c0108bfb9ef6fac256defb0f",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "320227042563d376cb86855a0ec23d939e2df53932e50da7cab92fe1adb802b9"
+      "sha256": "1aef12fb5cb0e88a2144cdc46ceebecc60e2e665c0108bfb9ef6fac256defb0f"
     }
   ],
   "top_level_directories": [

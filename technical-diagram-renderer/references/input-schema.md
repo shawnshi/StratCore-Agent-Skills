@@ -7,13 +7,22 @@
 | canonical `<diagram-type>` | 输入模式 | 当前语义边界 |
 |---|---|---|
 | `architecture` | `components` + `connections`，或通用 `nodes` + `arrows` | 组件关系；不推导部署、网络或接口事实 |
+| `deployment-topology` | `zones` + `links` | 网络分区边界、网关/集群/数据库节点、HA 与双向链路 |
 | `data-flow` | `external_entities` + `processes` + `data_stores` + `flows`，或通用模式 | 外部实体、处理、数据存储和有标签数据流；不是完整分层 DFD 规范 |
-| `flowchart` | `steps` + `flows` | 开始、结束、处理、判断；不实现完整 BPMN、泳道和补偿语义 |
-| `sequence` | `participants` + `messages` | 参与者、生命线、同步/异步/返回消息；不实现 `alt`、`opt`、`loop` 等组合片段 |
+| `flowchart` | `steps` + `flows` | 开始、结束、处理、判断、`exclusion` 排除框；传入 `lanes` 时转 `swimlane` |
+| `swimlane` | `lanes` + `steps` + `flows` | 跨角色横向泳道、BPMN 网关（`xor`/`and`/`or`/`hitl`/`subprocess`/`event`）及回流绕行 |
+| `sequence` | `participants` + `messages` + 可选 `fragments` | 生命线、同步/异步/返回/自调用、`activate` 激活条与 `alt`/`loop`/`opt`/`par` 组合片段 |
 | `state-machine` | `states` + `transitions` | 初始、普通、终止状态及转换；不验证完整状态机可达性或 UML 守卫语法 |
-| `er-diagram` | `entities` + `relationships` | 实体、属性、PK/FK 文本和基数标签；不承诺 Crow's Foot、Chen 或数据库 DDL 等价性 |
+| `er-diagram` | `entities` + `relationships` | 实体、PK/FK/UK 属性与 Crow's Foot 基数标记（`1`/`N`/`0..1`/`0..*`） |
 | `use-case` | `actors` + `use_cases` + `relations` | 参与者、用例、关联/include/extend；不实现完整 UML 泛化语义 |
-| `timeline` | `events` | 有序事件与时间标签；不等同于甘特图或项目排程引擎 |
+| `timeline` | `events` 或 `phases` / `horizons` | 水平事件时间轴或多波次路线图卡片 |
+| `quadrant` | `items` + `x_label`/`y_label`/`quadrants` | 0–100 坐标 2×2 战略矩阵与象限标签 |
+| `pyramid` | `tiers` | 多层几何金字塔与右侧防截断说明卡 |
+| `radar` | `axes` + `series`（或 `baseline_scores`/`target_scores`） | 极坐标多维能力雷达图（≥3 维）与自动图例 |
+| `mind-map` | `root` + `branches` | 双翼平衡或单侧多级有机贝塞尔思维导图 |
+| `sankey` | `columns` + `links` | 多列端口堆叠与流量守恒贝塞尔桑基分流图 |
+| `gantt` | `tasks` + `time_labels` + 可选 `dependencies` | 进度填充条、里程碑菱形、今日线与依赖连线 |
+| `burndown` | `labels` + `actual` + 可选 `ideal`/`forecast` | 理想燃尽基线、实际剩余折线与预测趋势 |
 
 所有 canonical 类型也兼容通用 `nodes` + `arrows`；同一次输入不要混用语义集合和通用集合。
 
@@ -28,7 +37,16 @@
 | `state-machine` | `statechart`、`state-diagram` |
 | `er-diagram` | `er`、`erd`、`entity-relationship` |
 | `use-case` | `usecase`、`use-case-diagram` |
-| `timeline` | 无 |
+| `timeline` | `roadmap` |
+| `deployment-topology` | `deployment`、`integration-topology`、`topology` |
+| `swimlane` | `swimlane-flowchart`、`bpmn`、`cross-functional` |
+| `quadrant` | `matrix`、`2x2`、`2x2-matrix`、`quadrant-matrix` |
+| `pyramid` | `pyramid-hierarchy`、`hierarchy-pyramid` |
+| `radar` | `radar-chart`、`spider`、`spider-chart` |
+| `mind-map` | `mindmap`、`radial-map` |
+| `sankey` | `sankey-diagram`、`sankey-flow` |
+| `gantt` | `gantt-chart`、`gantt-schedule` |
+| `burndown` | `burndown-chart`、`sprint-burndown` |
 
 别名只做输入兼容。例如 `comparison` 仍按架构节点关系处理，不提供表格单元格、权重或评分计算语法。新输入优先使用 canonical 名称。
 
@@ -73,7 +91,7 @@
 ```
 
 - `id`：必填、非空、全图唯一。
-- `kind`：可选，默认 `rect`。支持 `rect`、`double_rect`、`cylinder`、`document`、`folder`、`terminal`、`hexagon`、`circle_cluster`、`user_avatar`、`bot`、`speech`、`icon_box`、`diamond`、`circle`、`ellipse`、`actor`、`entity`、`state`、`initial`、`final`、`terminator`、`process`、`participant`、`data-store`、`use-case`、`timeline-event`、`milestone`。
+- `kind`：可选，默认 `rect`。支持 `rect`、`double_rect`、`cylinder`、`document`、`folder`、`terminal`、`hexagon`、`circle_cluster`、`user_avatar`、`bot`、`speech`、`icon_box`、`diamond`、`circle`、`ellipse`、`actor`、`entity`、`state`、`initial`、`final`、`terminator`、`process`、`participant`、`data-store`、`use-case`、`timeline-event`、`milestone`、`trapezoid`、`polygon`、`bar`、`label`。
 - `x`, `y`：可省略一个或两个；缺少任一坐标的节点会进入自动布局。两者都存在时默认保留原坐标。
 - `width`, `height`：矩形类节点必须大于 0；圆形节点可使用正数 `r`。
 - `label`、`sublabel`、`type_label`：可选文本。长标签应主动换行或扩大节点，不依赖裁切补救。
@@ -96,7 +114,7 @@
 - `source_port`、`target_port` 可为 `left`、`right`、`top`、`bottom`、`top-left`、`top-right`、`bottom-left`、`bottom-right`。
 - `flow` 可为 `control`、`write`、`read`、`data`、`async`、`feedback`、`neutral`；兼容值 `main`、`api` 会归一为 `control`。
 - `route_points` 是有限坐标对数组，例如 `[[240,180],[240,300]]`。人工路线也必须保持正交且不得穿过节点。
-- `dashed`、`label`、`label_dx`、`label_dy`、`corridor_x`、`corridor_y` 是可选路由或标注提示，不得用来掩盖错误拓扑。
+- `dashed`、`label`、`label_dx`、`label_dy`、`corridor_x`、`corridor_y`、`curve`（`orthogonal` / `bezier` / `polyline`）、`marker_start`（`bool` 或内置 marker ID）是可选路由、曲线或双向/Crow's Foot 标注控制。
 
 ### 自动布局
 
@@ -278,9 +296,21 @@
 }
 ```
 
-事件按输入顺序水平排列。`date`、`time` 或 `timestamp` 只作为显示文本，脚本不解释时区、日期逻辑或工期依赖；当前不支持垂直 timeline。
+事件按输入顺序水平排列。`date`、`time` 或 `timestamp` 只作为显示文本，脚本不解释时区、日期逻辑或工期依赖；也支持传入 `phases` / `horizons` 数组渲染多波次战略路线图。
 
-仓库中的 `fixtures/semantic-*.json` 提供每种 canonical 图型的可运行示例；它们是契约样例，不是业务事实模板。
+### 扩展原生语义输入（9 类新增图型）
+
+- `deployment-topology`：`zones`（`id`, `title`/`label`, `badge`, `nodes`: `[{id, label, sublabel, kind: gateway|service|db|cluster, ha}]`）+ `links`（`from`, `to`, `label`, `bidirectional`, `dashed`）。
+- `swimlane`：`lanes`（字符串或 `{id, label}` 数组）+ `steps`（`id`, `lane`, `col` 可选, `type`: `start|end|process|subprocess|decision|xor|and|or|hitl|event|timer`, `label`）+ `flows`。
+- `quadrant`：`items`（`id`, `label`, `x`: `0..100`, `y`: `0..100`）+ 可选 `x_label`, `y_label`, `quadrants`（4 个角区标签）。
+- `pyramid`：`tiers`（自顶向下，`id`, `label`, `desc`, `metric`）。
+- `radar`：`axes`（≥ 3 维）+ `series`（`[{name, values, flow}]`）或 `baseline_scores`/`target_scores` + `max_score`。
+- `mind-map`：`root`（字符串或 `{label, sublabel}`）+ `branches`（`[{id, label, side, children}]`）+ `layout`（`balanced|right`）。
+- `sankey`：`columns`（二维节点数组，含 `id`, `label`, `weight`）+ `links`（`from`, `to`, `value`, `flow`）。
+- `gantt`：`tasks`（`id`, `label`, `start`, `end`, `progress`, `milestone`, `tag`）+ `time_labels` + 可选 `today_pos`, `dependencies`。
+- `burndown`：`labels` + `actual`（含尾部 `null`）+ 可选 `ideal`, `scope_total`, `forecast`, `x_label`, `y_label`。
+
+仓库中的 `fixtures/semantic-*.json` 提供全部 17 种 canonical 图型的可运行示例；它们是契约样例，不是业务事实模板。
 
 ## 最小通用示例
 

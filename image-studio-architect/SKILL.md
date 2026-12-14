@@ -1,6 +1,7 @@
 ---
 name: image-studio-architect
 description: 创建或编辑海报、封面、概念图与社媒视觉资产，按输入完整度补足构图、色彩、光线与画幅；编辑任务须具备可访问源图，杂志文章系列插画交magazine-illustrator。
+disable-model-invocation: true
 ---
 
 # 图像生成与编辑

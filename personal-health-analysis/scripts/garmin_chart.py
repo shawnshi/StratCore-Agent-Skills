@@ -1171,7 +1171,7 @@ def build_dashboard_payload(
             "minimum_window_days": DASHBOARD_MIN_HEATMAP_DAYS,
             "eligible_by_window": heatmap_eligible,
             "status": heatmap_status,
-            "items": heatmap_items if heatmap_eligible else [],
+            "items": heatmap_items,
         },
         "patterns": patterns,
         "narrative": {

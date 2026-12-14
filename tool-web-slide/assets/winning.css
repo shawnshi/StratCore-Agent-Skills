@@ -192,7 +192,8 @@ body[data-theme="winning-clinical"] {
 }
 
 @supports not (color: light-dark(white, black)) {
-  body[data-theme="winning-clinical"].light-theme,
+  :root[data-theme="winning-clinical"][data-theme-mode="light"],
+  body[data-theme="winning-clinical"].light-theme:not([data-theme-mode="dark"]),
   body[data-theme="winning-clinical"][data-theme-mode="light"] {
     --bg-viewport: #dce4ee;
     --bg-primary: #f2f6fa;

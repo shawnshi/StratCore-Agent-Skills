@@ -617,7 +617,7 @@ class ReportArchiveRadarWindowsTests(unittest.TestCase):
     def setUp(self):
         ReportArchiveWindowsTests.setUp(self)
         self.source.write_text(RADAR_CONTENT, encoding="utf-8")
-        self.target = self.parent / "DHWB-Radar-20000109.md"
+        self.target = self.parent / "DHWG-Radar-20000109.md"
 
     def plan(self, custom_filename=False, custom_period=False):
         return archive.validate(
@@ -772,7 +772,7 @@ class ReportArchiveRadarWindowsTests(unittest.TestCase):
                 before = self.tree_snapshot()
                 self.assertEqual(mode, self.plan()["identity"]["window_mode"])
                 self.assertEqual(before, self.tree_snapshot())
-        self.target = self.parent / "DHWB-Radar-20000110.md"
+        self.target = self.parent / "DHWG-Radar-20000110.md"
         self.assert_rejected_unchanged()
         self.assertEqual(
             "2000-01-09", self.plan(custom_filename=True)["identity"]["issue_date"]
@@ -808,7 +808,7 @@ class ReportArchiveRadarWindowsTests(unittest.TestCase):
         }
         for custom in (False, True):
             self.target = self.parent / (
-                "custom.md" if custom else "DHWB-Radar-20000109.md"
+                "custom.md" if custom else "DHWG-Radar-20000109.md"
             )
             for name, content in variants.items():
                 with self.subTest(custom=custom, conflict=name):
@@ -846,7 +846,7 @@ class ReportArchiveRadarWindowsTests(unittest.TestCase):
     def test_radar_empty_duplicate_source_metadata_rejected_unchanged(self):
         for custom in (False, True):
             self.target = self.parent / (
-                "custom.md" if custom else "DHWB-Radar-20000109.md"
+                "custom.md" if custom else "DHWG-Radar-20000109.md"
             )
             self.target.write_bytes(RADAR_CONTENT.encode("utf-8"))
             for line in RADAR_CONTENT.splitlines()[1:8]:
@@ -879,7 +879,7 @@ class ReportArchiveRadarWindowsTests(unittest.TestCase):
     def test_radar_empty_duplicate_target_metadata_collision_unchanged(self):
         for custom in (False, True):
             self.target = self.parent / (
-                "custom.md" if custom else "DHWB-Radar-20000109.md"
+                "custom.md" if custom else "DHWG-Radar-20000109.md"
             )
             for line in RADAR_CONTENT.splitlines()[1:8]:
                 label = line.split("：", 1)[0]

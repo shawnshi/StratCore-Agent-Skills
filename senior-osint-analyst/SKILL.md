@@ -1,6 +1,7 @@
 ---
 name: senior-osint-analyst
 description: 利用合法公开来源核验实体身份、任职关系、事件时序与同名消歧，输出可追溯OSINT简报。市场比较归行业研究，争议决策归STORM；不开展私人调查或实时跟踪。
+disable-model-invocation: true
 ---
 
 # 高级开源情报分析

@@ -1,0 +1,24 @@
+{
+  "title": "临床数据提纯桑基流向",
+  "style": 1,
+  "columns": [
+    [
+      {"id": "his", "label": "HIS 业务库", "weight": 0.5},
+      {"id": "emr", "label": "EMR 病历库", "weight": 0.5}
+    ],
+    [
+      {"id": "msl", "label": "医疗语义治理", "weight": 0.75},
+      {"id": "quar", "label": "异常隔离队列", "weight": 0.25}
+    ],
+    [
+      {"id": "lake", "label": "高可信资产湖", "weight": 1.0}
+    ]
+  ],
+  "links": [
+    {"from": "his", "to": "msl", "value": 0.4, "flow": "data"},
+    {"from": "emr", "to": "msl", "value": 0.35, "flow": "read"},
+    {"from": "his", "to": "quar", "value": 0.1, "flow": "feedback"},
+    {"from": "emr", "to": "quar", "value": 0.15, "flow": "feedback"},
+    {"from": "msl", "to": "lake", "value": 0.75, "flow": "write"}
+  ]
+}

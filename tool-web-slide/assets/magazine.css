@@ -54,7 +54,8 @@ body[data-theme="magazine"] {
   --border-highlight: rgba(236, 110, 128, 0.72);
   --glow-highlight: rgba(236, 110, 128, 0.10);
   --glow-secondary: rgba(212, 163, 115, 0.08);
-  --serif: "Iowan Old Style", "Baskerville", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  --font-serif: "Iowan Old Style", "Baskerville", "Georgia", "Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC", "Songti SC", "STSong", serif;
+  --serif: var(--font-serif);
 
   @supports (color: light-dark(white, black)) {
     --bg-primary: light-dark(#F5F1E8, #151311);
@@ -103,8 +104,17 @@ body[data-theme="magazine"] {
   }
 }
 
+:root[data-theme="magazine"][data-theme-mode="light"],
+body[data-theme="magazine"][data-theme-mode="light"],
+body[data-theme="magazine"].light-theme:not([data-theme-mode="dark"]) {
+  --paper-rgb: 245, 241, 232;
+  --ink-rgb: 28, 26, 24;
+  --accent-rgb: 138, 45, 60;
+}
+
 @supports not (color: light-dark(white, black)) {
-  body[data-theme="magazine"].light-theme,
+  :root[data-theme="magazine"][data-theme-mode="light"],
+  body[data-theme="magazine"].light-theme:not([data-theme-mode="dark"]),
   body[data-theme="magazine"][data-theme-mode="light"] {
     --bg-primary: #F5F1E8;
     --bg-secondary: #EBE5DA;
@@ -169,7 +179,7 @@ body[data-theme="magazine"] .canvas-card { background: transparent; }
   margin: 0;
   text-wrap: balance;
 }
-.mag-title.italic, .mag-title .italic { color: var(--accent); font-style: italic; font-weight: 500; }
+.mag-title.en-italic, .mag-title .en-italic { color: var(--accent); font-style: italic; font-weight: 500; }
 .mag-lead {
   max-width: 52ch;
   color: var(--text-primary);

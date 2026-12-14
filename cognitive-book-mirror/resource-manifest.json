@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "cognitive-book-mirror",
-  "generated_at": "2026-11-14T08:25:35+08:00",
+  "generated_at": "2026-12-05T13:33:31+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "146a64c4b1db7c37fa8465cc67263c8bd674550d1d74f2678c6a625024875060",
+  "skill_md_sha256": "da39e98396155fd7ec6098e86a6bfd8f5392bcf4193d3eb187026c4d4b521cd9",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "146a64c4b1db7c37fa8465cc67263c8bd674550d1d74f2678c6a625024875060"
+      "sha256": "da39e98396155fd7ec6098e86a6bfd8f5392bcf4193d3eb187026c4d4b521cd9"
     }
   ],
   "top_level_directories": [

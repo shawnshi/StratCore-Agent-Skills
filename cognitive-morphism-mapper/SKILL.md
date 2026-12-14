@@ -1,6 +1,7 @@
 ---
 name: cognitive-morphism-mapper
 description: 把业务或组织问题抽象为对象、关系和约束，再映射到控制论、生态学、博弈论等成熟领域，借用可验证机制生成跨领域方案。用户要求跨界映射、用异构学科分析问题、寻找非共识解法或检验类比是否成立时使用。
+disable-model-invocation: true
 ---
 
 # 跨领域结构映射

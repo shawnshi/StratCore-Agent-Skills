@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "magazine-illustrator",
-  "generated_at": "2026-11-14T07:48:22+08:00",
+  "generated_at": "2026-12-05T13:33:36+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "165d30327d6984fdeff33e9584022b4f33517a794fbc5557370c527a113cf8ab",
+  "skill_md_sha256": "153ed2904c439b9f4c0641e603f58ea133978e13c993dd160f4325188d8f1977",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "165d30327d6984fdeff33e9584022b4f33517a794fbc5557370c527a113cf8ab"
+      "sha256": "153ed2904c439b9f4c0641e603f58ea133978e13c993dd160f4325188d8f1977"
     }
   ],
   "top_level_directories": [
@@ -38,7 +38,7 @@
   "resource_file_hashes": [
     {
       "path": "agents/openai.yaml",
-      "sha256": "6d0429b34a786199f5d1ce8e7a30cdd8f1844cccab7a1aa9fa0a15e81355f7b8"
+      "sha256": "50f1af6655539955435e783e38fc03a722cf6b9360a34faef7803a0ab2503cf2"
     },
     {
       "path": "assets/icon.svg",

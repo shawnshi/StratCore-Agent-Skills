@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "cognitive-hv-analysis",
-  "generated_at": "2026-09-24T09:41:50+08:00",
+  "generated_at": "2026-12-05T13:33:32+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "856468ea23487f4166ed4f7c710a4fda8213b5229b0571bceec211d9b2ec1eae",
+  "skill_md_sha256": "fed40f2173c1d6377b7ca4ba49ed9df9d206cccfd6b96bd3276e491e3461c8d6",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "856468ea23487f4166ed4f7c710a4fda8213b5229b0571bceec211d9b2ec1eae"
+      "sha256": "fed40f2173c1d6377b7ca4ba49ed9df9d206cccfd6b96bd3276e491e3461c8d6"
     }
   ],
   "top_level_directories": [

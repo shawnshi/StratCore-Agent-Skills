@@ -541,6 +541,15 @@ class RenderDiagramTests(unittest.TestCase):
             "er-diagram",
             "use-case",
             "timeline",
+            "deployment-topology",
+            "swimlane",
+            "quadrant",
+            "pyramid",
+            "radar",
+            "mind-map",
+            "sankey",
+            "gantt",
+            "burndown",
         )
         with tempfile.TemporaryDirectory() as temporary:
             output_dir = Path(temporary)
@@ -559,6 +568,64 @@ class RenderDiagramTests(unittest.TestCase):
                     for index, node in enumerate(normalized.get("nodes", [])):
                         self.assertGreater(node.get("width", 0), 0, f"nodes[{index}].width")
                         self.assertGreater(node.get("height", 0), 0, f"nodes[{index}].height")
+
+    def test_upgraded_er_sequence_flowchart_lanes_and_roadmap_timeline(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            out = Path(temporary)
+            # 1. ER Crow's Foot markers
+            er_doc = {
+                "entities": [
+                    {"id": "a", "label": "Patient", "attributes": [{"name": "id", "key": "PK"}]},
+                    {"id": "b", "label": "Visit", "attributes": [{"name": "pid", "key": "FK"}]},
+                ],
+                "relationships": [{"from": "a", "to": "b", "from_cardinality": "1", "to_cardinality": "0..*", "label": "visits"}],
+            }
+            res_er = self.run_renderer("er-diagram", er_doc, out / "er")
+            self.assertEqual(res_er.returncode, 0, res_er.stdout + res_er.stderr)
+            er_svg = (out / "er.svg").read_text(encoding="utf-8")
+            self.assertIn("erOne", er_svg)
+            self.assertIn("erZeroMany", er_svg)
+
+            # 2. Sequence fragments & activations
+            seq_doc = {
+                "participants": [{"id": "c", "label": "Client"}, {"id": "s", "label": "Server"}],
+                "messages": [
+                    {"from": "c", "to": "s", "label": "req", "type": "sync", "activate": True},
+                    {"from": "s", "to": "c", "label": "res", "type": "return"},
+                ],
+                "fragments": [{"kind": "loop", "label": "retry <= 3", "start_step": 0, "end_step": 1}],
+            }
+            res_seq = self.run_renderer("sequence", seq_doc, out / "seq")
+            self.assertEqual(res_seq.returncode, 0, res_seq.stdout + res_seq.stderr)
+            seq_svg = (out / "seq.svg").read_text(encoding="utf-8")
+            self.assertIn("LOOP [RETRY", seq_svg)
+            self.assertIn('semantic_type": "activation"', (out / "seq.json").read_text(encoding="utf-8"))
+
+            # 3. Flowchart with lanes delegates cleanly to swimlane
+            fl_doc = {
+                "lanes": ["Clinician", "Agent"],
+                "steps": [
+                    {"id": "s1", "lane": 0, "type": "start", "label": "Start"},
+                    {"id": "s2", "lane": 1, "type": "xor", "label": "Check"},
+                ],
+                "flows": [{"from": "s1", "to": "s2"}],
+            }
+            res_fl = self.run_renderer("flowchart", fl_doc, out / "fl")
+            self.assertEqual(res_fl.returncode, 0, res_fl.stdout + res_fl.stderr)
+            fl_json = json.loads((out / "fl.json").read_text(encoding="utf-8"))
+            self.assertTrue(fl_json.get("containers"))
+
+            # 4. Timeline roadmap alias with phases
+            rm_doc = {
+                "phases": [
+                    {"phase": "H1", "title": "Foundation", "desc": "Semantic layer", "kpi": "-60% time", "date": "2026 Q1"},
+                    {"phase": "H2", "title": "Scale", "desc": "Multi-agent", "kpi": "3x speed", "date": "2026 Q3"},
+                ]
+            }
+            res_rm = self.run_renderer("roadmap", rm_doc, out / "rm")
+            self.assertEqual(res_rm.returncode, 0, res_rm.stdout + res_rm.stderr)
+            rm_svg = (out / "rm.svg").read_text(encoding="utf-8")
+            self.assertIn("Foundation", rm_svg)
 
 
 if __name__ == "__main__":

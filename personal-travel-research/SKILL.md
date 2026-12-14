@@ -1,6 +1,7 @@
 ---
 name: personal-travel-research
 description: 为目的地制作历史、考古、古建筑、博物馆与重点文物行前研究资料并核验开放信息。用于旅行研究、博物馆与古建功课；不替代实时订票或签证确认。
+disable-model-invocation: true
 ---
 
 # 文化旅行研究

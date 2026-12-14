@@ -1,11 +1,11 @@
 {
   "schema_version": 3,
   "skill": "reson-collaboration-audit",
-  "generated_at": "2026-11-14T07:48:32+08:00",
+  "generated_at": "2026-12-05T13:33:38+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "fe99bae66ae36ac04051be34cf22c88f8bcbed6554cb8127015dc5c68b8baa75",
+  "skill_md_sha256": "9962480b8cea37e288e7b9b7374263ee98660d0a8a404156bb0a67e35e425df3",
   "top_level_files": [
     "SKILL.md",
     "generate_final_report.py"
@@ -13,7 +13,7 @@
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "fe99bae66ae36ac04051be34cf22c88f8bcbed6554cb8127015dc5c68b8baa75"
+      "sha256": "9962480b8cea37e288e7b9b7374263ee98660d0a8a404156bb0a67e35e425df3"
     },
     {
       "path": "generate_final_report.py",
@@ -30,7 +30,7 @@
   "resource_directories": [
     {
       "name": "scripts",
-      "file_count": 24
+      "file_count": 22
     },
     {
       "name": "references",
@@ -113,14 +113,6 @@
     {
       "path": "scripts/core/test_phase1_semantics.py",
       "sha256": "bee15f00385ac8434115ed04752a7429894778756f0f973a60916a1e1a723ed0"
-    },
-    {
-      "path": "scripts/core/test_token_analysis.py",
-      "sha256": "b6f3e25223fd98800451bac909ca25c00a26db421e69d0c23013fe820f517f43"
-    },
-    {
-      "path": "scripts/core/token_analysis.py",
-      "sha256": "388d03a2694e243022cf1e5c6c35ec8adf56ae847ad6d7e5a8d29b5e2cb5f42b"
     },
     {
       "path": "scripts/freeze_jsonl_snapshot.py",

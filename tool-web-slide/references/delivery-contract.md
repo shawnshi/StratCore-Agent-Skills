@@ -1,6 +1,6 @@
-# Web Slide 构建、存量拆包、DOM 几何探针、独立子代理质检与双栈交付契约 (v3.4)
+# Web Slide 构建、证据血缘、保真编译、DOM 探针与三件套交付契约 (v4.1)
 
-本契约定义 `build_standalone.py`、`deck_text.py`、`unpack_deck.py`、`svg_charts.py`、`audit_deck.py`、`export_pptx.py`、`_ooxml_theme.py`、`apply_theme.js` 与 `_cdp_host.py`（v3.4）的全生命周期闭环与交付验收标准。
+本契约定义 `build_standalone.py`、`deck_text.py`、`unpack_deck.py`、`svg_charts.py`、`_svg_consulting.py`、`audit_deck.py`、`_deck_evidence.py`、`_deck_compile.py`、`export_pptx.py`、`export_sources_xlsx.py`、`verify_sources.py`、`doctor.py`、`_deck_ir.py`、`_deck_dom.py`、`_ooxml_theme.py`、`apply_theme.js` 与 `_cdp_host.py`（v4.1）的全生命周期闭环与交付验收标准。
 
 ## 1. 源件唯一性铁律（严禁热修补编译产物）
 
@@ -21,15 +21,20 @@
 - **四档中西混排标题字宽模型**：`build_standalone.py` 按汉字 `1.00`、宽体大写拉丁（`M/W/@/%/&`）`0.86`、常规大写字母 `0.76`、常规小写与数字 `0.56`、窄字符 `0.34` 乘以 `1.08` 跨平台安全余量估算 `.is-single-line` 宽度，自动注入默认（`4.75rem`）、`.is-title-md`（`4.05rem`）、`.is-title-lg`（`3.45rem`）或 `.is-title-xl`（`2.95rem`）。
 - **数值与单位防断行保护**：编译期自动扫描常规 DOM 文本节点，将存在空格分隔的“数值/阶段词 + 单位/量词”（如 `31.5 %`、`1,280 万`、`40 ms`、`Stage 7`）包裹进 `<span class="nowrap">`，杜绝窄栏卡片内数字与单位跨行断裂。
 
-## 4. 页面角色（`data-page-role`）与密度预算
+## 4. 交付模态（`data-delivery-mode`）、页面角色（`data-page-role`）与密度预算
 
-| `data-page-role` | 适用页面类型 | 卡片框数上限 | 可见字数上限 | 标题门禁策略 |
+- **`hybrid`（默认）**：双视角 50/50 平衡，`content` 上限 `<=8` 框 / `<=380` 字。
+- **`stage`（发布会舞台，30/70 权重）**：`content` 收紧至 `<=4` 框 / `<=180` 字，豁免长因果动词限制；配合 `data-step` 演讲者分步揭示、`data-morph-id` 跨页 Magic Move 及零页框 `full-bleed-media` / `split-photo-bleed` / `blackout-statement`。
+- **`leave-behind`（董事会留存决策稿，70/30 权重）**：`content` 放宽至 `<=10` 框 / `<=520` 字，支持 `.c-assumption-strip`、`dataPoints` 活公式复算、`decisionAudit` 红队压力测试（详见 [compile-and-audit.md](compile-and-audit.md)），并强制校验 `<h1>` 每一个定量数字与正文/图表 `all()` 口径对账。
+- **`editorial`（电子杂志/画册，25/75 权重）**：`content` 上限 `<=6` 框 / `<=420` 字，豁免咨询因果动词惩罚；可通过 `--embed-heading-font` 内嵌本地字体子集保证跨端衬线排印一致性。
+
+| `data-page-role` | 适用页面类型 | 卡片框数上限（`hybrid`） | 可见字数上限（`hybrid`） | 标题门禁策略 |
 | :--- | :--- | :---: | :---: | :--- |
 | `cover` / `closing` | 首尾巨幕页 (`hero`) | — | `<=180` | `.is-single-line` 四档光学字宽校准；尾页禁“谢谢大家” |
 | `section` | 篇章过渡页 (`section-divider`) | `<=3` | `<=220` | 左侧 `.c-sec-numeral` 序号 + 右侧核心破题拷问 |
 | `breather` / `pivot` | 宣言 / 戏剧转折页 (`billboard` / `focus`) | `<=4` | `<=240` | 豁免长因果动词限制，支持 6–18 字短句与 `.c-hammer-mega` |
 | `reveal` | 压轴揭幕页 (`reveal`) | `<=8` | `<=380` | 豁免长因果动词限制，启用聚光舞台与 `.c-reveal-kicker` |
-| `content` | 常规战略分析 / 架构 / 实证页 | `<=8` | `<=380` | 强制 `20–36` 字麦肯锡因果判断标题（含驱动动词，禁短名词冒号） |
+| `content` | 常规战略分析 / 架构 / 实证页 | `<=8` | `<=380` | 中/英文因果判断句 + 标题数字口径对账（随模态调整） |
 | `summary` | 模块化拍照总览墙 (`bento-summary`) | `<=14` | `<=460` | 高密度拼图豁免，浓缩全章/全篇核心亮点与量化结果 |
 
 ## 5. 强制四道质量门禁（4-Gate QA Loop）
@@ -47,10 +52,17 @@ python scripts/audit_deck.py dist/deck.html --dual-audit --strict --dom-probe --
 
 ## 6. 政企最后一公里：原生可编辑 `.pptx` 双栈桥接契约
 
-当买方需要抽取页面并入内部 Office 汇报母版二次改字合稿时，使用 `scripts/export_pptx.py` 从同一份 `deck.spec.json`、解包工程目录或已编译的 `deck.html` 旁路导出原生 `.pptx`：
+当买方需要抽取页面并入内部 Office 汇报母版二次改字合稿时，使用 `scripts/export_pptx.py` 从同一份 `DeckIR v4.0`（`references/deck-ir.schema.json`）、`deck.spec.json`、解包工程目录或已编译的 `deck.html` 旁路导出原生 `.pptx`：
 
 ```bash
+# 方式 A（推荐，全保真浏览器 DOM 几何 + SVG <path>/<polygon> 拆解）
 python scripts/export_pptx.py dist/deck.html -o dist/deck-editable.pptx
+
+# 方式 B（零浏览器直出：直接将 DeckIR v4.1 / Spec 编译为原生表格、原生 <c:chart> 及可编辑矢量图元，零空框降级）
+python scripts/export_pptx.py src/deck-ir.json --layout-mode ir -o dist/deck-editable.pptx
+
+# 方式 C（联产带拓扑排序 Excel 活公式与 A/B/C/E 证据评级的独立溯源账本）
+python scripts/export_sources_xlsx.py dist/deck.html -o dist/deck-sources.xlsx
 ```
 
-导出器默认采用 `dom` 模式（可通过 `--layout-mode template` 或 `--no-raster` 回退至 8 模板线框路径）：由本地 `package.json` 锁定的 `pptxgenjs` 构建演示文稿骨架，通过零依赖 CDP 在 `prefers-reduced-motion: reduce` 与同步主题/明暗覆写下采集 1920×1080 真实 DOM 几何坐标、自动展开 `[data-tabs]` 多页签、将内嵌 `<img>` 经离屏画布转为 PNG 并以 2 倍高清分辨率裁切 `<svg>`/`.svg-stage`/`.c-live-demo`；随后在 Python 进程内直调 `scripts/_ooxml_theme.py`（`apply_theme.js` 亦作为 Node 独立入口复用同一真源），在严格 Zip-Slip、XXE 拦截与 `<a:srgbClr>` 腐败扫描护栏下，将对齐 `assets/*.css` 的 12 槽位主题色、`<a:ea>` 中文字体槽位及 `slideMaster1.xml` `<p:clrMap>` 暗/亮极性写入 `.pptx`，实现真正支持母版合并与一键换肤的原生可编辑交付。
+导出器默认采用 `dom` 模式（支持 `--layout-mode ir` 无浏览器直出或 `--layout-mode template` / `--no-raster` 线框回退）：由 `scripts/js/pptx_render.js` 与 `pptxgenjs` 构建演示文稿骨架；`dom` 模式经由 `scripts/js/dom_extract.js` 采集 1920×1080 真实 DOM 几何坐标并拆解原生 SVG（含 `<path>` 折线/曲率采样与 `<polygon>` 三角/菱形/五边形矢量化）；第三方无规范 `p2h` 课件自动路由至隔离的 `scripts/_p2h_bridge.py` + `scripts/js/p2h_debox.js`；所有路径最终经 `scripts/_ooxml_theme.py` 从单一真源 `references/theme-tokens.json`（可通过 `scripts/sync_tokens.py --check` 校验零漂移）写入 12 槽位主题色、`<a:ea>` 中文字体与 `<p:clrMap>` 暗/亮极性。

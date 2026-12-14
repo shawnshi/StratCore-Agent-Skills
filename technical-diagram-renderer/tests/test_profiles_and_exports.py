@@ -171,6 +171,54 @@ class ProfilesAndExportsTests(unittest.TestCase):
                 raw_png = base.with_suffix(".png").read_bytes()
                 self.assertIn(b"pHYs", raw_png)
 
+    def test_new_diagram_types_pass_web_slide_and_journal_profiles(self) -> None:
+        new_types = (
+            "deployment-topology",
+            "swimlane",
+            "quadrant",
+            "pyramid",
+            "radar",
+            "mind-map",
+            "sankey",
+            "gantt",
+            "burndown",
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for dtype in new_types:
+                with self.subTest(dtype=dtype):
+                    fixture = SKILL_ROOT / "fixtures" / f"semantic-{dtype}.json"
+                    base = root / f"ws-{dtype}"
+                    res = self.run_renderer(
+                        [
+                            "--type", dtype,
+                            "--profile", "web-slide",
+                            "--input", str(fixture),
+                            "--output", str(base),
+                            "--formats", "svg,json",
+                            "--validate",
+                        ]
+                    )
+                    self.assertEqual(res.returncode, 0, f"{dtype} web-slide failed: {res.stdout}\n{res.stderr}")
+                    rep = json.loads(res.stdout)
+                    self.assertTrue(rep["validation"]["checks"]["css_vars_only"], dtype)
+
+            j_base = root / "js-radar"
+            res_j = self.run_renderer(
+                [
+                    "--type", "radar",
+                    "--profile", "journal-single",
+                    "--panel-label", "c",
+                    "--input", str(SKILL_ROOT / "fixtures" / "semantic-radar.json"),
+                    "--output", str(j_base),
+                    "--formats", "svg",
+                    "--validate",
+                ]
+            )
+            self.assertEqual(res_j.returncode, 0, res_j.stdout + res_j.stderr)
+            j_root = ET.parse(j_base.with_suffix(".svg")).getroot()
+            self.assertEqual(j_root.attrib.get("width"), "89mm")
+
 
 if __name__ == "__main__":
     unittest.main()

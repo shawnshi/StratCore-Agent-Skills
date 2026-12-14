@@ -6,7 +6,7 @@
 
 - 无 BOM 的严格 UTF-8，无替换字符；首行为 `# 医疗行业雷达｜YYYY-MM-DD 至 YYYY-MM-DD`。
 - 第一个二级标题前恰有一份未加粗的元数据：报告周期、出刊日期、生成时点、报告时区、窗口模式、报告范围、检索状态。字段以中文冒号分隔；值去除首尾空白后必须非空（包括空格、制表符和全角空格）。
-- 出刊日期恒等于窗口结束日；默认文件名 `DHWB-Radar-YYYYMMDD.md`。`DHWB` 是数字健康周报前缀，radar 沿用它是既有归档与共享身份表（`report_archive.py`）的稳定契约，不因标题措辞改名。窗口模式为 rolling7 / natural_week / explicit，算法见 research_contract.md。报告范围写地区、主题/对象，去首尾空白后作为归档身份；同名、同日期但范围、窗口模式或报告时区不同也不能覆盖。时区影响 cutoff 当地日历，即使自定义文件名也绑定时区原值，不自动合并时区别名。
+- 出刊日期恒等于窗口结束日；默认文件名 `DHWG-Radar-YYYYMMDD.md`。`DHWG` 是数字健康周报前缀，radar 沿用它是既有归档与共享身份表（`report_archive.py`）的稳定契约（历史 `DHWB-Radar-*.md` 归档只读保留）。窗口模式为 rolling7 / natural_week / explicit，算法见 research_contract.md。报告范围写地区、主题/对象，去首尾空白后作为归档身份；同名、同日期但范围、窗口模式或报告时区不同也不能覆盖。时区影响 cutoff 当地日历，即使自定义文件名也绑定时区原值，不自动合并时区别名。
 - 归档存在两代格式：2026-09-13 起的报告使用当前结构；此前的归档缺少当前七项元数据与规范标题，当前结构门对这类目标 fail closed。这类文件只读保留，修正须人工身份规范化/复核后按共享契约处理，不自动迁移、改写或改名。
 - CLI 保留 weekly/scout 的五个必需参数、`--report-timezone`、`--allow-custom-filename`；函数 `validate_report(...) -> list[str]`，错误非空、CLI 退出 1，成功退出 0，参数语法错误退出 2。`--window-mode` 默认 rolling7；不使用 weekly 专属的 `--allow-custom-period`。自定义文件名仅用户明确指定时允许，不豁免身份、日期或来源校验。
 
@@ -15,7 +15,7 @@
 从技能目录运行（这是合成示例，不是实际报告命令）：
 
 ```sh
-python -B scripts/validate_industry_radar.py --file /session-temp/DHWB-Radar-20260910.md --period-start 2026-09-04 --period-end 2026-09-10 --issue-date 2026-09-10 --cutoff 2026-09-10T09:00:00+08:00 --window-mode rolling7 --report-timezone Asia/Shanghai
+python -B scripts/validate_industry_radar.py --file /session-temp/DHWG-Radar-20260910.md --period-start 2026-09-04 --period-end 2026-09-10 --issue-date 2026-09-10 --cutoff 2026-09-10T09:00:00+08:00 --window-mode rolling7 --report-timezone Asia/Shanghai
 python -B -m unittest discover -s scripts -p 'test_validate_industry_radar.py' -v
 ```
 
@@ -98,6 +98,6 @@ if ($commitExit -ne 0) { throw 'BLOCKED: retain receipt, draft and recovery evid
 if (($receiptJson -join "`n" | ConvertFrom-Json).status -ne 'COMMITTED') { throw 'BLOCKED: no committed receipt' }
 ```
 
-仅用户明确指定自定义文件名时给 validate 加 `--allow-custom-filename`；`--allow-custom-period` 传给 radar 会拒绝。默认目标恒为 `DHWB-Radar-YYYYMMDD.md`（周期结束日）。替换比较技能、周期起止、出刊日、窗口模式、去首尾空白后的报告范围及报告时区。旧目标缺少身份字段或不同身份一律 fail closed，不自动改写、迁移、改名或清锁。
+仅用户明确指定自定义文件名时给 validate 加 `--allow-custom-filename`；`--allow-custom-period` 传给 radar 会拒绝。默认目标恒为 `DHWG-Radar-YYYYMMDD.md`（周期结束日）。替换比较技能、周期起止、出刊日、窗口模式、去首尾空白后的报告范围及报告时区。旧目标缺少身份字段或不同身份一律 fail closed，不自动改写、迁移、改名或清锁。
 
 发布后以 UTF-8 回读正式文件，核对标题、周期、文件名、来源和非空正文及 SHA-256；只有退出 0 且回执 `status=COMMITTED` 才报告成功。缺 Python、校验器、时区数据、原生 Windows 能力或权限则停止，不安装、不普通复制、不放宽 ACL。owner/group/DACL、访问证据分类、并发窗口、POSTCOMMIT 残留与恢复步骤以共享契约为准，本节不复述。

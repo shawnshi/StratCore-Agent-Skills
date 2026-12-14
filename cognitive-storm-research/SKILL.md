@@ -1,6 +1,7 @@
 ---
 name: cognitive-storm-research
 description: 对跨证据域、存在实质争议的复杂公开议题开展STORM多源交叉核验，建立证据账本与证伪条件。市场选型归行业研究，实体核查归OSINT，单篇论文归论文阅读。
+disable-model-invocation: true
 ---
 
 # STORM 深度研究

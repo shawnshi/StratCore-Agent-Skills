@@ -1,6 +1,7 @@
 ---
 name: cognitive-deep-reader
 description: 深入分析非论文文章的核心机制、因果链、承重前提、反例及适用边界。用于评估论证、带目标阅读或提取可验证行动；普通摘要或压缩不启动完整论证拆解，论文方法审查与视频转录整理由相邻入口处理。
+disable-model-invocation: true
 ---
 
 # 深度阅读

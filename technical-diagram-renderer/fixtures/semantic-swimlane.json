@@ -1,0 +1,19 @@
+{
+  "title": "跨角色临床协同泳道",
+  "style": 1,
+  "lanes": ["临床医师", "智能体协同中枢", "核心记录底座"],
+  "steps": [
+    {"id": "start", "lane": 0, "col": 0, "type": "start", "label": "语音查房发起"},
+    {"id": "extract", "lane": 1, "col": 1, "type": "subprocess", "label": "要素抽取子流程"},
+    {"id": "review", "lane": 0, "col": 2, "type": "xor", "label": "医生核对分流"},
+    {"id": "check", "lane": 1, "col": 3, "type": "and", "label": "并发质控校验"},
+    {"id": "archive", "lane": 2, "col": 4, "type": "end", "label": "法定归档落库"}
+  ],
+  "flows": [
+    {"from": "start", "to": "extract", "label": "实时拾音"},
+    {"from": "extract", "to": "review", "label": "预填草案"},
+    {"from": "review", "to": "extract", "label": "驳回补录", "flow": "feedback"},
+    {"from": "review", "to": "check", "label": "确认"},
+    {"from": "check", "to": "archive", "label": "签章归档", "flow": "write"}
+  ]
+}

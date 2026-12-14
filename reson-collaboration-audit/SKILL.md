@@ -1,6 +1,7 @@
 ---
 name: reson-collaboration-audit
 description: 基于真实会话、日志与遥测审计Token消耗、等待延迟、重试、子代理与协作摩擦，按需生成只读Markdown报告或HTML审计面板，不自动修改配置。
+disable-model-invocation: true
 ---
 
 # 系统与协作审计

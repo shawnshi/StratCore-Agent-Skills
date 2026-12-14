@@ -1,6 +1,7 @@
 ---
 name: cognitive-book-mirror
 description: 将书籍或长文重构为“原文主张—个人映射”的伴读分析，在保留作者原意的同时结合用户明确提供并授权使用的个人材料。用户要求伴读、双栏阅读、认知镜像，或要求结合自己的日记、价值观和既往记录分析书籍时使用。
+disable-model-invocation: true
 ---
 
 # 个人化伴读

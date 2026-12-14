@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "cognitive-deep-reader",
-  "generated_at": "2026-09-24T09:41:50+08:00",
+  "generated_at": "2026-12-05T13:33:31+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "781741bba8bf31284ca91ad845e488914d37f5171d2fd1c557627a0bfa860629",
+  "skill_md_sha256": "a76842aa3b708fd333661aecb28e69fc89249ecbc5ff87f5f88df91a59aadd31",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "781741bba8bf31284ca91ad845e488914d37f5171d2fd1c557627a0bfa860629"
+      "sha256": "a76842aa3b708fd333661aecb28e69fc89249ecbc5ff87f5f88df91a59aadd31"
     }
   ],
   "top_level_directories": [],

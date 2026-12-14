@@ -1,6 +1,7 @@
 ---
 name: industry-strategy-analyst
 description: 基于可追溯公开证据开展行业扫描、市场规模、竞争格局、供应商选型与情景预测。用于市场进入、产品战略或投资初筛；不用于正式财务、法律或采购评标意见。
+disable-model-invocation: true
 ---
 
 # 行业战略研究分析师

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{LANG}}" data-theme="{{THEME}}" data-theme-mode="{{THEME_MODE}}" data-aspect="{{ASPECT}}" data-deck-width="{{DECK_WIDTH}}" data-deck-height="{{DECK_HEIGHT}}" data-target-browser="{{TARGET_BROWSER}}" data-target-os="{{TARGET_OS}}" data-baseline-target="widely-available" data-delivery-profile="{{DELIVERY_PROFILE}}" data-evidence-policy="{{EVIDENCE_POLICY}}" data-offline-required="{{OFFLINE_REQUIRED}}">
+<html lang="{{LANG}}" data-theme="{{THEME}}" data-theme-mode="{{THEME_MODE}}" data-aspect="{{ASPECT}}" data-deck-width="{{DECK_WIDTH}}" data-deck-height="{{DECK_HEIGHT}}" data-target-browser="{{TARGET_BROWSER}}" data-target-os="{{TARGET_OS}}" data-baseline-target="widely-available" data-delivery-profile="{{DELIVERY_PROFILE}}" data-delivery-mode="{{DELIVERY_MODE}}" data-evidence-policy="{{EVIDENCE_POLICY}}" data-offline-required="{{OFFLINE_REQUIRED}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,7 +10,7 @@
   <title>{{TITLE}}</title>
   <!-- WEB_SLIDE_STYLES -->
 </head>
-<body class="canvas-mode" data-theme="{{THEME}}" data-theme-mode="{{THEME_MODE}}" data-aspect="{{ASPECT}}" data-deck-width="{{DECK_WIDTH}}" data-deck-height="{{DECK_HEIGHT}}" data-target-browser="{{TARGET_BROWSER}}" data-target-os="{{TARGET_OS}}" data-baseline-target="widely-available" data-delivery-profile="{{DELIVERY_PROFILE}}" data-evidence-policy="{{EVIDENCE_POLICY}}" data-offline-required="{{OFFLINE_REQUIRED}}" data-slide-count="{{SLIDE_COUNT}}">
+<body class="canvas-mode" data-theme="{{THEME}}" data-theme-mode="{{THEME_MODE}}" data-aspect="{{ASPECT}}" data-deck-width="{{DECK_WIDTH}}" data-deck-height="{{DECK_HEIGHT}}" data-target-browser="{{TARGET_BROWSER}}" data-target-os="{{TARGET_OS}}" data-baseline-target="widely-available" data-delivery-profile="{{DELIVERY_PROFILE}}" data-delivery-mode="{{DELIVERY_MODE}}" data-evidence-policy="{{EVIDENCE_POLICY}}" data-offline-required="{{OFFLINE_REQUIRED}}" data-slide-count="{{SLIDE_COUNT}}">
 
   <!-- Centralized Polite Live Region for Slide & Demo State Announcements (MWG Accessibility §8) -->
   <div id="deck-sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
@@ -28,10 +28,10 @@
     <span class="nav-arrow-indicator" aria-hidden="true">▶</span>
   </button>
 
-  <!-- Native Top-Layer Non-Modal Speaker Notes Dialog (MWG Dialog Rule 2: <dialog popover="manual">, Shortcut: N) -->
+  <!-- Native Top-Layer Non-Modal Speaker Notes Dialog (MWG Dialog Rule 2: <dialog popover="manual">, Shortcut: N; Rehearsal Only) -->
   <dialog id="notes-drawer" popover="manual" aria-labelledby="notes-drawer-title">
     <div class="flex items-center justify-between pb-2 mb-2 border-b text-xs font-bold t-accent">
-      <span id="notes-drawer-title">SPEAKER NOTES · 现场逐字稿与答辩口径 (按 N 键开关)</span>
+      <span id="notes-drawer-title">SPEAKER NOTES · 彩排提词弹层 (现场双屏请按 P 开启独立控制台)</span>
       <div class="flex items-center gap-3">
         <span id="notes-time-target" class="tabular-nums t-muted">建议用时: 01:00</span>
         <button id="btn-notes-close" type="button" popovertarget="notes-drawer" popovertargetaction="hide" class="notes-close-btn" aria-label="关闭演讲稿提词器"><span aria-hidden="true">✕</span></button>
@@ -40,7 +40,7 @@
     <div id="notes-content" class="text-base t-secondary" style="white-space: pre-line; line-height: 1.6;"></div>
   </dialog>
 
-  <!-- Horizontal Pill Stage HUD (Zero inline event handlers, WCAG 2.5.8 target sizing & explicit accessible names) -->
+  <!-- Horizontal Pill Stage HUD (Auto-hides after 2.5s idle; hover bottom edge or press H to wake) -->
   <nav id="hud" aria-label="幻灯片舞台控制">
     <button id="btn-prev" type="button" class="px-3 py-1 rounded-full text-xs t-secondary" aria-label="上一页"><span aria-hidden="true">◀</span></button>
     <span id="hud-counter" class="text-xs font-bold tabular-nums px-2 t-primary">01 / {{SLIDE_COUNT}}</span>
@@ -50,7 +50,8 @@
     <button id="timer-btn" type="button" class="px-3 py-1 rounded-full text-xs tabular-nums t-accent font-bold" aria-label="启停演讲计时器">⏱ 00:00</button>
     <span id="slide-target-time" class="text-xs tabular-nums t-muted px-2">本页 01:00</span>
     <span class="hud-divider" aria-hidden="true"></span>
-    <button id="btn-notes" type="button" popovertarget="notes-drawer" aria-expanded="false" class="px-3 py-1 rounded-full text-xs t-secondary">讲稿 (N)</button>
+    <button id="btn-presenter" type="button" class="px-3 py-1 rounded-full text-xs t-secondary" aria-label="开启双屏演讲者控制台">双屏 (P)</button>
+    <button id="btn-notes" type="button" popovertarget="notes-drawer" aria-expanded="false" class="px-3 py-1 rounded-full text-xs t-secondary">彩排稿 (N)</button>
     <button id="btn-overview" type="button" aria-pressed="false" class="px-3 py-1 rounded-full text-xs t-secondary">鸟瞰 (O)</button>
     <button id="btn-theme" type="button" class="px-3 py-1 rounded-full text-xs t-secondary">暗场 (T)</button>
     <button id="btn-fs" type="button" class="px-3 py-1 rounded-full text-xs t-secondary">全屏 (F)</button>

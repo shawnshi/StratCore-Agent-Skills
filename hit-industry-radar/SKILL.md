@@ -10,7 +10,7 @@ description: 检索指定周期医疗IT政策、厂商与采购阶段事件，�
 1. **核心定位**：针对指定周期内的**医疗 IT 政策监管、医院采购与招投标项目阶段、国内外厂商产品与合作事件**开展结构化扫描与竞争影响研判。
    - 综合管理层周报交 `hit-weekly-brief`；学术论文与预印本侦察交 `hit-lectures-scout`；每日跨领域简报交 `personal-intelligence-hub`；单一医院客户拜访包交 `hit-customer-analyst`。
 2. **输出模式**：
-   - `formal_radar`（默认）：生成完整行业雷达，通过 `validate_industry_radar.py` 校验后自动调用 `shared/scripts/report_archive.py` 归档至 `C:\Users\shich\MEMORY\raw\HealthcareIndustryRadar\DHWB-Radar-YYYYMMDD.md`（仅当 `检索状态` 为 `complete` 或 `partial` 时归档；`blocked` 仅输出诊断不归档）。
+   - `formal_radar`（默认）：生成完整行业雷达，通过 `validate_industry_radar.py` 校验后自动调用 `shared/scripts/report_archive.py` 归档至 `D:\MEMORY\raw\HealthcareIndustryRadar\DHWG-Radar-YYYYMMDD.md`（仅当 `检索状态` 为 `complete` 或 `partial` 时归档；`blocked` 仅输出诊断不归档）。
    - `quick_scan`（用户明确要求速览/不保存）：输出精简信号表与来源，不写盘。
    - `single_claim_check`（单条传闻/中标核实）：直接输出核验结论、项目阶段与原始证据链，不写盘。
    - 正式行业雷达默认自动归档。若用户明确要求速览或不保存，则只在答复交付，不落盘报告。
@@ -74,6 +74,6 @@ description: 检索指定周期医疗IT政策、厂商与采购阶段事件，�
    ```
 2. **原子归档发布（`status=VALID` 且 `检索状态` 为 `complete` 或 `partial` 时执行）**：
    ```powershell
-   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py validate --source <draft.md> --target C:\Users\shich\MEMORY\raw\HealthcareIndustryRadar\DHWB-Radar-<YYYYMMDD>.md --skill hit-industry-radar
-   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py commit --plan <plan.json> --target C:\Users\shich\MEMORY\raw\HealthcareIndustryRadar\DHWB-Radar-<YYYYMMDD>.md
+   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py validate --source <draft.md> --target D:\MEMORY\raw\HealthcareIndustryRadar\DHWG-Radar-<YYYYMMDD>.md --allow-target D:\MEMORY\raw\HealthcareIndustryRadar\DHWG-Radar-<YYYYMMDD>.md --skill hit-industry-radar
+   python -X utf8 <SKILLS_ROOT>\shared\scripts\report_archive.py commit --plan <plan.json> --allow-target D:\MEMORY\raw\HealthcareIndustryRadar\DHWG-Radar-<YYYYMMDD>.md
    ```

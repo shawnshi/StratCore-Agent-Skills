@@ -1,6 +1,7 @@
 ---
 name: cognitive-ceo-review
 description: 审计已有战略、产品或项目计划的经营价值、资源配置、收益路径、范围取舍和退出机制。用于 CEO audit、经营视角计划评审及投入是否值得的决策；普通技术架构审查、开放式需求脑暴和纯逻辑漏洞检查不自动进入本流程。
+disable-model-invocation: true
 ---
 
 # 经营视角计划审计

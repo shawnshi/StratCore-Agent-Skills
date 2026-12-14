@@ -48,6 +48,14 @@ DEFAULT_VIEWBOX = {
     "state-machine": (960, 620),
     "er-diagram": (960, 680),
     "network-topology": (960, 620),
+    "deployment-topology": (1160, 620),
+    "swimlane": (1160, 620),
+    "quadrant": (960, 640),
+    "pyramid": (960, 600),
+    "radar": (960, 620),
+    "sankey": (1160, 560),
+    "gantt": (1160, 580),
+    "burndown": (960, 560),
 }
 
 SUPPORTED_TEMPLATE_TYPES: Set[str] = set(DEFAULT_VIEWBOX) | {
@@ -84,6 +92,10 @@ SUPPORTED_NODE_KINDS: Set[str] = {
     "process",
     "external-entity",
     "data-store",
+    "trapezoid",
+    "polygon",
+    "bar",
+    "label",
 }
 
 SUPPORTED_PORTS: Set[str] = {
@@ -107,7 +119,8 @@ SAFE_FILTER_IDS: Set[str] = {
 }
 
 SAFE_MARKER_IDS: Set[str] = set(MARKER_IDS.values()) if "MARKER_IDS" in globals() else {
-    "arrowA", "arrowB", "arrowC", "arrowE", "arrowF", "arrowG", "arrowH"
+    "arrowA", "arrowB", "arrowC", "arrowE", "arrowF", "arrowG", "arrowH",
+    "erOne", "erMany", "erZeroOne", "erZeroMany",
 }
 
 FLOW_ALIASES = {
@@ -478,11 +491,12 @@ NODE_FIELDS: Set[str] = {
     "prompt_fill", "line_stroke", "icon_fill", "icon_stroke", "body_fill", "tags",
     "attributes", "auto_place", "offset_y", "semantic_type", "type", "side", "layout",
     "container_id", "container", "parent", "group",
+    "top_width_ratio", "points", "fill_opacity", "progress", "text_anchor",
 }
 ARROW_FIELDS: Set[str] = {
     "source", "target", "x1", "y1", "x2", "y2", "source_port", "target_port",
     "route_points", "corridor_x", "corridor_y", "routing_padding", "port_clearance",
-    "flow", "color", "marker", "marker_end", "stroke_width", "stroke_dasharray",
+    "flow", "color", "marker", "marker_start", "marker_end", "curve", "stroke_width", "stroke_dasharray",
     "dashed", "opacity", "label", "label_dx", "label_dy", "label_style",
     "semantic_source", "semantic_target", "semantic_type", "sequence_message_type",
     "participant", "event", "from_cardinality", "to_cardinality", "type",
@@ -750,6 +764,29 @@ def _validate_nodes(
             _validate_tags(node["tags"], _path(path, "tags"))
         if "attributes" in node:
             _validate_entity_attributes(node["attributes"], _path(path, "attributes"))
+        if "top_width_ratio" in node:
+            twr = _require_number(node["top_width_ratio"], _path(path, "top_width_ratio"), nonnegative=True)
+            if twr > 1.0:
+                raise ValueError(f"{_path(path, 'top_width_ratio')} must be between 0 and 1")
+        if "progress" in node:
+            prog = _require_number(node["progress"], _path(path, "progress"), nonnegative=True)
+            if prog > 100.0:
+                raise ValueError(f"{_path(path, 'progress')} must be between 0 and 100")
+        if "fill_opacity" in node:
+            _validate_opacity(node["fill_opacity"], _path(path, "fill_opacity"))
+        if "text_anchor" in node:
+            ta = _require_string(node["text_anchor"], _path(path, "text_anchor"), allow_empty=False).lower()
+            if ta not in {"start", "middle", "end"}:
+                raise ValueError(f"{_path(path, 'text_anchor')} must be start, middle, or end")
+        if "points" in node:
+            pts = _require_list(node["points"], _path(path, "points"))
+            for pt_idx, raw_pt in enumerate(pts):
+                pt_path = _path(_path(path, "points"), pt_idx)
+                pt = _require_list(raw_pt, pt_path)
+                if len(pt) != 2:
+                    raise ValueError(f"{pt_path} must contain exactly [rx, ry]")
+                _require_number(pt[0], _path(pt_path, 0))
+                _require_number(pt[1], _path(pt_path, 1))
         result.append(node)
     return result, node_ids
 
@@ -938,6 +975,14 @@ def _validate_arrows(arrows: object, node_ids: Set[str]) -> List[Dict[str, objec
             marker = _require_string(arrow["marker"], _path(path, "marker"), allow_empty=False)
             if marker not in SAFE_MARKER_IDS:
                 raise ValueError(f"{path}.marker must reference a built-in local marker")
+        if "marker_start" in arrow and not isinstance(arrow["marker_start"], bool):
+            ms = _require_string(arrow["marker_start"], _path(path, "marker_start"), allow_empty=False)
+            if ms not in SAFE_MARKER_IDS:
+                raise ValueError(f"{path}.marker_start must be boolean or reference a built-in local marker")
+        if "curve" in arrow:
+            curve_val = _require_string(arrow["curve"], _path(path, "curve"), allow_empty=False).lower()
+            if curve_val not in {"orthogonal", "bezier", "polyline"}:
+                raise ValueError(f"{path}.curve must be orthogonal, bezier, or polyline")
         if "label_style" in arrow:
             label_style = _require_string(arrow["label_style"], _path(path, "label_style"))
             if label_style not in {"badge", "offset"}:
@@ -1073,7 +1118,11 @@ def validate_diagram_data(template_type: str, data: object) -> Dict[str, object]
     if "blueprint_title_block" in mapping:
         _validate_blueprint_block(mapping["blueprint_title_block"])
     if "layout" in mapping:
-        _validate_layout_config(mapping["layout"])
+        if template_type == "mind-map" and isinstance(mapping["layout"], str):
+            if mapping["layout"].strip().lower() not in {"balanced", "right"}:
+                raise ValueError("data.layout for mind-map must be 'balanced' or 'right'")
+        else:
+            _validate_layout_config(mapping["layout"])
     if "_layout_stats" in mapping:
         _require_mapping(mapping["_layout_stats"], "data._layout_stats")
     if "_renderer_prepared" in mapping:
@@ -1139,7 +1188,11 @@ def prevalidate_untrusted_input(template_type: str, data: object) -> Dict[str, o
     if "style_overrides" in mapping:
         _validate_style_overrides(mapping["style_overrides"])
     if "layout" in mapping:
-        _validate_layout_config(mapping["layout"])
+        if template_type == "mind-map" and isinstance(mapping["layout"], str):
+            if mapping["layout"].strip().lower() not in {"balanced", "right"}:
+                raise ValueError("data.layout for mind-map must be 'balanced' or 'right'")
+        else:
+            _validate_layout_config(mapping["layout"])
     containers: List[Dict[str, object]] = []
     if "containers" in mapping:
         containers = _validate_containers(mapping["containers"])
@@ -1179,6 +1232,14 @@ def prevalidate_untrusted_input(template_type: str, data: object) -> Dict[str, o
                     marker = _require_string(arrow["marker"], _path(path, "marker"), allow_empty=False)
                     if marker not in SAFE_MARKER_IDS:
                         raise ValueError(f"{path}.marker must reference a built-in local marker")
+                if "marker_start" in arrow and not isinstance(arrow["marker_start"], bool):
+                    ms = _require_string(arrow["marker_start"], _path(path, "marker_start"), allow_empty=False)
+                    if ms not in SAFE_MARKER_IDS:
+                        raise ValueError(f"{path}.marker_start must be boolean or reference a built-in local marker")
+                if "curve" in arrow:
+                    curve_val = _require_string(arrow["curve"], _path(path, "curve"), allow_empty=False).lower()
+                    if curve_val not in {"orthogonal", "bezier", "polyline"}:
+                        raise ValueError(f"{path}.curve must be orthogonal, bezier, or polyline")
                 if "route_points" in arrow:
                     for point_index, raw_point in enumerate(
                         _require_list(arrow["route_points"], _path(path, "route_points"))
@@ -1227,7 +1288,7 @@ def prepare_diagram_data(template_type: str, data: object) -> Dict[str, object]:
         # they never bypass the strict schema, topology, or security validation.
         return validate_diagram_data(template_type, prepared)
     semantic_module = _load_optional_module("semantic_diagrams.py", "technical_diagram_semantics")
-    if semantic_module is not None and template_type not in {"mind-map", "class"}:
+    if semantic_module is not None and template_type not in {"class"}:
         prepare = getattr(semantic_module, "prepare_diagram", None)
         if not callable(prepare):
             raise ValueError("semantic_diagrams.py must define prepare_diagram(template_type, data)")
@@ -1567,9 +1628,26 @@ def _sanitize_for_web_slide(data: Dict[str, object]) -> None:
         kind = str(node.get("kind", "rect"))
         node.pop("glow", None)
         node.pop("filter", None)
-        is_accent = kind in {"double_rect", "hexagon", "cylinder", "data-store"}
-        node["fill"] = "var(--svg-elevated)" if is_accent else "var(--svg-card)"
-        node["stroke"] = "var(--accent)" if is_accent else "var(--border-strong)"
+        is_accent = kind in {"double_rect", "hexagon", "cylinder", "data-store", "bar"}
+        raw_fill = str(node.get("fill", "")).strip()
+        raw_stroke = str(node.get("stroke", "")).strip()
+        if kind == "polygon":
+            if raw_fill.lower() == "none":
+                node["fill"] = "none"
+            elif not raw_fill.startswith("var(--"):
+                node["fill"] = "var(--accent-soft)"
+            if not raw_stroke.startswith("var(--"):
+                node["stroke"] = "var(--accent)" if raw_fill.lower() != "none" else "var(--border-subtle)"
+        elif kind == "label":
+            node.pop("fill", None)
+            node.pop("stroke", None)
+        else:
+            if not raw_fill.startswith("var(--"):
+                node["fill"] = "var(--svg-elevated)" if is_accent else "var(--svg-card)"
+            if not raw_stroke.startswith("var(--"):
+                node["stroke"] = "var(--accent)" if is_accent else "var(--border-strong)"
+        if kind == "bar" and not str(node.get("accent_fill", "")).startswith("var(--"):
+            node["accent_fill"] = "var(--accent)"
         if kind == "terminal":
             node["header_fill"] = "var(--svg-elevated)"
             node["prompt_fill"] = "var(--accent)"
@@ -1615,7 +1693,10 @@ def _sanitize_for_journal(data: Dict[str, object], target_width: float) -> None:
     for node in data.get("nodes", []):
         node.pop("glow", None)
         node.pop("filter", None)
-        node.pop("fill", None)
+        if str(node.get("kind", "")) == "polygon" and str(node.get("fill", "")).lower() == "none":
+            node["fill"] = "none"
+        else:
+            node.pop("fill", None)
         node.pop("stroke", None)
         for key in ("icon_fill", "body_fill", "header_fill", "line_stroke"):
             node.pop(key, None)
@@ -1752,6 +1833,23 @@ def render_defs(style_index: int, style: Dict[str, object], *, scope: str = "", 
             f'refX="{ref_x}" refY="{ref_y}" orient="auto">'
         )
         marker_lines.append(f'      <polygon points="{poly}" fill="{color}"/>')
+        marker_lines.append("    </marker>")
+
+    er_stroke = str(color_map.get("neutral", "#64748b"))
+    er_fill = str(style_value(style, "node_fill"))
+    er_sw = "1.1" if marker_scale == "journal" else "1.6"
+    er_w, er_h = ("10", "9") if marker_scale == "journal" else ("14", "12")
+    for er_name, er_body in (
+        ("erOne", f'<path d="M 7 2 L 7 12 M 10.5 2 L 10.5 12" fill="none" stroke="{er_stroke}" stroke-width="{er_sw}" stroke-linecap="round"/>'),
+        ("erMany", f'<path d="M 4 7 L 14 2 M 4 7 L 14 7 M 4 7 L 14 12 M 3.5 2.5 L 3.5 11.5" fill="none" stroke="{er_stroke}" stroke-width="{er_sw}" stroke-linecap="round"/>'),
+        ("erZeroOne", f'<circle cx="4.5" cy="7" r="2.8" fill="{er_fill}" stroke="{er_stroke}" stroke-width="{er_sw}"/><path d="M 10.5 2 L 10.5 12" fill="none" stroke="{er_stroke}" stroke-width="{er_sw}" stroke-linecap="round"/>'),
+        ("erZeroMany", f'<circle cx="3.5" cy="7" r="2.5" fill="{er_fill}" stroke="{er_stroke}" stroke-width="{er_sw}"/><path d="M 6.5 7 L 14 2 M 6.5 7 L 14 7 M 6.5 7 L 14 12" fill="none" stroke="{er_stroke}" stroke-width="{er_sw}" stroke-linecap="round"/>'),
+    ):
+        er_id = _scoped_id(scope, er_name)
+        marker_lines.append(
+            f'    <marker id="{er_id}" viewBox="0 0 16 14" markerWidth="{er_w}" markerHeight="{er_h}" refX="14" refY="7" orient="auto-start-reverse">'
+        )
+        marker_lines.append(f"      {er_body}")
         marker_lines.append("    </marker>")
 
     filters = []
@@ -2031,6 +2129,10 @@ def infer_shape(kind: str) -> str:
         "process": "rect",
         "external-entity": "rect",
         "data-store": "rect",
+        "trapezoid": "rect",
+        "polygon": "rect",
+        "bar": "rect",
+        "label": "rect",
     }
     return mapping.get(kind, "rect")
 
@@ -2085,6 +2187,17 @@ def visual_node_bounds(data: Dict[str, object], *, is_journal: bool = False) -> 
         bottom += (14 if is_journal else 24) + ((10 if is_journal else 18) if data.get("sublabel") else 0)
     elif kind == "speech":
         bottom += 10 if is_journal else 18
+    elif kind == "label" and data.get("label"):
+        lbl_fs = 8.0 if is_journal else 14.0
+        lbl_w = _measure_text_px(data.get("label"), lbl_fs)
+        anchor = str(data.get("text_anchor", "middle")).lower()
+        if anchor == "start":
+            right = max(right, left + lbl_w + 4)
+        elif anchor == "end":
+            left = min(left, right - lbl_w - 4)
+        else:
+            left = min(left, cx - lbl_w / 2 - 4)
+            right = max(right, cx + lbl_w / 2 + 4)
     if data.get("tags"):
         tags = data.get("tags", [])
         tag_fs = 7.5 if is_journal else 11.0
@@ -3453,6 +3566,49 @@ def render_semantic_node(
                 f'  <ellipse cx="{round(cx, 2)}" cy="{round(cy, 2)}" rx="{round(inner_rx, 2)}" ry="{round(inner_ry, 2)}" fill="{final_fill}"/>',
             ]
         )
+    elif kind == "trapezoid":
+        tw_ratio = max(0.0, min(1.0, to_float(node.get("top_width_ratio", 0.5))))
+        top_hw = (width * tw_ratio) / 2.0
+        bot_hw = width / 2.0
+        pts = (
+            f"{round(cx - top_hw, 2)},{round(y, 2)} {round(cx + top_hw, 2)},{round(y, 2)} "
+            f"{round(cx + bot_hw, 2)},{round(y + height, 2)} {round(cx - bot_hw, 2)},{round(y + height, 2)}"
+        )
+        lines.append(f'  <polygon points="{pts}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>')
+        avg_w = (top_hw + bot_hw) - (10.0 if is_journal else 20.0)
+        if label and avg_w >= 28.0:
+            fitted, fs_ov, _ = _fit_node_title(label, avg_w, base_title_fs, min_fs=min_title_fs, allow_wrap=False)
+            eff_fs = fs_ov or base_title_fs
+            if _measure_text_px(fitted, eff_fs) <= avg_w + 4.0:
+                ty_t = y + height * (0.64 if tw_ratio < 0.12 else 0.52) + eff_fs * 0.30
+                lines.append(render_multiline_text(fitted, cx, ty_t, "middle", "node-title", round(eff_fs * 1.12, 2), font_size_override=fs_ov))
+        return "\n".join(lines)
+    elif kind == "polygon":
+        rel_pts = node.get("points", [])
+        abs_pts = " ".join(f"{round(x + to_float(p[0]) * width, 2)},{round(y + to_float(p[1]) * height, 2)}" for p in rel_pts)
+        op_attr = f' fill-opacity="{to_float(node["fill_opacity"])}"' if "fill_opacity" in node else ""
+        if abs_pts:
+            lines.append(f'  <polygon points="{abs_pts}" fill="{fill}"{op_attr} stroke="{stroke}" stroke-width="{stroke_width}"/>')
+        return "\n".join(lines)
+    elif kind == "bar":
+        rx_b = round(min(height / 2.0, 4.0 if is_journal else 7.0), 2)
+        lines.append(f'  <rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{rx_b}" fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"/>')
+        prog = max(0.0, min(100.0, to_float(node.get("progress", 0.0))))
+        if prog > 0.0:
+            pw_b = round(max(min(width, 6.0), width * (prog / 100.0)), 2)
+            acc = str(node.get("accent_fill", stroke))
+            lines.append(f'  <rect x="{x}" y="{y}" width="{pw_b}" height="{height}" rx="{rx_b}" fill="{acc}" fill-opacity="0.72"/>')
+        if label:
+            lines.append(render_multiline_text(label, x + width - (5.0 if is_journal else 10.0), cy + sub_fs * 0.34, "end", "node-sub", round(sub_fs * 1.12, 2)))
+        return "\n".join(lines)
+    elif kind == "label":
+        if label:
+            anchor = str(node.get("text_anchor", "middle")).lower()
+            tx = x if anchor == "start" else (x + width if anchor == "end" else cx)
+            cls_name = "section" if str(node.get("type_label", "")).upper() == "HEADER" else "node-sub"
+            fs_lbl = to_float(style.get("_section_size" if cls_name == "section" else "_node_sub_size", sub_fs))
+            lines.append(render_multiline_text(label, tx, cy + fs_lbl * 0.34, anchor, cls_name, round(fs_lbl * 1.12, 2)))
+        return "\n".join(lines)
 
     if kind in {"diamond", "milestone"}:
         inner_w = max(24.0, width * 0.56)
@@ -3504,6 +3660,7 @@ def render_node(
     if kind in {
         "diamond", "circle", "ellipse", "actor", "entity", "state", "initial", "final",
         "terminator", "participant", "use-case", "timeline-event", "milestone",
+        "trapezoid", "polygon", "bar", "label",
     }:
         return render_semantic_node(node, style, kind, profile_name=profile_name)
     if kind == "cylinder":
@@ -3583,17 +3740,27 @@ def render_arrow(
                 endpoint_interiors.append(inner)
     obstacles = [bounds for bounds in route_obstacles if bounds not in excluded_raw]
 
-    route = build_orthogonal_route(
-        start,
-        end,
-        obstacles,
-        endpoint_interiors,
-        arrow,
-        source_port=eff_src_port,
-        target_port=eff_tgt_port,
-        is_journal=is_journal,
-    )
-    path_d = format_orthogonal_path(route, radius=elbow_radius)
+    curve_mode = str(arrow.get("curve", "orthogonal")).strip().lower()
+    if curve_mode == "bezier":
+        mx = round((start[0] + end[0]) / 2.0, 2)
+        path_d = f"M {round(start[0], 2)},{round(start[1], 2)} C {mx},{round(start[1], 2)} {mx},{round(end[1], 2)} {round(end[0], 2)},{round(end[1], 2)}"
+        route = [start, (mx, start[1]), (mx, end[1]), end]
+    elif curve_mode == "polyline":
+        pts = [start, *[(to_float(p[0]), to_float(p[1])) for p in arrow.get("route_points", [])], end]
+        path_d = "M " + " L ".join(f"{round(p[0], 2)},{round(p[1], 2)}" for p in pts)
+        route = pts
+    else:
+        route = build_orthogonal_route(
+            start,
+            end,
+            obstacles,
+            endpoint_interiors,
+            arrow,
+            source_port=eff_src_port,
+            target_port=eff_tgt_port,
+            is_journal=is_journal,
+        )
+        path_d = format_orthogonal_path(route, radius=elbow_radius)
     color = color_for_flow(style, arrow)
     width = to_float(arrow.get("stroke_width", style_value(style, "arrow_width")))
     dash = arrow.get("stroke_dasharray")
@@ -3601,6 +3768,12 @@ def render_arrow(
         dash = "4,2.5" if is_journal else "6,4"
     marker = marker_for_color(style, color, arrow, scope=scope)
     path = f'  <path d="{path_d}" fill="none" stroke="{color}" stroke-width="{width}"'
+    ms_val = arrow.get("marker_start")
+    if ms_val:
+        if isinstance(ms_val, bool):
+            path += f' marker-start="{marker}"'
+        else:
+            path += f' marker-start="url(#{_scoped_id(scope, str(ms_val))})"'
     if arrow.get("marker_end", True):
         path += f' marker-end="{marker}"'
     if dash:
@@ -3826,7 +3999,12 @@ def build_svg(template_type: str, data: Dict[str, object]) -> str:
         arrow_paths = []
         arrow_labels = []
         route_and_label_bounds: List[Bounds] = []
-        route_obstacles = list(node_visual_obstacles) + reserved_bounds
+        route_obstacle_nodes = [
+            visual_node_bounds(node, is_journal=is_journal)
+            for node in nodes_data
+            if str(node.get("kind", node.get("shape", "rect"))) not in {"polygon", "label"}
+        ]
+        route_obstacles = route_obstacle_nodes + reserved_bounds
         label_obstacles = list(node_visual_obstacles) + reserved_bounds
         for arrow_idx, arrow in enumerate(arrows_data):
             path_svg, label_svg, label_bounds, route_bounds = render_arrow(

@@ -1,6 +1,7 @@
 ---
 name: tool-slide-architect
 description: 设计、审阅和重构高管汇报、咨询路演、战略方案、项目进展、提案、培训材料与单页演示的叙事结构、逐页蓝图和讲稿；也用于把复杂材料改造成决策型 PPT 大纲，或为实际 PowerPoint/PPTX 制作提供可验证的内容交接。
+disable-model-invocation: true
 ---
 
 # Slide Architect
