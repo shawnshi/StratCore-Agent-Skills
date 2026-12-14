@@ -5,7 +5,7 @@
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "2e459061d53cefa2e77cb1935f81fd55387f4388c4f5ea7c7e72471ef8ef4f09",
+  "skill_md_sha256": "2b7746c17e0af71fb09970ebe70cd7ba0df939086046abaebfbdd1cf350d5621",
   "top_level_files": [
     "SKILL.md",
     "package-lock.json",
@@ -14,7 +14,7 @@
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "2e459061d53cefa2e77cb1935f81fd55387f4388c4f5ea7c7e72471ef8ef4f09"
+      "sha256": "2b7746c17e0af71fb09970ebe70cd7ba0df939086046abaebfbdd1cf350d5621"
     },
     {
       "path": "package-lock.json",
@@ -49,7 +49,7 @@
   "resource_file_hashes": [
     {
       "path": "assets/core.css",
-      "sha256": "2785a88586463b3282e633479e7d1c6a4e03b1489c18130958d70dfb43128777"
+      "sha256": "874ddf84cb15f4bc98f8abb83788561a38748cb6bfdca6c413cdfd8f45174210"
     },
     {
       "path": "assets/icon-runtime.js",
@@ -69,7 +69,7 @@
     },
     {
       "path": "assets/winning.css",
-      "sha256": "dc47348edfce2431d2d71a7717d52ff33eb1edd9f050dda9574623fe9e4fd418"
+      "sha256": "fb9b416abe3d4961407c1749b4b32a7f12d9a8d3deb705db89c194d84445a857"
     },
     {
       "path": "built-in-skills/style-magazine.md",
@@ -81,11 +81,11 @@
     },
     {
       "path": "built-in-skills/style-winning-clinical.md",
-      "sha256": "0a98d3762bff0237a17fe67a62fbfbcafe5161e2fad9f43af1892853b96bc0ba"
+      "sha256": "588ec5569f1f1ce00e8dc9ec318ace55d84cef0cce5d7151a8d07d8a71480d3f"
     },
     {
       "path": "built-in-skills/use-design-system.md",
-      "sha256": "0aa06f52448658ed4573c96512b97497f588a6f53d4c554abba13c5a55cd4a41"
+      "sha256": "e56ceb8ef5e913e538bfc24db9541691be4d7701d5960ae882268069dc9dea07"
     },
     {
       "path": "references/archetypes/arch-systems.md",
@@ -105,7 +105,7 @@
     },
     {
       "path": "references/components.json",
-      "sha256": "622827aed19862fdcb154f3eccaeea16d22f32e4a5d911f8eda76195886211b4"
+      "sha256": "101172705a6be806ba8bab34b38f73ca10a89568d963d2615bd245af8cb4975d"
     },
     {
       "path": "references/deck-ir.schema.json",
@@ -125,7 +125,7 @@
     },
     {
       "path": "references/theme-tokens.json",
-      "sha256": "a378072499ae01859cd596230bfcafdea743c8a8084470b000a772de376e24bf"
+      "sha256": "2f15c51963accfdce992485fe1ec982a2fa5b4fc5976a33f0405eefcad0e5a9e"
     },
     {
       "path": "scripts/_cdp_host.py",
@@ -145,11 +145,11 @@
     },
     {
       "path": "scripts/_deck_ir.py",
-      "sha256": "0773c07d7e8c7a5618d0ab74da055128280da21f10dec79470cc56b7a2acb0f3"
+      "sha256": "81a8dd6b31ac607440bee1705c94cace9fd54366a877470911163806bbfe87ea"
     },
     {
       "path": "scripts/_ooxml_theme.py",
-      "sha256": "cd6f28dec48a628378fd69a062101bcdd44c4a69274fa969c51699efc58c00bf"
+      "sha256": "cf4b9f04dfd0632b6cba460f38c450fd8aa2785ab4a0a62a864f88b0fd778773"
     },
     {
       "path": "scripts/_p2h_bridge.py",
@@ -165,7 +165,7 @@
     },
     {
       "path": "scripts/audit_deck.py",
-      "sha256": "00b412e60da7e233cc6df7c8bd4ae677d28b64b6a966ddaf7c82fae089ec1c3f"
+      "sha256": "738e96810e723322ef512ac8898f7a7a3efe19fb836e7819f9a683c384851f2f"
     },
     {
       "path": "scripts/build_standalone.py",
@@ -173,7 +173,7 @@
     },
     {
       "path": "scripts/deck_text.py",
-      "sha256": "c162cd27ab456cda4c32b35c61d441379fb8dcadd5d555472d84f79145323ca0"
+      "sha256": "3b1d29dd808744902a6f9c9da0307ed67efcc9defadfd5fadef80874865e3e1a"
     },
     {
       "path": "scripts/doctor.py",
@@ -181,7 +181,7 @@
     },
     {
       "path": "scripts/export_pptx.py",
-      "sha256": "c255825899ef6329302fea37288e9deee0c76772c007b1373d9629e646b33cba"
+      "sha256": "403de9444582e7e1f30031c7dd5f527789ef90e836d23ce57d63778133a78c1c"
     },
     {
       "path": "scripts/export_sources_xlsx.py",
@@ -189,7 +189,7 @@
     },
     {
       "path": "scripts/js/dom_extract.js",
-      "sha256": "62837f18b64a05ddfe00e31a0204625357701782c61ea6f07d082c7d5051a2d2"
+      "sha256": "eabda5d40a0f58bed949ae16dd6866f734737cb0e2bf73842508afbba6098679"
     },
     {
       "path": "scripts/js/dom_probe.js",
@@ -197,11 +197,11 @@
     },
     {
       "path": "scripts/js/p2h_debox.js",
-      "sha256": "d77b6ef3d07d4470dfda045d0d2dd7ec638c0c1f42273d750fd5765f4320d9db"
+      "sha256": "776da91c7e0061905174334eed24b8a03236c256835430ad669f40914a067268"
     },
     {
       "path": "scripts/js/pptx_render.js",
-      "sha256": "40682ac4cb296baa4e8ad98ae38f69e4f4a949b8dc5a9159956e4972f67b57d0"
+      "sha256": "a559be89947e6b5e882aec71eefe2929739e15459e4cb6bbc358d6633b2029e8"
     },
     {
       "path": "scripts/svg_charts.py",
@@ -217,11 +217,11 @@
     },
     {
       "path": "scripts/test_unit.py",
-      "sha256": "16ee732ff916d7aa2f2f022b4aa73afedce347071b542d725dfa4a279275d7d5"
+      "sha256": "cb75e60e9fa629b99a92788face328157719691c13b8f733d73d78e197671997"
     },
     {
       "path": "scripts/test_web_slide_toolchain.py",
-      "sha256": "ae2c68d399d7ddd1320bfc8fde45186f22b284699ef3483187dd932611773440"
+      "sha256": "eaaef946c5139076de243227def7373587e079615049907576ba0e35ab322304"
     },
     {
       "path": "scripts/unpack_deck.py",
@@ -277,13 +277,13 @@
       "path": "references/theme-tokens.json",
       "exists": true,
       "resolved_path": "tool-web-slide/references/theme-tokens.json",
-      "sha256": "a378072499ae01859cd596230bfcafdea743c8a8084470b000a772de376e24bf"
+      "sha256": "2f15c51963accfdce992485fe1ec982a2fa5b4fc5976a33f0405eefcad0e5a9e"
     },
     {
       "path": "scripts/_ooxml_theme.py",
       "exists": true,
       "resolved_path": "tool-web-slide/scripts/_ooxml_theme.py",
-      "sha256": "cd6f28dec48a628378fd69a062101bcdd44c4a69274fa969c51699efc58c00bf"
+      "sha256": "cf4b9f04dfd0632b6cba460f38c450fd8aa2785ab4a0a62a864f88b0fd778773"
     },
     {
       "path": "scripts/apply_theme.js",
@@ -295,7 +295,7 @@
       "path": "scripts/audit_deck.py",
       "exists": true,
       "resolved_path": "tool-web-slide/scripts/audit_deck.py",
-      "sha256": "00b412e60da7e233cc6df7c8bd4ae677d28b64b6a966ddaf7c82fae089ec1c3f"
+      "sha256": "738e96810e723322ef512ac8898f7a7a3efe19fb836e7819f9a683c384851f2f"
     },
     {
       "path": "scripts/build_standalone.py",
@@ -307,7 +307,7 @@
       "path": "scripts/deck_text.py",
       "exists": true,
       "resolved_path": "tool-web-slide/scripts/deck_text.py",
-      "sha256": "c162cd27ab456cda4c32b35c61d441379fb8dcadd5d555472d84f79145323ca0"
+      "sha256": "3b1d29dd808744902a6f9c9da0307ed67efcc9defadfd5fadef80874865e3e1a"
     },
     {
       "path": "scripts/doctor.py",
@@ -319,7 +319,7 @@
       "path": "scripts/export_pptx.py",
       "exists": true,
       "resolved_path": "tool-web-slide/scripts/export_pptx.py",
-      "sha256": "c255825899ef6329302fea37288e9deee0c76772c007b1373d9629e646b33cba"
+      "sha256": "403de9444582e7e1f30031c7dd5f527789ef90e836d23ce57d63778133a78c1c"
     },
     {
       "path": "scripts/export_sources_xlsx.py",
@@ -343,13 +343,13 @@
       "path": "scripts/test_unit.py",
       "exists": true,
       "resolved_path": "tool-web-slide/scripts/test_unit.py",
-      "sha256": "16ee732ff916d7aa2f2f022b4aa73afedce347071b542d725dfa4a279275d7d5"
+      "sha256": "cb75e60e9fa629b99a92788face328157719691c13b8f733d73d78e197671997"
     },
     {
       "path": "scripts/test_web_slide_toolchain.py",
       "exists": true,
       "resolved_path": "tool-web-slide/scripts/test_web_slide_toolchain.py",
-      "sha256": "ae2c68d399d7ddd1320bfc8fde45186f22b284699ef3483187dd932611773440"
+      "sha256": "eaaef946c5139076de243227def7373587e079615049907576ba0e35ab322304"
     },
     {
       "path": "scripts/unpack_deck.py",

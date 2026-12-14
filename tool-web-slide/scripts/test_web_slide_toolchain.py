@@ -455,8 +455,8 @@ class WebSlideToolchainTests(unittest.TestCase):
             self.assertEqual(res_ok.returncode, 0, f"apply_theme.js failed: {res_ok.stderr}")
             with zipfile.ZipFile(valid_pptx, "r") as zf:
                 updated_xml = zf.read("ppt/theme/theme1.xml").decode("utf-8")
-            self.assertIn('val="4DA3FF"', updated_xml)
-            self.assertIn('val="121212"', updated_xml)
+            self.assertIn('val="38E8FF"', updated_xml)
+            self.assertIn('val="080C1F"', updated_xml)
             self.assertIn('typeface="Microsoft YaHei"', updated_xml)
 
             evil_zip = tpath / "zipslip.pptx"
@@ -520,16 +520,43 @@ class WebSlideToolchainTests(unittest.TestCase):
         win_raw = (SKILL_ROOT / "assets/winning.css").read_text(encoding="utf-8")
         self.assertIn("--card-border: CanvasText;", win_raw)
 
-        # Winning Clinical (DESIGN.md v2.10.0) WCAG 2.2 AA assertions
-        self.assertGreaterEqual(wcag_contrast("#005eb8", "#f2f6fa"), 4.5)
-        self.assertGreaterEqual(wcag_contrast("#006a85", "#e6f6fa"), 4.5)
-        self.assertGreaterEqual(wcag_contrast("#805500", "#fff4e5"), 4.5)
+        # Winning Clinical v4.0 Dual-Stage Optical Palette WCAG 2.2 AA/AAA assertions
+        # 1) Dark stage (#080c1f canvas, #101736 card, #172148 elevated): AAA text (>=7.0) & accents
+        for dark_surf in ("#080c1f", "#101736", "#172148"):
+            self.assertGreaterEqual(wcag_contrast("#f8faff", dark_surf), 7.0)
+            self.assertGreaterEqual(wcag_contrast("#d4e0f7", dark_surf), 7.0)
+            self.assertGreaterEqual(wcag_contrast("#9eb3dc", dark_surf), 7.0)
+            self.assertGreaterEqual(wcag_contrast("#38e8ff", dark_surf), 10.0)
+            self.assertGreaterEqual(wcag_contrast("#a8a6ff", dark_surf), 7.0)
+            self.assertGreaterEqual(wcag_contrast("#7e92c9", dark_surf), 3.0)
+        self.assertGreaterEqual(wcag_contrast("#5ca8ff", "#101736"), 4.5)
+        self.assertGreaterEqual(wcag_contrast("#ffc83d", "#101736"), 7.0)
+        self.assertGreaterEqual(wcag_contrast("#ff8598", "#101736"), 4.5)
+        self.assertGreaterEqual(wcag_contrast("#050b1d", "#38e8ff"), 10.0)
+        self.assertGreaterEqual(wcag_contrast("#ffffff", "#0d65f2"), 4.5)
+        self.assertGreaterEqual(wcag_contrast("#ffc83d", "#101e5a"), 7.0)
+        self.assertGreaterEqual(wcag_contrast("#f8faff", "#101e5a"), 10.0)
+        self.assertGreaterEqual(wcag_contrast("#2ee5c8", "#082830"), 4.5)
+        self.assertGreaterEqual(wcag_contrast("#ffc83d", "#2b2009"), 4.5)
+        self.assertGreaterEqual(wcag_contrast("#ff8598", "#361024"), 4.5)
+        self.assertGreaterEqual(wcag_contrast("#ffffff", "#7f1d2d"), 4.5)
+
+        # 2) Light 4-plane porcelain stage (#f6f9fe canvas, #ffffff card, #ebf2fc well): bidirectional AA/AAA
+        for light_surf in ("#f6f9fe", "#ffffff", "#ebf2fc"):
+            self.assertGreaterEqual(wcag_contrast("#0b162c", light_surf), 15.0)
+            self.assertGreaterEqual(wcag_contrast("#243556", light_surf), 10.0)
+            self.assertGreaterEqual(wcag_contrast("#4b5c7b", light_surf), 4.5)
+            self.assertGreaterEqual(wcag_contrast("#526588", light_surf), 3.0)
+            for iso_acc in ("#0b57d0", "#00668c", "#483ce0", "#8a5300", "#b42318", "#006b4f"):
+                self.assertGreaterEqual(wcag_contrast(iso_acc, light_surf), 4.5)
+        for solid_bg in ("#0b57d0", "#00668c", "#483ce0", "#b42318", "#006b4f", "#a22016"):
+            self.assertGreaterEqual(wcag_contrast("#ffffff", solid_bg), 4.5)
+        self.assertGreaterEqual(wcag_contrast("#006b4f", "#e6f6f0"), 4.5)
+        self.assertGreaterEqual(wcag_contrast("#8a5300", "#fff4e2"), 4.5)
         self.assertGreaterEqual(wcag_contrast("#b42318", "#fdecec"), 4.5)
-        self.assertGreaterEqual(wcag_contrast("#4da3ff", "#1e1e1e"), 4.5)
-        self.assertGreaterEqual(wcag_contrast("#081426", "#4da3ff"), 4.5)
-        self.assertGreaterEqual(wcag_contrast("#ffffff", "#1565c0"), 4.5)
-        self.assertGreaterEqual(wcag_contrast("#5c6b7a", "#f2f6fa"), 3.0)
-        self.assertGreaterEqual(wcag_contrast("#8a96a3", "#1e1e1e"), 3.0)
+        self.assertGreaterEqual(wcag_contrast("#0b57d0", "#e7f0ff"), 4.5)
+        self.assertGreaterEqual(wcag_contrast("#fff0b3", "#0842a0"), 7.0)
+        self.assertGreaterEqual(wcag_contrast("#ffffff", "#0842a0"), 7.0)
 
         # Magazine & Swiss WCAG 2.2 AA assertions (text >= 4.5:1, control borders >= 3.0:1)
         self.assertGreaterEqual(wcag_contrast("#ec6e80", "#2a2521"), 4.5)
@@ -869,11 +896,14 @@ class WebSlideToolchainTests(unittest.TestCase):
             self.assertEqual(ext.slides[1]["blocks"], ["### 小节标题", "正文段落"])
             self.assertEqual(ext.slides[1]["sources"], ["来源：实测"])
 
-            # Verify winning-clinical dark & light palette parity with assets/winning.css
+            # Verify winning-clinical v4.0 dark & light palette parity with assets/winning.css
             win_css = (SKILL_ROOT / "assets" / "winning.css").read_text(encoding="utf-8").lower()
-            self.assertIn("--accent-secondary: #67e8f9;", win_css)
-            self.assertEqual(_ooxml_theme.OOXML_THEMES[("winning-clinical", "dark")]["colors"]["accent2"], "67E8F9")
-            self.assertEqual(_ooxml_theme.OOXML_THEMES[("winning-clinical", "dark")]["colors"]["accent5"], "FDA4AF")
+            self.assertIn("--accent: #38e8ff;", win_css)
+            self.assertIn("--accent-secondary: #5ca8ff;", win_css)
+            self.assertEqual(_ooxml_theme.OOXML_THEMES[("winning-clinical", "dark")]["colors"]["accent1"], "38E8FF")
+            self.assertEqual(_ooxml_theme.OOXML_THEMES[("winning-clinical", "dark")]["colors"]["accent2"], "5CA8FF")
+            self.assertEqual(_ooxml_theme.OOXML_THEMES[("winning-clinical", "dark")]["colors"]["accent5"], "FF8598")
+            self.assertEqual(_ooxml_theme.OOXML_THEMES[("winning-clinical", "light")]["colors"]["accent1"], "0B57D0")
             self.assertEqual(_ooxml_theme.OOXML_THEMES[("winning-clinical", "light")]["colors"]["accent5"], "B42318")
 
             # Verify _ooxml_theme inserts <a:ea>, flips <p:clrMap>, and blocks <a:srgbClr val="bg2"/>
@@ -1045,7 +1075,8 @@ class WebSlideToolchainTests(unittest.TestCase):
 
                 with zipfile.ZipFile(out_dom_light, "r") as zf_light:
                     th_light = zf_light.read("ppt/theme/theme1.xml").decode("utf-8")
-                    self.assertIn('val="005EB8"', th_light)
+                    self.assertIn('val="0B57D0"', th_light)
+                    self.assertIn('val="F6F9FE"', th_light)
                     self.assertIn('typeface="Microsoft YaHei"', th_light)
 
     @staticmethod
@@ -2908,6 +2939,323 @@ body { margin: 0; background: var(--bg-primary); color: var(--text-primary); fon
                 s3_xml = zf.read("ppt/slides/slide3.xml").decode("utf-8")
                 self.assertIn("Source: Beta Benchmark 2026", s3_xml)
                 self.assertNotIn("Alpha Report", s3_xml)
+
+    def test_29_svg_three_step_primitives_hybrid_overlay_and_custgeom(self) -> None:
+        if not _cdp_host.find_chromium_binary():
+            self.skipTest("No local Chromium/Edge binary available for live CDP SVG E2E test")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            b64_arch = base64.urlsafe_b64encode(b'{"type":"architecture_d1"}').decode("ascii")
+            themed_html = t / "svg_three_step.html"
+            themed_pptx = t / "svg_three_step.pptx"
+            themed_html.write_text(
+                f"""<!doctype html>
+<html lang="zh-CN" data-theme="swiss" data-theme-mode="dark" data-deck-width="1920" data-deck-height="1080">
+<head>
+<meta charset="utf-8">
+<title>SVG Three-Step Pipeline Verification</title>
+<style>
+:root {{
+  --bg-primary: #090A0E;
+  --svg-card: #141720;
+  --svg-elevated: #1C202E;
+  --svg-surface: #0F1219;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --border-strong: #475569;
+  --border-subtle: #334155;
+  --accent: #2DD4BF;
+  --accent-soft: rgba(45, 212, 191, 0.22);
+  --accent-secondary: #38BDF8;
+  --accent-indigo: #A5B4FC;
+  --accent-indigo-soft: rgba(165, 180, 252, 0.16);
+  --accent-amber: #F59E0B;
+  --accent-rose: #FB7185;
+}}
+* {{ box-sizing: border-box; }}
+body {{ margin: 0; background: var(--bg-primary); color: var(--text-primary); font-family: 'Microsoft YaHei', sans-serif; }}
+.slide {{ position: relative; width: 1920px; height: 1080px; padding: 48px 70px; display: none; flex-direction: column; }}
+.slide.active {{ display: flex; }}
+.cls-zone-box {{ fill: none; stroke: #F59E0B; stroke-width: 2.5px; stroke-dasharray: 8 5; }}
+.cls-fo-node {{ background: #1E293B; border: 1.5px solid #38BDF8; border-radius: 8px; color: #F8FAFC; padding: 8px 12px; font-size: 16px; font-weight: 600; text-align: center; }}
+</style>
+</head>
+<body>
+<section class="slide active" data-page-role="content" data-chapter="Step1And3" data-notes="Vector primitives & custGeom">
+  <h1 style="font-size:36px; margin:0 0 24px 0;">空心虚线框与三次贝塞尔曲线还原为原生几何路径</h1>
+  <div class="svg-stage" style="width:1680px; height:760px;">
+    <svg data-chart-b64="{b64_arch}" viewBox="0 0 1680 760" width="1680" height="760">
+      <rect class="cls-zone-box" x="30" y="30" width="520" height="280" rx="14"/>
+      <ellipse cx="740" cy="120" rx="90" ry="44" fill="none" stroke="var(--accent-indigo)" stroke-width="2.2"/>
+      <polyline points="620,240 720,210 830,255" fill="none" stroke="var(--accent-rose)" stroke-width="2.4" stroke-dasharray="4 3"/>
+      <path d="M 80 560 C 260 410, 520 670, 780 480 A 90 90 0 0 1 980 480 L 980 650 L 80 650 Z" fill="var(--accent-soft)"/>
+      <path d="M 80 560 C 260 410, 520 670, 780 480" fill="none" stroke="var(--accent)" stroke-width="3.5"/>
+      <text x="290" y="135" text-anchor="middle" font-size="20" fill="var(--text-primary)">
+        <tspan x="290" dy="0">信创隔离域</tspan>
+        <tspan x="290" dy="28" fill="var(--accent)" font-weight="700">零丢框映射 +99%</tspan>
+      </text>
+    </svg>
+  </div>
+</section>
+<section class="slide" data-page-role="content" data-chapter="Step2Hybrid" data-notes="Transparent PNG underlay + foreignObject overlay">
+  <h1 style="font-size:36px; margin:0 0 24px 0;">复杂渐变滤镜与外部块标签自动执行图文分层组</h1>
+  <div class="svg-stage" style="width:1600px; height:720px;">
+    <svg viewBox="0 0 1600 720" width="1600" height="720">
+      <defs>
+        <linearGradient id="sankeyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.75"/>
+          <stop offset="100%" stop-color="var(--accent-indigo)" stop-opacity="0.75"/>
+        </linearGradient>
+      </defs>
+      <path d="M 180 180 C 560 180, 640 360, 1020 360 L 1020 470 C 640 470, 560 290, 180 290 Z" fill="url(#sankeyGrad)"/>
+      <text x="160" y="140" font-size="22" font-weight="700" fill="var(--text-primary)">临床数据源头节点</text>
+      <foreignObject x="1040" y="370" width="260" height="76">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="cls-fo-node">证据网格审批网关</div>
+      </foreignObject>
+    </svg>
+  </div>
+</section>
+</body>
+</html>""",
+                encoding="utf-8",
+            )
+            export_pptx.export_to_pptx(themed_html, themed_pptx, layout_mode="dom")
+            lint_themed = _ooxml_theme.lint_pptx_ooxml(themed_pptx)
+            self.assertTrue(lint_themed["clean"], f"Themed 3-step SVG PPTX lint warnings: {lint_themed['warnings']}")
+
+            with zipfile.ZipFile(themed_pptx, "r") as zf:
+                s1 = zf.read("ppt/slides/slide1.xml").decode("utf-8")
+                self.assertIn("<a:custGeom>", s1, "Expected Step 3 <a:custGeom> on slide 1")
+                self.assertIn("<a:cubicBezTo>", s1, "Expected <a:cubicBezTo> on slide 1")
+                self.assertIn("<a:close/>", s1, "Expected <a:close/> on filled area path on slide 1")
+                self.assertIn("<a:noFill/>", s1, "Expected explicit <a:noFill/> on hollow stroke shapes on slide 1")
+                self.assertIn('prst="ellipse"', s1, "Expected <ellipse> mapped to native ellipse AutoShape")
+                self.assertIn('val="dash"', s1, "Expected dashed stroke preserved on hollow zone box")
+                self.assertIn('val="accent4"', s1, "Expected CSS class #F59E0B matched to theme slot accent4")
+                self.assertIn("信创隔离域", s1)
+                self.assertIn("零丢框映射 +99%", s1)
+                self.assertIn("<p:grpSp>", s1)
+
+                s2 = zf.read("ppt/slides/slide2.xml").decode("utf-8")
+                self.assertIn("<p:pic>", s2, "Expected transparent PNG underlay on slide 2")
+                self.assertIn("临床数据源头节点", s2, "Expected SVG <text> lifted to native editable TextBox on slide 2")
+                self.assertIn("证据网格审批网关", s2, "Expected SVG <foreignObject> lifted to native editable TextBox on slide 2")
+                self.assertIn("<p:grpSp>", s2, "Expected PNG underlay and lifted TextBoxes grouped into <p:grpSp>")
+
+                media_files = sorted(n for n in zf.namelist() if n.startswith("ppt/media/") and n.endswith(".png"))
+                self.assertGreaterEqual(len(media_files), 1)
+                png_raw = zf.read(media_files[0])
+                ihdr_ct = png_raw[25]
+                self.assertEqual(ihdr_ct, 6, "Expected RGBA colorType=6 transparent PNG underlay")
+
+            # Also verify unthemed hybrid_dom pipeline (`p2h_debox.js`) lifts <foreignObject> + <text> over transparent PNG
+            unthemed_html = t / "hybrid_mermaid.html"
+            unthemed_pptx = t / "hybrid_mermaid.pptx"
+            unthemed_html.write_text(
+                """<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>Hybrid Mermaid SVG</title>
+<style>
+:root { --node-bdr: #005EB8; --node-bg: #EFF6FF; }
+body { margin: 0; background: #FFFFFF; }
+section.slide { position: relative; width: 1920px; height: 1080px; background: #FFFFFF; padding: 60px; box-sizing: border-box; }
+.m-node { fill: var(--node-bg); stroke: var(--node-bdr); stroke-width: 2px; }
+</style></head>
+<body>
+<section class="slide active">
+  <h2 style="font-size:36px; color:#0F172A;">外部流程图节点文字抽离测试</h2>
+  <svg viewBox="0 0 900 320" style="width:900px; height:320px;">
+    <rect class="m-node" x="40" y="80" width="260" height="100" rx="10"/>
+    <foreignObject x="50" y="95" width="240" height="70">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:20px; font-weight:700; color:#0F172A; text-align:center;">院内语义路由网关</div>
+    </foreignObject>
+    <path d="M 300 130 C 400 130, 440 130, 540 130" fill="none" stroke="#005EB8" stroke-width="3"/>
+    <rect class="m-node" x="540" y="80" width="260" height="100" rx="10"/>
+    <text x="670" y="138" text-anchor="middle" font-size="20" font-weight="700" fill="#005EB8">临床审计账本落盘</text>
+  </svg>
+</section>
+</body></html>""",
+                encoding="utf-8",
+            )
+            export_pptx.export_to_pptx(unthemed_html, unthemed_pptx, layout_mode="dom")
+            lint_hyb = _ooxml_theme.lint_pptx_ooxml(unthemed_pptx)
+            self.assertTrue(lint_hyb["clean"], f"Hybrid Mermaid PPTX lint warnings: {lint_hyb['warnings']}")
+            with zipfile.ZipFile(unthemed_pptx, "r") as zf_h:
+                sh1 = zf_h.read("ppt/slides/slide1.xml").decode("utf-8")
+                self.assertIn("院内语义路由网关", sh1)
+                self.assertIn("临床审计账本落盘", sh1)
+                self.assertIn("<p:grpSp>", sh1)
+
+            # Verify zero-browser `--layout-mode ir` emits `<a:custGeom>` on horizon_roadmap
+            ir_file = t / "ir_custgeom.json"
+            ir_pptx = t / "ir_custgeom.pptx"
+            ir_file.write_text(
+                json.dumps(
+                    {
+                        "schemaVersion": "4.2.0",
+                        "title": "IR CustGeom Verification",
+                        "theme": "swiss",
+                        "themeMode": "dark",
+                        "slides": [
+                            {
+                                "id": "s-road",
+                                "layout": "horizon-roadmap",
+                                "role": "content",
+                                "title": "三阶段路线图在零浏览器模式下输出原生贝塞尔曲线",
+                                "blocks": [
+                                    {
+                                        "kind": "chart",
+                                        "spec": {
+                                            "type": "horizon_roadmap",
+                                            "horizons": [
+                                                {"horizon": "H1", "title": "语义打底", "desc": "统一主索引"},
+                                                {"horizon": "H2", "title": "编排扩面", "desc": "专科智能体"},
+                                            ],
+                                        },
+                                    }
+                                ],
+                            }
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            export_pptx.export_to_pptx(ir_file, ir_pptx, layout_mode="ir")
+            with zipfile.ZipFile(ir_pptx, "r") as zf_ir:
+                sir1 = zf_ir.read("ppt/slides/slide1.xml").decode("utf-8")
+                self.assertIn("<a:custGeom>", sir1)
+                self.assertIn("<a:cubicBezTo>", sir1)
+
+    def test_30_winning_clinical_v4_dual_stage_components_paper_and_pptx(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            spec = {
+                "title": "Winning Clinical v4.0 Dual-Stage Audit",
+                "theme": "winning-clinical",
+                "themeMode": "dark",
+                "deliveryMode": "hybrid",
+                "slides": [
+                    {
+                        "id": "wc-cover",
+                        "layout": "hero",
+                        "role": "cover",
+                        "chapter": "Opening",
+                        "time": "01:00",
+                        "notes": "开场演讲备注。",
+                        "html": (
+                            '<div class="keynote-bg-layer keynote-bg-stage bg-preset-aurora"></div>'
+                            '<div class="keynote-bg-overlay"></div>'
+                            '<div class="canvas-card layout-hero center">'
+                            '<span class="eyebrow-pill c-badge is-accent">WINEX × WINGPT · 数智底座</span>'
+                            '<h1 class="stage-keynote-title is-single-line">构建临床智能体驱动的 <span class="c-hero-gradient">零摩擦医疗现场</span></h1>'
+                            '</div>'
+                            '<footer class="meta-row"><span class="t-muted">医疗数智化战略组</span><span class="slide-num">01 / 02</span></footer>'
+                        ),
+                    },
+                    {
+                        "id": "wc-boardroom",
+                        "layout": "tri-grid",
+                        "role": "content",
+                        "chapter": "Value",
+                        "evidence": "required",
+                        "time": "01:30",
+                        "notes": "董事会实证页备注。",
+                        "html": (
+                            '<header class="c-header">'
+                            '<div class="c-tracker"><span>ACT 01</span><span class="sep">/</span><span class="active">临床效能实证</span></div>'
+                            '<h1>临床语义层协同专科智能体将甲级病历达标率拉升 31.4% 并缩短书写耗时</h1>'
+                            '<p class="c-governing-sub">覆盖三甲示范院区全住院病区，严格遵循医生终审签章确权闭环</p>'
+                            '</header>'
+                            '<div class="canvas-card layout-tri-grid flex-1 min-h-0 flex flex-col gap-4">'
+                            '<div class="c-kpi-group">'
+                            '<div class="c-kpi"><div class="c-kpi-value">98.6<span>%</span></div><div class="c-kpi-label">内涵质控甲级病历率</div><span class="c-delta-pill">+31.4% 跃迁</span></div>'
+                            '</div>'
+                            '<div class="c-pillars">'
+                            '<div class="c-pillar"><div class="c-pillar-title">事中伴随校验</div><div class="c-pillar-body">毫秒级拦截诊断与医嘱冲突</div></div>'
+                            '<div class="c-pillar highlight"><div class="c-pillar-title">医生终审签章</div><div class="c-pillar-body">保障法定临床医疗责任边界</div></div>'
+                            '</div>'
+                            '<div class="c-proof-banner"><span class="c-proof-tag">SO WHAT</span><span>在不改动核心记账库前提下，<strong class="c-proof-gold">首年释放临床有效工时 4.2 万小时</strong>。</span></div>'
+                            '</div>'
+                            '<footer class="meta-row"><span class="t-muted">医疗数智化战略组</span><span class="source-note" data-source-tier="audited">Source: 2026 示范三甲医院病案质控审计台账</span><span class="slide-num">02 / 02</span></footer>'
+                        ),
+                    },
+                ],
+            }
+            sf = t / "wc_v4.json"
+            sf.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            hf_dark = t / "wc_v4_dark.html"
+            ns_dark = argparse.Namespace(
+                spec=str(sf), slides_html=None, project_dir=None, title="Winning Clinical v4.0",
+                lang="zh-CN", theme="winning-clinical", theme_mode="dark", delivery_mode="hybrid",
+                design_css=None, cover_bg_dark=None, cover_bg_light=None, closing_bg_dark=None, closing_bg_light=None,
+            )
+            build_standalone.compile_deck(build_standalone.load_build_inputs(ns_dark), mode="standalone", out_path=hf_dark)
+            qa_dark = audit_deck.audit_html(hf_dark, dual_audit=True, strict=True, dom_probe=False)
+            self.assertEqual(qa_dark["errors"], [], f"Audit errors on winning-clinical v4.0: {qa_dark['errors']}")
+            self.assertEqual(qa_dark["warnings"], [], f"Audit warnings on winning-clinical v4.0: {qa_dark['warnings']}")
+
+            ext_wc = deck_text.extract_deck(hf_dark)
+            s2_md = "\n".join(ext_wc.slides[1]["blocks"])
+            self.assertIn("+31.4% 跃迁", s2_md)
+            self.assertIn("首年释放临床有效工时", s2_md)
+
+            if not _cdp_host.find_chromium_binary():
+                return
+
+            # Verify leave-behind light paper mode strips shadows & border-radius on c-pillar and c-proof-banner
+            spec_lb = dict(spec, themeMode="light", deliveryMode="leave-behind")
+            sf_lb = t / "wc_v4_lb.json"
+            sf_lb.write_text(json.dumps(spec_lb, ensure_ascii=False), encoding="utf-8")
+            hf_lb = t / "wc_v4_lb.html"
+            ns_lb = argparse.Namespace(
+                spec=str(sf_lb), slides_html=None, project_dir=None, title="Winning Clinical v4.0 Paper",
+                lang="zh-CN", theme="winning-clinical", theme_mode="light", delivery_mode="leave-behind",
+                design_css=None, cover_bg_dark=None, cover_bg_light=None, closing_bg_dark=None, closing_bg_light=None,
+            )
+            build_standalone.compile_deck(build_standalone.load_build_inputs(ns_lb), mode="standalone", out_path=hf_lb)
+            with _cdp_host.CDPSession(width=1920, height=1080, scale=1.0) as sess:
+                sess.set_reduced_motion(True)
+                sess.load_html_file(hf_lb)
+                sess.goto_slide_sync(1)
+                paper_probe = sess.eval_js("""(() => {
+                    const p = document.querySelector('.c-pillar');
+                    const b = document.querySelector('.c-proof-banner');
+                    const pcs = p ? getComputedStyle(p) : null;
+                    const bcs = b ? getComputedStyle(b) : null;
+                    return {
+                      pShadow: pcs ? pcs.boxShadow : '',
+                      pRadius: pcs ? pcs.borderRadius : '',
+                      bShadow: bcs ? bcs.boxShadow : '',
+                      bRadius: bcs ? bcs.borderRadius : '',
+                    };
+                })()""")
+                self.assertEqual(paper_probe["pShadow"], "none")
+                self.assertEqual(paper_probe["pRadius"], "0px")
+                self.assertEqual(paper_probe["bShadow"], "none")
+                self.assertEqual(paper_probe["bRadius"], "0px")
+
+            # Verify dark & light PPTX exports preserve v4.0 OOXML palettes and clean geometry
+            pptx_dark = t / "wc_v4_dark.pptx"
+            pptx_light = t / "wc_v4_light.pptx"
+            export_pptx.export_to_pptx(hf_dark, pptx_dark, layout_mode="dom")
+            export_pptx.export_to_pptx(hf_dark, pptx_light, mode_override="light", layout_mode="dom")
+            self.assertTrue(_ooxml_theme.lint_pptx_ooxml(pptx_dark)["clean"])
+            self.assertTrue(_ooxml_theme.lint_pptx_ooxml(pptx_light)["clean"])
+            with zipfile.ZipFile(pptx_dark, "r") as zfd:
+                thd = zfd.read("ppt/theme/theme1.xml").decode("utf-8")
+                s2d = zfd.read("ppt/slides/slide2.xml").decode("utf-8")
+                self.assertIn('val="38E8FF"', thd)
+                self.assertIn('val="080C1F"', thd)
+                self.assertIn("SO WHAT", s2d)
+                self.assertIn("+31.4% 跃迁", s2d)
+            with zipfile.ZipFile(pptx_light, "r") as zfl:
+                thl = zfl.read("ppt/theme/theme1.xml").decode("utf-8")
+                s2l = zfl.read("ppt/slides/slide2.xml").decode("utf-8")
+                self.assertIn('val="0B57D0"', thl)
+                self.assertIn('val="0842A0"', s2l, "Expected inverted royal-blue proof banner fill preserved in light mode PPTX")
+                self.assertIn('val="FFF0B3"', s2l, "Expected pale-gold proof highlight preserved on dark proof banner in light mode PPTX")
 
 
 if __name__ == "__main__":

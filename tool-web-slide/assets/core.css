@@ -2812,7 +2812,7 @@ body[data-delivery-mode="leave-behind"][data-theme-mode="light"] {
   background-image: none !important;
   opacity: 0 !important;
 }
-:is(:root[data-delivery-mode="leave-behind"][data-theme-mode="light"], body.light-theme[data-delivery-mode="leave-behind"], body[data-delivery-mode="leave-behind"][data-theme-mode="light"]) :is(.surface-card, .surface-elevated, .bento-cell, .c-kpi-card, .c-case-card, .c-eq-card) {
+:is(:root[data-delivery-mode="leave-behind"][data-theme-mode="light"], body.light-theme[data-delivery-mode="leave-behind"], body[data-delivery-mode="leave-behind"][data-theme-mode="light"]) :is(.surface-card, .surface-elevated, .bento-cell, .c-kpi-card, .c-case-card, .c-eq-card, .c-pillar:not(.highlight), .c-pathway-node:not(.highlight):not(.is-active):not(:last-child), .pdca-step:not(.highlight):not(.is-active):not(:last-child), .journey-stage:not(.highlight):not(.is-active):not(:last-child), .c-layer:not(.core), .c-matrix-col-bad) {
   background: #FFFFFF !important;
   box-shadow: none !important;
   border-radius: 0 !important;
@@ -2821,14 +2821,20 @@ body[data-delivery-mode="leave-behind"][data-theme-mode="light"] {
   border-bottom: 1px solid rgba(15, 23, 42, 0.12) !important;
   border-top: 1.5px solid var(--border-strong) !important;
 }
-:is(:root[data-delivery-mode="leave-behind"][data-theme-mode="light"], body.light-theme[data-delivery-mode="leave-behind"], body[data-delivery-mode="leave-behind"][data-theme-mode="light"]) :is(.surface-highlight, .c-eq-card.is-result, .c-exec-governing) {
+:is(:root[data-delivery-mode="leave-behind"][data-theme-mode="light"], body.light-theme[data-delivery-mode="leave-behind"], body[data-delivery-mode="leave-behind"][data-theme-mode="light"]) :is(.surface-highlight, .c-eq-card.is-result, .c-exec-governing, .c-pillar.highlight, .c-pathway-node:is(.highlight, .is-active, :last-child), .pdca-step:is(.highlight, .is-active, :last-child), .journey-stage:is(.highlight, .is-active, :last-child), .c-layer.core, .c-matrix-col-good, .c-proof-banner) {
   background: #FFFFFF !important;
+  color: var(--text-primary) !important;
   box-shadow: none !important;
   border-radius: 0 !important;
   border-left: none !important;
   border-right: none !important;
   border-bottom: 1px solid rgba(15, 23, 42, 0.16) !important;
   border-top: 2.5px solid var(--accent) !important;
+}
+:is(:root[data-delivery-mode="leave-behind"][data-theme-mode="light"], body.light-theme[data-delivery-mode="leave-behind"], body[data-delivery-mode="leave-behind"][data-theme-mode="light"]) :is(.c-proof-banner strong, .c-proof-gold, .c-proof-tag) {
+  color: var(--accent) !important;
+  border-color: var(--accent) !important;
+  background: transparent !important;
 }
 :is(:root[data-delivery-mode="leave-behind"][data-theme-mode="light"], body.light-theme[data-delivery-mode="leave-behind"], body[data-delivery-mode="leave-behind"][data-theme-mode="light"]) .stage-keynote-title {
   text-shadow: none !important;

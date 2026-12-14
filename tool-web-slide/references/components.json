@@ -174,7 +174,13 @@
         "pdca-quality-loop",
         "pdca-step",
         "patient-journey-timeline",
-        "journey-stage"
+        "journey-stage",
+        "c-proof-banner",
+        "c-proof-gold",
+        "c-hero-gradient",
+        "c-governing-sub",
+        "c-delta-pill",
+        "c-proof-tag"
       ]
     }
   },

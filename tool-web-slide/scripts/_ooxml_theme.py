@@ -127,6 +127,7 @@ def _update_font_group(dom: Any, group_el: Any, latin_face: str, ea_face: str) -
 WSGRP_RE = re.compile(r"^wsgrp_([A-Za-z0-9_-]+)__(.*)$")
 WSMETA_RE = re.compile(r"^wsmeta_(.+?)__(.*)$")
 GRAD_SPEC_RE = re.compile(r"^([0-9A-Fa-f]{6})-([0-9A-Fa-f]{6})-(\d{1,3})$")
+CPATH_SPEC_RE = re.compile(r"^(\d+),(\d+):([MLCQZ0-9,\-]+)$")
 
 
 def _find_cnvpr(el: Any) -> Any | None:
@@ -244,6 +245,167 @@ def _inject_bullet_colors_on_shape(dom: Any, sp_el: Any, spec_str: str) -> bool:
     return modified
 
 
+def _inject_cust_geom_on_shape(
+    dom: Any,
+    sp_el: Any,
+    cpath_spec: str,
+    no_fill: bool = False,
+    no_stroke: bool = False,
+) -> bool:
+    """Replace placeholder `<a:prstGeom>` with DrawingML `<a:custGeom>` in EMU coordinates."""
+    m_cp = CPATH_SPEC_RE.match(cpath_spec)
+    if not m_cp:
+        return False
+    sp_pr_list = [ch for ch in sp_el.childNodes if getattr(ch, "nodeType", 0) == 1 and ch.tagName == "p:spPr"]
+    if not sp_pr_list:
+        return False
+    sp_pr = sp_pr_list[0]
+    w_emu, h_emu, body = m_cp.group(1), m_cp.group(2), m_cp.group(3)
+    tokens = re.findall(r"[MLCQZ]|-?\d+", body)
+    if len(tokens) < 3:
+        return False
+
+    cust = dom.createElement("a:custGeom")
+    for empty_tag in ("a:avLst", "a:gdLst", "a:ahLst", "a:cxnLst"):
+        cust.appendChild(dom.createElement(empty_tag))
+    rect_el = dom.createElement("a:rect")
+    for attr_k, attr_v in (("l", "l"), ("t", "t"), ("r", "r"), ("b", "b")):
+        rect_el.setAttribute(attr_k, attr_v)
+    cust.appendChild(rect_el)
+
+    path_lst = dom.createElement("a:pathLst")
+    path_el = dom.createElement("a:path")
+    path_el.setAttribute("w", w_emu)
+    path_el.setAttribute("h", h_emu)
+    if no_fill:
+        path_el.setAttribute("fill", "none")
+    if no_stroke:
+        path_el.setAttribute("stroke", "0")
+
+    def _make_pt(xv: str, yv: str) -> Any:
+        pt = dom.createElement("a:pt")
+        pt.setAttribute("x", str(max(0, int(xv))))
+        pt.setAttribute("y", str(max(0, int(yv))))
+        return pt
+
+    idx = 0
+    emitted = 0
+    while idx < len(tokens):
+        op = tokens[idx]
+        idx += 1
+        if op in ("M", "L"):
+            if idx + 1 >= len(tokens):
+                break
+            cmd_el = dom.createElement("a:moveTo" if op == "M" else "a:lnTo")
+            cmd_el.appendChild(_make_pt(tokens[idx], tokens[idx + 1]))
+            idx += 2
+            path_el.appendChild(cmd_el)
+            emitted += 1
+        elif op == "C":
+            if idx + 5 >= len(tokens):
+                break
+            cmd_el = dom.createElement("a:cubicBezTo")
+            cmd_el.appendChild(_make_pt(tokens[idx], tokens[idx + 1]))
+            cmd_el.appendChild(_make_pt(tokens[idx + 2], tokens[idx + 3]))
+            cmd_el.appendChild(_make_pt(tokens[idx + 4], tokens[idx + 5]))
+            idx += 6
+            path_el.appendChild(cmd_el)
+            emitted += 1
+        elif op == "Q":
+            if idx + 3 >= len(tokens):
+                break
+            cmd_el = dom.createElement("a:quadBezTo")
+            cmd_el.appendChild(_make_pt(tokens[idx], tokens[idx + 1]))
+            cmd_el.appendChild(_make_pt(tokens[idx + 2], tokens[idx + 3]))
+            idx += 4
+            path_el.appendChild(cmd_el)
+            emitted += 1
+        elif op == "Z":
+            path_el.appendChild(dom.createElement("a:close"))
+            emitted += 1
+        else:
+            return False
+
+    if emitted < 2:
+        return False
+    path_lst.appendChild(path_el)
+    cust.appendChild(path_lst)
+
+    prst_nodes = [ch for ch in sp_pr.childNodes if getattr(ch, "nodeType", 0) == 1 and ch.tagName in ("a:prstGeom", "a:custGeom")]
+    if prst_nodes:
+        sp_pr.insertBefore(cust, prst_nodes[0])
+        for old_g in prst_nodes:
+            sp_pr.removeChild(old_g)
+    else:
+        xfrms = [ch for ch in sp_pr.childNodes if getattr(ch, "nodeType", 0) == 1 and ch.tagName == "a:xfrm"]
+        if xfrms and xfrms[0].nextSibling is not None:
+            sp_pr.insertBefore(cust, xfrms[0].nextSibling)
+        else:
+            sp_pr.appendChild(cust)
+
+    fill_tags = ("a:solidFill", "a:noFill", "a:gradFill", "a:blipFill", "a:pattFill", "a:grpFill")
+    post_fill_tags = ("a:ln", "a:effectLst", "a:effectDag", "a:scene3d", "a:sp3d", "a:extLst")
+    if no_fill:
+        for ch in list(sp_pr.childNodes):
+            if getattr(ch, "nodeType", 0) == 1 and ch.tagName in fill_tags:
+                sp_pr.removeChild(ch)
+        nf_el = dom.createElement("a:noFill")
+        anchor = next((ch for ch in sp_pr.childNodes if getattr(ch, "nodeType", 0) == 1 and ch.tagName in post_fill_tags), None)
+        if anchor is not None:
+            sp_pr.insertBefore(nf_el, anchor)
+        else:
+            sp_pr.appendChild(nf_el)
+
+    if no_stroke:
+        for ch in list(sp_pr.childNodes):
+            if getattr(ch, "nodeType", 0) == 1 and ch.tagName == "a:ln":
+                sp_pr.removeChild(ch)
+        ln_el = dom.createElement("a:ln")
+        ln_el.appendChild(dom.createElement("a:noFill"))
+        post_ln_tags = ("a:effectLst", "a:effectDag", "a:scene3d", "a:sp3d", "a:extLst")
+        anchor_ln = next((ch for ch in sp_pr.childNodes if getattr(ch, "nodeType", 0) == 1 and ch.tagName in post_ln_tags), None)
+        if anchor_ln is not None:
+            sp_pr.insertBefore(ln_el, anchor_ln)
+        else:
+            sp_pr.appendChild(ln_el)
+
+    return True
+
+
+def _enforce_nofill_nostroke_on_shape(dom: Any, sp_el: Any, no_fill: bool, no_stroke: bool) -> bool:
+    if not (no_fill or no_stroke):
+        return False
+    sp_pr_list = [ch for ch in sp_el.childNodes if getattr(ch, "nodeType", 0) == 1 and ch.tagName == "p:spPr"]
+    if not sp_pr_list:
+        return False
+    sp_pr = sp_pr_list[0]
+    fill_tags = ("a:solidFill", "a:noFill", "a:gradFill", "a:blipFill", "a:pattFill", "a:grpFill")
+    post_fill_tags = ("a:ln", "a:effectLst", "a:effectDag", "a:scene3d", "a:sp3d", "a:extLst")
+    if no_fill:
+        for ch in list(sp_pr.childNodes):
+            if getattr(ch, "nodeType", 0) == 1 and ch.tagName in fill_tags:
+                sp_pr.removeChild(ch)
+        nf_el = dom.createElement("a:noFill")
+        anchor = next((ch for ch in sp_pr.childNodes if getattr(ch, "nodeType", 0) == 1 and ch.tagName in post_fill_tags), None)
+        if anchor is not None:
+            sp_pr.insertBefore(nf_el, anchor)
+        else:
+            sp_pr.appendChild(nf_el)
+    if no_stroke:
+        for ch in list(sp_pr.childNodes):
+            if getattr(ch, "nodeType", 0) == 1 and ch.tagName == "a:ln":
+                sp_pr.removeChild(ch)
+        ln_el = dom.createElement("a:ln")
+        ln_el.appendChild(dom.createElement("a:noFill"))
+        post_ln_tags = ("a:effectLst", "a:effectDag", "a:scene3d", "a:sp3d", "a:extLst")
+        anchor_ln = next((ch for ch in sp_pr.childNodes if getattr(ch, "nodeType", 0) == 1 and ch.tagName in post_ln_tags), None)
+        if anchor_ln is not None:
+            sp_pr.insertBefore(ln_el, anchor_ln)
+        else:
+            sp_pr.appendChild(ln_el)
+    return True
+
+
 def _parse_shape_directives(raw_name: str) -> tuple[dict[str, str], str]:
     """Parse `wsmeta_k=v;k2=v2__CleanName` or legacy `wsgrp_<gid>__CleanName` directives."""
     m_meta = WSMETA_RE.match(raw_name)
@@ -289,6 +451,18 @@ def group_tagged_slide_shapes(dom: Any) -> bool:
                     cnv.setAttribute("name", clean_name)
                     mutated = True
                     if ch.tagName == "p:sp":
+                        nf_flag = directives.get("nofill") == "1"
+                        ns_flag = directives.get("nostroke") == "1"
+                        if "cpath" in directives:
+                            _inject_cust_geom_on_shape(
+                                dom,
+                                ch,
+                                directives["cpath"],
+                                no_fill=nf_flag,
+                                no_stroke=ns_flag,
+                            )
+                        elif nf_flag or ns_flag:
+                            _enforce_nofill_nostroke_on_shape(dom, ch, nf_flag, ns_flag)
                         if "grad" in directives:
                             gm = GRAD_SPEC_RE.match(directives["grad"])
                             if gm:

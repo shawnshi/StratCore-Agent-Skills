@@ -2,7 +2,7 @@
 name: tool-web-slide
 description: 构建、底稿保真编译（Compile）、逆向拆包编辑与审计符合 MWG 1.0 无障碍规范的单文件交互式网页演示文稿（Standalone HTML Deck），并支持旁路导出高保真可编辑 PowerPoint（.pptx）与双向活公式证据工作簿（-sources.xlsx）。融合四幕叙事弧线、双屏演讲者控制台（Presenter View）、亮场纯粹纸质印本模式、32 类参数化 SVG 图谱、证据血缘与决策红队审计、真实 DOM 几何溢出探针及独立子代理视觉找茬闭环。当用户要求制作网页 PPT、HTML 幻灯片、发布会 Keynote、战略汇报课件、将既有报告编译为课件、修改存量 HTML 课件或导出可编辑 PPTX 时触发。
 ---
-# Web Slide Builder (v4.2 Dual-Screen Stage, Paper Editorial, 32-Chart & Bidirectional XLSX Engine · DESIGN.md v2.10.0)
+# Web Slide Builder (v4.2 Dual-Screen Stage, Paper Editorial, 32-Chart & Bidirectional XLSX Engine · Winning Clinical v4.0)
 
 构建兼具麦肯锡可审计证据密度、发布会级舞台控场与 **GoogleChrome/modern-web-guidance (MWG 1.0)** 无障碍合规的单文件离线交互式网页演示文稿（Standalone HTML Deck），支持既有研究底稿零失真编译、两阶段 Ghost 故事线审批、零依赖原生 CDP DOM 溢出探测、独立子代理视觉质检，以及原生可编辑 `.pptx` 与活公式 `-sources.xlsx` 三件套联产。
 

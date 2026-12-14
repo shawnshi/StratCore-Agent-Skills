@@ -112,7 +112,7 @@ class _SlideStructureParser(HTMLParser):
 
         if self._hammer_depth > 0:
             self._hammer_depth += 1
-        elif classes & {"c-hammer-mega", "c-metric-hammer", "c-metric-hammer-sm", "kpi-value"}:
+        elif classes & {"c-hammer-mega", "c-metric-hammer", "c-metric-hammer-sm", "kpi-value", "c-kpi-value"}:
             self._hammer_depth = 1
             self._hammer_chunks = []
 
@@ -131,6 +131,11 @@ class _SlideStructureParser(HTMLParser):
                 "c-pitch-good",
                 "c-staircase-col",
                 "c-muted-item",
+                "c-pillar",
+                "c-proof-banner",
+                "c-pathway-node",
+                "pdca-step",
+                "journey-stage",
             }
         ) and "eyebrow-pill" not in classes:
             self._card_depth = 1

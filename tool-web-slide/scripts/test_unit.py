@@ -466,6 +466,76 @@ class FastArchitectureUnitTests(unittest.TestCase):
             self.assertEqual(dp_after["dp-vol"], 110)
             self.assertEqual(dp_after["dp-net"], 340)
 
+    def test_svg_projection_primitives_tspan_and_ooxml_custgeom(self) -> None:
+        sample_svg = (
+            '<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">'
+            '<rect x="20" y="20" width="240" height="120" rx="10" fill="none" stroke="var(--accent)" stroke-dasharray="6 4"/>'
+            '<ellipse cx="400" cy="80" rx="50" ry="30" fill="none" stroke="var(--accent-indigo)"/>'
+            '<polyline points="30,200 90,180 150,210" fill="none" stroke="var(--accent-rose)" stroke-dasharray="3 3"/>'
+            '<path d="M 40 320 C 140 240, 260 240, 360 300 A 40 40 0 0 1 440 300 L 440 360 L 40 360 Z" fill="var(--accent-soft)" style="opacity:0.45;"/>'
+            '<text x="140" y="70" text-anchor="middle" font-size="16" fill="var(--text-primary)">'
+            '<tspan x="140" dy="0">临床底座</tspan>'
+            '<tspan x="140" dy="22" fill="var(--accent)" font-weight="700">+48%</tspan>'
+            '</text>'
+            '</svg>'
+        )
+        elems = _deck_ir._project_svg_to_pptx_elements(sample_svg, (60.0, 140.0, 800.0, 400.0), "ut_svg_1")
+        kinds = [e["kind"] for e in elems]
+        self.assertIn("panel", kinds)
+        self.assertIn("oval", kinds)
+        self.assertIn("line", kinds)
+        self.assertIn("cust_path", kinds)
+        self.assertIn("text", kinds)
+
+        hollow_rect = next(e for e in elems if e["kind"] == "panel")
+        self.assertTrue(hollow_rect["noFill"])
+        self.assertEqual(hollow_rect.get("dash"), "6 4")
+
+        hollow_oval = next(e for e in elems if e["kind"] == "oval")
+        self.assertTrue(hollow_oval["noFill"])
+        self.assertEqual(hollow_oval["borderRole"], "accent3")
+
+        cust_p = next(e for e in elems if e["kind"] == "cust_path")
+        self.assertFalse(cust_p["noFill"])
+        self.assertTrue(cust_p["noStroke"])
+        cmd_ops = [c[0] for c in cust_p["cmds"]]
+        self.assertIn("C", cmd_ops)
+        self.assertIn("Z", cmd_ops)
+
+        txt_el = next(e for e in elems if e["kind"] == "text")
+        self.assertEqual(len(txt_el["runs"]), 2)
+        self.assertTrue(txt_el["runs"][0]["breakAfter"])
+        self.assertEqual(txt_el["runs"][1]["colorRole"], "accent1")
+        self.assertTrue(txt_el["runs"][1]["bold"])
+
+        # Verify _ooxml_theme custGeom + noFill + noStroke + grpSp XML injection
+        raw_slide_xml = (
+            b'<?xml version="1.0" encoding="UTF-8"?>'
+            b'<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+            b'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'
+            b'<p:cSld><p:spTree>'
+            b'<p:sp><p:nvSpPr><p:cNvPr id="10" name="wsmeta_grp=g1;cpath=914400,457200:M0,457200C300000,0,600000,0,914400,457200Z;nostroke=1__CustPath 1"/>'
+            b'<p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
+            b'<p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="914400" cy="457200"/></a:xfrm>'
+            b'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="accent1"/></a:solidFill>'
+            b'<a:ln w="12700"><a:solidFill><a:schemeClr val="tx2"/></a:solidFill></a:ln></p:spPr></p:sp>'
+            b'<p:sp><p:nvSpPr><p:cNvPr id="11" name="wsmeta_grp=g1;nofill=1__Panel 2"/>'
+            b'<p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
+            b'<p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="914400" cy="457200"/></a:xfrm>'
+            b'<a:prstGeom prst="roundRect"><a:avLst/></a:prstGeom>'
+            b'<a:ln w="12700"><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></a:ln></p:spPr></p:sp>'
+            b'</p:spTree></p:cSld></p:sld>'
+        )
+        dom = _ooxml_theme.parse_safe_ooxml_xml(raw_slide_xml, "slide1.xml")
+        self.assertTrue(_ooxml_theme.group_tagged_slide_shapes(dom))
+        out_xml = dom.toxml(encoding="utf-8").decode("utf-8")
+        self.assertIn("<a:custGeom>", out_xml)
+        self.assertIn("<a:cubicBezTo>", out_xml)
+        self.assertIn("<a:close/>", out_xml)
+        self.assertIn("<p:grpSp>", out_xml)
+        self.assertIn("<a:ln><a:noFill/></a:ln>", out_xml)
+        self.assertNotIn("wsmeta_", out_xml)
+
 
 def load_fast_suite() -> unittest.TestSuite:
     suite = unittest.TestSuite()

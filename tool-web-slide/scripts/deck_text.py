@@ -226,9 +226,10 @@ class SlideTextExtractor(HTMLParser):
             self._cur_block_kind = tag_l
             self._cur_block_depth = 1
         elif tag_l == "div" and classes & {
-            "kpi-value", "kpi-label", "kpi-sub", "c-hammer-mega", "c-metric-hammer",
-            "c-metric-hammer-sm", "item-title", "item-desc", "bento-cell", "c-demo-step",
-            "card-title", "card-body",
+            "kpi-value", "kpi-label", "kpi-sub", "c-kpi-value", "c-kpi-label", "c-delta-pill",
+            "c-hammer-mega", "c-metric-hammer", "c-metric-hammer-sm", "item-title", "item-desc",
+            "bento-cell", "c-demo-step", "card-title", "card-body",
+            "c-governing-sub", "c-pillar-title", "c-pillar-body", "c-proof-banner",
         } and self._cur_block_kind not in ("eyebrow", "source"):
             self._flush_block()
             self._cur_block_kind = "div"

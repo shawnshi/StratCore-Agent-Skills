@@ -269,35 +269,265 @@ async function extractHybridSlide(slideIndex, isSingleDocSlide, enableDebox) {
     }
   }
 
-  async function rasterizeSvg(svgEl, box, cs) {
+  async function rasterizeSvg(svgEl, box, cs, stripText = false) {
     const clone = svgEl.cloneNode(true);
     const compColor = cs.color || '#000000';
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    if (!clone.getAttribute('width')) clone.setAttribute('width', String(Math.max(1, box.w)));
-    if (!clone.getAttribute('height')) clone.setAttribute('height', String(Math.max(1, box.h)));
-    clone.removeAttribute('style');
-    for (const node of [clone, ...clone.querySelectorAll('*')]) {
+    clone.setAttribute('width', String(Math.max(1, Math.round(box.w))));
+    clone.setAttribute('height', String(Math.max(1, Math.round(box.h))));
+    if (!clone.getAttribute('viewBox')) {
+      clone.setAttribute('viewBox', `0 0 ${Math.max(1, box.w)} ${Math.max(1, box.h)}`);
+    }
+    const svgProps = [
+      'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity',
+      'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
+      'opacity', 'stop-color', 'stop-opacity', 'color', 'display', 'visibility',
+    ];
+    const foProps = [
+      'background-color', 'background-image', 'border-top', 'border-right', 'border-bottom', 'border-left',
+      'border-radius', 'box-shadow', 'padding', 'margin', 'display', 'flex-direction',
+      'align-items', 'justify-content', 'width', 'height', 'box-sizing', 'opacity', 'visibility',
+    ];
+    const normalizeUrlRef = (val) => {
+      const m = String(val || '').match(/url\([^)]*(#[A-Za-z0-9_.:-]+)[^)]*\)/);
+      return m ? `url(${m[1]})` : null;
+    };
+    const origNodes = [svgEl, ...svgEl.querySelectorAll('*')];
+    const cloneNodes = [clone, ...clone.querySelectorAll('*')];
+    for (let ni = 0; ni < origNodes.length && ni < cloneNodes.length; ni++) {
+      const o = origNodes[ni];
+      const c = cloneNodes[ni];
+      if (!o || !c) continue;
       for (const attr of ['stroke', 'fill', 'color']) {
-        if (node.getAttribute(attr) === 'currentColor') {
-          node.setAttribute(attr, compColor);
+        if (c.getAttribute(attr) === 'currentColor') {
+          c.setAttribute(attr, compColor);
         }
       }
+      if (!c.style) continue;
+      const ocs = getComputedStyle(o);
+      const inFo = Boolean(o.closest('foreignObject'));
+      const props = inFo ? foProps : svgProps;
+      for (const p of props) {
+        const rawA = o.getAttribute(p) || '';
+        if (rawA.includes('url(')) {
+          const loc = normalizeUrlRef(rawA);
+          if (loc) c.setAttribute(p, loc);
+          continue;
+        }
+        const cv = ocs.getPropertyValue(p);
+        if (!cv) continue;
+        if (cv.includes('url(') && !inFo) {
+          const loc = normalizeUrlRef(cv);
+          if (loc) c.style.setProperty(p, loc);
+          continue;
+        }
+        c.style.setProperty(p, cv);
+      }
+    }
+    clone.style.margin = '0';
+    clone.style.transform = 'none';
+    if (stripText) {
+      clone.querySelectorAll('text').forEach(tn => {
+        if (!tn.closest('defs, marker')) tn.remove();
+      });
+      clone.querySelectorAll('foreignObject, foreignObject *').forEach(fn => {
+        if (fn.style) {
+          fn.style.setProperty('color', 'transparent', 'important');
+          fn.style.setProperty('text-shadow', 'none', 'important');
+          fn.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
+        }
+      });
     }
     const xml = new XMLSerializer().serializeToString(clone);
     const svgUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
     return await new Promise((resolve) => {
+      let settled = false;
+      const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+      const timer = setTimeout(() => done(null), 2500);
       const img = new Image();
       img.onload = () => {
-        const scale = 3;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(4, Math.round(box.w * scale));
-        canvas.height = Math.max(4, Math.round(box.h * scale));
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/png'));
+        clearTimeout(timer);
+        try {
+          const scale = Math.min(3.0, Math.max(2.0, 2200 / Math.max(box.w, box.h, 1)));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(4, Math.round(box.w * scale));
+          canvas.height = Math.max(4, Math.round(box.h * scale));
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          if (stripText) {
+            const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let anyAlpha = false;
+            for (let pi = 3; pi < px.length; pi += 16) {
+              if (px[pi] >= 6) { anyAlpha = true; break; }
+            }
+            if (!anyAlpha) {
+              done('__EMPTY_UNDERLAY__');
+              return;
+            }
+          }
+          done(canvas.toDataURL('image/png'));
+        } catch (_) {
+          done(null);
+        }
       };
-      img.onerror = () => resolve(null);
+      img.onerror = () => {
+        clearTimeout(timer);
+        done(null);
+      };
       img.src = svgUri;
     });
+  }
+
+  function extractHybridSvgOverlayTexts(svgEl) {
+    const out = [];
+    const svgCtm = (typeof svgEl.getScreenCTM === 'function' && svgEl.getScreenCTM()) || null;
+    for (const tn of svgEl.querySelectorAll('text')) {
+      if (tn.closest('defs, marker, clipPath, mask') || !isVis(tn)) continue;
+      const tBox = rectRel(tn);
+      if (tBox.w < 1 || tBox.h < 1) continue;
+      const tcs = getComputedStyle(tn);
+      const ctm = (typeof tn.getScreenCTM === 'function' && tn.getScreenCTM()) || svgCtm;
+      const ctmScale = ctm ? Math.max(0.1, Math.hypot(ctm.a, ctm.b) / Math.max(0.1, scaleX)) : 1;
+      const anchor = tn.getAttribute('text-anchor') || tcs.textAnchor || 'start';
+      const align = anchor === 'middle' ? 'center' : (anchor === 'end' ? 'right' : 'left');
+      const tspans = Array.from(tn.querySelectorAll('tspan'));
+      const paras = [];
+      let curRuns = [];
+
+      const flushPara = () => {
+        const valid = curRuns.filter(r => r.text.trim().length > 0);
+        if (valid.length > 0) {
+          valid[0].text = valid[0].text.replace(/^\s+/, '');
+          valid[valid.length - 1].text = valid[valid.length - 1].text.replace(/\s+$/, '');
+          paras.push({ align, bullet: false, paraSpaceAfterPt: 0, runs: valid });
+        }
+        curRuns = [];
+      };
+
+      const makeRun = (rawTxt, styleNode, scs) => {
+        const cleaned = (rawTxt || '').replace(/[ \t\r\n]+/g, ' ');
+        if (!cleaned.trim()) return null;
+        const rawFs = parseFloat(scs.fontSize || styleNode.getAttribute('font-size') || '0');
+        const fsPx = rawFs > 0 ? Math.max(10, rawFs * ctmScale) : Math.max(10, tBox.h * 0.82);
+        const col = parseRgba(scs.fill && !scs.fill.includes('url(') ? scs.fill : (styleNode.getAttribute('fill') || tcs.fill || tcs.color));
+        return {
+          text: cleaned,
+          fontFace: mapFontFace(scs.fontFamily, cleaned),
+          fontSizePx: fsPx,
+          color: col.hex || '222222',
+          bold: isBoldWeight(scs.fontWeight || styleNode.getAttribute('font-weight')),
+          italic: scs.fontStyle === 'italic',
+        };
+      };
+
+      if (tspans.length === 0) {
+        const r = makeRun(tn.textContent || '', tn, tcs);
+        if (r) curRuns.push(r);
+        flushPara();
+      } else {
+        let prevTop = null, prevBot = null;
+        let prevY = tn.getAttribute('y');
+        for (const ch of tn.childNodes) {
+          if (ch.nodeType === 3) {
+            const r = makeRun(ch.nodeValue || '', tn, tcs);
+            if (r) curRuns.push(r);
+          } else if (ch.nodeType === 1 && ch.tagName.toLowerCase() === 'tspan') {
+            if (!isVis(ch)) continue;
+            const scs = getComputedStyle(ch);
+            const sb = rectRel(ch);
+            const dyAttr = ch.getAttribute('dy');
+            const yAttr = ch.getAttribute('y');
+            const dyVal = dyAttr ? parseFloat(dyAttr) : 0;
+            const isNewLine = curRuns.length > 0 && (
+              (Number.isFinite(dyVal) && Math.abs(dyVal) > 1.5) ||
+              (yAttr !== null && prevY !== null && Math.abs(parseFloat(yAttr) - parseFloat(prevY)) > 2) ||
+              (prevTop !== null && prevBot !== null && sb.h > 1 && sb.y >= prevTop + (prevBot - prevTop) * 0.55)
+            );
+            if (isNewLine) flushPara();
+            if (yAttr !== null) prevY = yAttr;
+            if (sb.h > 1) { prevTop = sb.y; prevBot = sb.y + sb.h; }
+            const r = makeRun(ch.textContent || '', ch, scs);
+            if (r) curRuns.push(r);
+          }
+        }
+        flushPara();
+      }
+
+      if (paras.length === 0) continue;
+      const padW = Math.max(14, tBox.w * 0.14);
+      const tx = align === 'center' ? Math.max(0, tBox.x - padW / 2) : (align === 'right' ? Math.max(0, tBox.x - padW) : Math.max(0, tBox.x));
+      const th = tBox.h + (paras.length > 1 ? 6 : 3);
+      out.push({
+        kind: 'text',
+        x: tx,
+        y: Math.max(0, tBox.y - 1),
+        w: Math.min(logicalW - tx, tBox.w + padW),
+        h: th,
+        rawX: tBox.x,
+        rawW: tBox.w,
+        tightLeft: tBox.x,
+        tightRight: tBox.x + tBox.w,
+        tightTop: tBox.y,
+        tightBot: tBox.y + tBox.h,
+        align,
+        valign: paras.length > 1 ? 'top' : 'middle',
+        isSingleLine: paras.length === 1,
+        isSvgOverlay: true,
+        paddingPx: [0, 0, 0, 0],
+        paragraphs: paras,
+        groupId: null,
+      });
+    }
+
+    for (const fo of svgEl.querySelectorAll('foreignObject')) {
+      if (fo.closest('defs, marker, clipPath, mask') || !isVis(fo)) continue;
+      const leafCands = Array.from(fo.querySelectorAll('*')).filter(el => isVis(el) && canUnifyTextContainer(el) && !el.parentElement.closest('foreignObject *') || (isVis(el) && canUnifyTextContainer(el) && el.children.length === 0));
+      const targets = [];
+      if (canUnifyTextContainer(fo)) {
+        targets.push(fo);
+      } else {
+        for (const d of fo.querySelectorAll('*')) {
+          if (!isVis(d)) continue;
+          if (targets.some(anc => anc.contains(d))) continue;
+          if (canUnifyTextContainer(d)) targets.push(d);
+        }
+      }
+      for (const blk of (targets.length ? targets : leafCands)) {
+        const bBox = rectRel(blk);
+        if (bBox.w < 2 || bBox.h < 2) continue;
+        const tItems = buildTextOrCardText(blk, bBox, getComputedStyle(blk), false, null);
+        for (const ti of tItems) {
+          ti.isSvgOverlay = true;
+          out.push(ti);
+        }
+      }
+    }
+
+    for (let i = 0; i < out.length; i++) {
+      const a = out[i];
+      for (let j = i + 1; j < out.length; j++) {
+        const b = out[j];
+        let ix = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        let iy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        if (ix <= 3.5 || iy <= 3.5) continue;
+        let minA = Math.max(1, Math.min(a.w * a.h, b.w * b.h));
+        if ((ix * iy) / minA <= 0.30) continue;
+        for (const t of [a, b]) {
+          if (t.rawW && t.w > t.rawW + 4) {
+            t.w = t.rawW + 4;
+            t.x = t.align === 'center' ? Math.max(0, t.rawX - 2) : (t.align === 'right' ? Math.max(0, t.rawX - 4) : t.rawX);
+          }
+        }
+        ix = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        iy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        minA = Math.max(1, Math.min(a.w * a.h, b.w * b.h));
+        if (ix > 3.5 && iy > 3.5 && (ix * iy) / minA > 0.30) {
+          if (a.y < b.y && b.y - a.y >= 8) a.h = Math.max(8, b.y - a.y - 1);
+          else if (b.y < a.y && a.y - b.y >= 8) b.h = Math.max(8, a.y - b.y - 1);
+        }
+      }
+    }
+    return out;
   }
 
   function trySimpleLineSvg(svgEl, box) {
@@ -1028,9 +1258,31 @@ async function extractHybridSlide(slideIndex, isSingleDocSlide, enableDebox) {
         lineItem.groupId = activeGroupId || null;
         items.push(lineItem);
       } else {
-        const pngUri = await rasterizeSvg(el, box, cs);
-        if (pngUri) {
-          items.push({ kind: 'image', x: box.x, y: box.y, w: box.w, h: box.h, dataUri: pngUri, groupId: activeGroupId || null });
+        const overlayTexts = (box.w >= 24 && box.h >= 18) ? extractHybridSvgOverlayTexts(el) : [];
+        const pngUri = await rasterizeSvg(el, box, cs, overlayTexts.length > 0);
+        if (overlayTexts.length > 0 && pngUri) {
+          const hasUnderlay = pngUri !== '__EMPTY_UNDERLAY__';
+          const hybGrp = hasUnderlay ? (activeGroupId || `dbx_svg_${++grpSeq}`) : (activeGroupId || null);
+          if (hasUnderlay) {
+            items.push({
+              kind: 'image',
+              x: box.x, y: box.y, w: box.w, h: box.h,
+              dataUri: pngUri,
+              isSvgUnderlay: true,
+              groupId: hybGrp,
+            });
+          }
+          for (const ot of overlayTexts) {
+            ot.groupId = hybGrp;
+            items.push(ot);
+          }
+        } else {
+          const fallbackUri = (pngUri && pngUri !== '__EMPTY_UNDERLAY__')
+            ? pngUri
+            : await rasterizeSvg(el, box, cs, false);
+          if (fallbackUri && fallbackUri !== '__EMPTY_UNDERLAY__') {
+            items.push({ kind: 'image', x: box.x, y: box.y, w: box.w, h: box.h, dataUri: fallbackUri, groupId: activeGroupId || null });
+          }
         }
       }
       return;
@@ -2639,7 +2891,7 @@ async function extractHybridSlide(slideIndex, isSingleDocSlide, enableDebox) {
       for (let j = 0; j < items.length; j++) {
         if (i === j || consumed.has(j)) continue;
         const other = items[j];
-        if (other.kind === 'shape' || other.kind === 'card_text' || other.kind === 'hybrid_table') {
+        if (other.kind === 'shape' || other.kind === 'card_text' || other.kind === 'hybrid_table' || other.isSvgUnderlay) {
           if (other.w >= 3 && other.h >= 3) {
             const strictlyInside = (
               other.x >= sh.x - 2 && other.y >= sh.y - 2 &&
@@ -2662,7 +2914,7 @@ async function extractHybridSlide(slideIndex, isSingleDocSlide, enableDebox) {
       for (let j = i + 1; j < items.length; j++) {
         if (consumed.has(j)) continue;
         const it = items[j];
-        if (it.kind === 'text' && !it.isVerticalNarrow) {
+        if (it.kind === 'text' && !it.isVerticalNarrow && !it.isSvgOverlay) {
           const cx = (it.tightLeft + it.tightRight) / 2;
           const cy = (it.tightTop + it.tightBot) / 2;
           if (cx >= sh.x - 2 && cx <= sh.x + sh.w + 2 && cy >= sh.y - 2 && cy <= sh.y + sh.h + 2) {

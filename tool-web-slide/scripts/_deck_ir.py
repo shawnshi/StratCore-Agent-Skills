@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import copy
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -1230,68 +1231,247 @@ def _svg_color_role(attr_val: str, fallback: str) -> str:
         return "tx2"
     if "on-color" in s or "btn-contrast" in s:
         return "bg1"
+    if "svg-card" in s or "svg-elevated" in s or "svg-surface" in s:
+        return "bg2"
+    if "text-primary" in s or "text-secondary" in s:
+        return "tx1"
     return fallback
+
+
+def _is_svg_none(val: str | None) -> bool:
+    s = str(val or "").strip().lower()
+    return s in ("", "none", "transparent")
+
+
+def _parse_svg_dash(node: ET.Element) -> str | None:
+    da = str(node.attrib.get("stroke-dasharray") or "").strip()
+    if not da or da in ("none", "0", "0px"):
+        return None
+    return da
+
+
+def _svg_arc_to_cubic(
+    x1: float, y1: float, rx_in: float, ry_in: float, phi_deg: float, fa: int, fs: int, x2: float, y2: float
+) -> list[tuple[str, list[float]]]:
+    if (abs(x1 - x2) < 1e-5 and abs(y1 - y2) < 1e-5) or rx_in <= 0 or ry_in <= 0:
+        return [("L", [x2, y2])]
+    rx, ry = abs(rx_in), abs(ry_in)
+    phi = math.radians(phi_deg % 360.0)
+    cos_p, sin_p = math.cos(phi), math.sin(phi)
+    dx2, dy2 = (x1 - x2) / 2.0, (y1 - y2) / 2.0
+    x1p = cos_p * dx2 + sin_p * dy2
+    y1p = -sin_p * dx2 + cos_p * dy2
+    lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
+    if lam > 1.0:
+        s = math.sqrt(lam)
+        rx *= s
+        ry *= s
+    rx2, ry2, x1p2, y1p2 = rx * rx, ry * ry, x1p * x1p, y1p * y1p
+    num = max(0.0, rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2)
+    den = rx2 * y1p2 + ry2 * x1p2
+    coef = (-1.0 if fa == fs else 1.0) * math.sqrt(num / den if den > 1e-9 else 0.0)
+    cxp = coef * ((rx * y1p) / ry)
+    cyp = coef * (-(ry * x1p) / rx)
+    cx = cos_p * cxp - sin_p * cyp + (x1 + x2) / 2.0
+    cy = sin_p * cxp + cos_p * cyp + (y1 + y2) / 2.0
+
+    def _ang(ux: float, uy: float, vx: float, vy: float) -> float:
+        dot = ux * vx + uy * vy
+        ln = math.hypot(ux, uy) * math.hypot(vx, vy)
+        a = math.acos(max(-1.0, min(1.0, dot / ln if ln > 1e-9 else 1.0)))
+        return -a if (ux * vy - uy * vx) < 0 else a
+
+    ux, uy = (x1p - cxp) / rx, (y1p - cyp) / ry
+    vx, vy = (-x1p - cxp) / rx, (-y1p - cyp) / ry
+    theta1 = _ang(1.0, 0.0, ux, uy)
+    d_theta = _ang(ux, uy, vx, vy)
+    if not fs and d_theta > 0:
+        d_theta -= 2.0 * math.pi
+    elif fs and d_theta < 0:
+        d_theta += 2.0 * math.pi
+    segs = max(1, int(math.ceil(abs(d_theta) / (math.pi / 2.0))))
+    delta = d_theta / segs
+    alpha = (4.0 / 3.0) * math.tan(delta / 4.0)
+    out: list[tuple[str, list[float]]] = []
+    for k in range(segs):
+        t1 = theta1 + k * delta
+        t2 = t1 + delta
+        c1, s1 = math.cos(t1), math.sin(t1)
+        c2, s2 = math.cos(t2), math.sin(t2)
+
+        def _mp(px: float, py: float) -> tuple[float, float]:
+            return (cos_p * rx * px - sin_p * ry * py + cx, sin_p * rx * px + cos_p * ry * py + cy)
+
+        p1 = _mp(c1 - alpha * s1, s1 + alpha * c1)
+        p2 = _mp(c2 + alpha * s2, s2 - alpha * c2)
+        p = _mp(c2, s2)
+        out.append(("C", [p1[0], p1[1], p2[0], p2[1], p[0], p[1]]))
+    return out
+
+
+def _parse_svg_path_commands(d_str: str) -> list[tuple[str, list[float]]] | None:
+    """Normalize SVG `<path d='...'>` into absolute `M`, `L`, `C`, `Q`, `Z` commands."""
+    if not d_str:
+        return None
+    tokens = re.findall(r"[MLHVCSQTAZmlhvcsqtaz]|[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?", d_str)
+    if len(tokens) < 3:
+        return None
+    cmds: list[tuple[str, list[float]]] = []
+    cx, cy = 0.0, 0.0
+    sx0, sy0 = 0.0, 0.0
+    last_c2x, last_c2y = 0.0, 0.0
+    last_qx, last_qy = 0.0, 0.0
+    prev_cmd = ""
+    cmd = ""
+    i = 0
+
+    def _has_nums(n: int) -> bool:
+        return i + n <= len(tokens) and all(not re.fullmatch(r"[A-Za-z]", tokens[i + k]) for k in range(n))
+
+    while i < len(tokens):
+        tk = tokens[i]
+        if re.fullmatch(r"[MLHVCSQTAZmlhvcsqtaz]", tk):
+            cmd = tk
+            i += 1
+            if cmd in ("Z", "z"):
+                cmds.append(("Z", []))
+                cx, cy = sx0, sy0
+                prev_cmd = "Z"
+                continue
+        if cmd in ("M", "m"):
+            if not _has_nums(2):
+                break
+            nx, ny = float(tokens[i]), float(tokens[i + 1])
+            i += 2
+            if cmd == "m":
+                cx += nx
+                cy += ny
+            else:
+                cx, cy = nx, ny
+            sx0, sy0 = cx, cy
+            cmds.append(("M", [cx, cy]))
+            prev_cmd = cmd
+            cmd = "l" if cmd == "m" else "L"
+        elif cmd in ("L", "l"):
+            if not _has_nums(2):
+                break
+            nx, ny = float(tokens[i]), float(tokens[i + 1])
+            i += 2
+            cx = cx + nx if cmd == "l" else nx
+            cy = cy + ny if cmd == "l" else ny
+            cmds.append(("L", [cx, cy]))
+            prev_cmd = cmd
+        elif cmd in ("H", "h"):
+            if not _has_nums(1):
+                break
+            nx = float(tokens[i])
+            i += 1
+            cx = cx + nx if cmd == "h" else nx
+            cmds.append(("L", [cx, cy]))
+            prev_cmd = cmd
+        elif cmd in ("V", "v"):
+            if not _has_nums(1):
+                break
+            ny = float(tokens[i])
+            i += 1
+            cy = cy + ny if cmd == "v" else ny
+            cmds.append(("L", [cx, cy]))
+            prev_cmd = cmd
+        elif cmd in ("C", "c"):
+            if not _has_nums(6):
+                break
+            vals = [float(tokens[i + k]) for k in range(6)]
+            i += 6
+            if cmd == "c":
+                x1, y1 = cx + vals[0], cy + vals[1]
+                x2, y2 = cx + vals[2], cy + vals[3]
+                x, y = cx + vals[4], cy + vals[5]
+            else:
+                x1, y1, x2, y2, x, y = vals
+            cmds.append(("C", [x1, y1, x2, y2, x, y]))
+            last_c2x, last_c2y = x2, y2
+            cx, cy = x, y
+            prev_cmd = cmd
+        elif cmd in ("S", "s"):
+            if not _has_nums(4):
+                break
+            vals = [float(tokens[i + k]) for k in range(4)]
+            i += 4
+            if prev_cmd in ("C", "c", "S", "s"):
+                x1, y1 = 2 * cx - last_c2x, 2 * cy - last_c2y
+            else:
+                x1, y1 = cx, cy
+            if cmd == "s":
+                x2, y2 = cx + vals[0], cy + vals[1]
+                x, y = cx + vals[2], cy + vals[3]
+            else:
+                x2, y2, x, y = vals
+            cmds.append(("C", [x1, y1, x2, y2, x, y]))
+            last_c2x, last_c2y = x2, y2
+            cx, cy = x, y
+            prev_cmd = cmd
+        elif cmd in ("Q", "q"):
+            if not _has_nums(4):
+                break
+            vals = [float(tokens[i + k]) for k in range(4)]
+            i += 4
+            if cmd == "q":
+                qx, qy = cx + vals[0], cy + vals[1]
+                x, y = cx + vals[2], cy + vals[3]
+            else:
+                qx, qy, x, y = vals
+            cmds.append(("Q", [qx, qy, x, y]))
+            last_qx, last_qy = qx, qy
+            cx, cy = x, y
+            prev_cmd = cmd
+        elif cmd in ("T", "t"):
+            if not _has_nums(2):
+                break
+            vals = [float(tokens[i]), float(tokens[i + 1])]
+            i += 2
+            if prev_cmd in ("Q", "q", "T", "t"):
+                qx, qy = 2 * cx - last_qx, 2 * cy - last_qy
+            else:
+                qx, qy = cx, cy
+            x = cx + vals[0] if cmd == "t" else vals[0]
+            y = cy + vals[1] if cmd == "t" else vals[1]
+            cmds.append(("Q", [qx, qy, x, y]))
+            last_qx, last_qy = qx, qy
+            cx, cy = x, y
+            prev_cmd = cmd
+        elif cmd in ("A", "a"):
+            if not _has_nums(7):
+                break
+            vals = [float(tokens[i + k]) for k in range(7)]
+            i += 7
+            x = cx + vals[5] if cmd == "a" else vals[5]
+            y = cy + vals[6] if cmd == "a" else vals[6]
+            for seg in _svg_arc_to_cubic(cx, cy, vals[0], vals[1], vals[2], int(vals[3] != 0), int(vals[4] != 0), x, y):
+                cmds.append(seg)
+            cx, cy = x, y
+            prev_cmd = cmd
+        else:
+            break
+    return cmds if len(cmds) >= 2 else None
 
 
 def _parse_svg_polyline_d(d_str: str) -> list[tuple[float, float]] | None:
     if not d_str or re.search(r"[CQSTA]", d_str, re.IGNORECASE):
         return None
-    tokens = re.findall(r"[MLHVZmlhvz]|[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?", d_str)
-    if len(tokens) < 3:
+    cmds = _parse_svg_path_commands(d_str)
+    if not cmds:
         return None
     pts: list[tuple[float, float]] = []
-    cx, cy = 0.0, 0.0
-    cmd = ""
-    i = 0
-    while i < len(tokens):
-        tk = tokens[i]
-        if re.fullmatch(r"[MLHVZmlhvz]", tk):
-            cmd = tk
-            i += 1
-            if cmd in ("Z", "z"):
-                if pts:
-                    pts.append(pts[0])
-                continue
-        if cmd in ("M", "L"):
-            if i + 1 >= len(tokens):
-                break
-            cx, cy = float(tokens[i]), float(tokens[i + 1])
-            i += 2
-            pts.append((cx, cy))
-            if cmd == "M":
-                cmd = "L"
-        elif cmd in ("m", "l"):
-            if i + 1 >= len(tokens):
-                break
-            cx += float(tokens[i])
-            cy += float(tokens[i + 1])
-            i += 2
-            pts.append((cx, cy))
-            if cmd == "m":
-                cmd = "l"
-        elif cmd == "H":
-            cx = float(tokens[i])
-            i += 1
-            pts.append((cx, cy))
-        elif cmd == "h":
-            cx += float(tokens[i])
-            i += 1
-            pts.append((cx, cy))
-        elif cmd == "V":
-            cy = float(tokens[i])
-            i += 1
-            pts.append((cx, cy))
-        elif cmd == "v":
-            cy += float(tokens[i])
-            i += 1
-            pts.append((cx, cy))
-        else:
-            return None
+    for op, args in cmds:
+        if op in ("M", "L") and len(args) == 2:
+            pts.append((args[0], args[1]))
+        elif op == "Z" and pts:
+            pts.append(pts[0])
     return pts if len(pts) >= 2 else None
 
 
 def _project_svg_to_pptx_elements(svg_markup: str, rect: tuple[float, float, float, float], group_id: str) -> list[dict[str, Any]]:
-    """Project parametric SVG primitives (`rect/circle/polygon/line/path/text`) into editable OOXML shapes without a browser."""
+    """Project parametric SVG primitives (`rect/circle/ellipse/polyline/polygon/line/path/text`) into editable OOXML shapes without a browser."""
     bx, by, bw, bh = rect
     try:
         root = ET.fromstring(svg_markup)
@@ -1315,7 +1495,7 @@ def _project_svg_to_pptx_elements(svg_markup: str, rect: tuple[float, float, flo
 
     def _walk_svg(node: ET.Element, tx_off: float = 0.0, ty_off: float = 0.0) -> None:
         tag = node.tag.split("}")[-1].lower()
-        if tag in ("defs", "marker", "style", "clippath", "lineargradient"):
+        if tag in ("defs", "marker", "style", "clippath", "mask", "lineargradient", "radialgradient"):
             return
         tr = node.attrib.get("transform", "")
         tm = re.search(r"translate\(\s*([-+]?\d*\.?\d+)(?:[\s,]+([-+]?\d*\.?\d+))?\s*\)", tr)
@@ -1324,42 +1504,96 @@ def _project_svg_to_pptx_elements(svg_markup: str, rect: tuple[float, float, flo
 
         if tag == "rect":
             fill_a = node.attrib.get("fill", "")
-            if fill_a not in ("none", "transparent"):
+            stroke_a = node.attrib.get("stroke", "")
+            no_fill = _is_svg_none(fill_a) if "fill" in node.attrib else False
+            no_stroke = _is_svg_none(stroke_a)
+            if not (no_fill and no_stroke):
                 rw = float(node.attrib.get("width") or 0) * sx
                 rh = float(node.attrib.get("height") or 0) * sy
                 if rw >= 4 and rh >= 3:
                     rx = _map_x(float(node.attrib.get("x") or 0) + cur_tx)
                     ry = _map_y(float(node.attrib.get("y") or 0) + cur_ty)
                     f_role = _svg_color_role(fill_a, "bg2")
-                    b_role = _svg_color_role(node.attrib.get("stroke", ""), "tx2" if f_role == "bg2" else f_role)
-                    elems.append({
+                    b_role = _svg_color_role(stroke_a, "tx2" if (no_fill or f_role == "bg2") else f_role)
+                    raw_rx = float(node.attrib.get("rx") or node.attrib.get("ry") or 0)
+                    item: dict[str, Any] = {
                         "kind": "panel",
                         "x": rx, "y": ry, "w": rw, "h": rh,
-                        "radiusPx": float(node.attrib.get("rx") or 6) * min(sx, sy),
+                        "radiusPx": raw_rx * min(sx, sy),
+                        "noFill": no_fill,
                         "fillRole": f_role,
+                        "noStroke": no_stroke and not no_fill and "stroke" in node.attrib and stroke_a == "none",
                         "borderRole": b_role,
-                        "isHighlight": f_role != "bg2",
+                        "strokeWidthPx": float(node.attrib.get("stroke-width") or 1.2),
+                        "isHighlight": (not no_fill and f_role != "bg2") or (not no_stroke and b_role != "tx2"),
                         "groupId": group_id,
-                    })
-        elif tag == "circle":
+                    }
+                    dash = _parse_svg_dash(node)
+                    if dash:
+                        item["dash"] = dash
+                    elems.append(item)
+        elif tag in ("circle", "ellipse"):
             fill_a = node.attrib.get("fill", "")
-            rad = float(node.attrib.get("r") or 0)
-            if fill_a not in ("none", "transparent") and rad * min(sx, sy) >= 2.5:
+            stroke_a = node.attrib.get("stroke", "")
+            no_fill = _is_svg_none(fill_a) if "fill" in node.attrib else False
+            no_stroke = _is_svg_none(stroke_a)
+            if tag == "circle":
+                rad_x = rad_y = float(node.attrib.get("r") or 0)
+            else:
+                rad_x = float(node.attrib.get("rx") or 0)
+                rad_y = float(node.attrib.get("ry") or 0)
+            if not (no_fill and no_stroke) and min(rad_x * sx, rad_y * sy) >= 2.5:
                 cx = _map_x(float(node.attrib.get("cx") or 0) + cur_tx)
                 cy = _map_y(float(node.attrib.get("cy") or 0) + cur_ty)
-                rw, rh = rad * 2 * sx, rad * 2 * sy
+                rw, rh = rad_x * 2 * sx, rad_y * 2 * sy
                 f_role = _svg_color_role(fill_a, "accent1")
-                elems.append({
+                b_role = _svg_color_role(stroke_a, "accent1" if no_fill else f_role)
+                item = {
                     "kind": "oval",
                     "x": cx - rw / 2, "y": cy - rh / 2, "w": rw, "h": rh,
+                    "noFill": no_fill,
                     "fillRole": f_role,
-                    "borderRole": _svg_color_role(node.attrib.get("stroke", ""), f_role),
+                    "noStroke": no_stroke and not no_fill and stroke_a == "none",
+                    "borderRole": b_role,
+                    "strokeWidthPx": float(node.attrib.get("stroke-width") or 1.2),
                     "groupId": group_id,
-                })
+                }
+                dash = _parse_svg_dash(node)
+                if dash:
+                    item["dash"] = dash
+                elems.append(item)
+        elif tag == "polyline":
+            stroke_a = node.attrib.get("stroke", "")
+            if not _is_svg_none(stroke_a):
+                nums = [float(v) for v in re.findall(r"[-+]?\d*\.?\d+", node.attrib.get("points", ""))]
+                if len(nums) >= 4:
+                    pts_pl = [(_map_x(nums[k] + cur_tx), _map_y(nums[k + 1] + cur_ty)) for k in range(0, len(nums) - 1, 2)]
+                    has_arr = bool(node.attrib.get("marker-end"))
+                    has_start = bool(node.attrib.get("marker-start"))
+                    c_role = _svg_color_role(stroke_a, "tx2")
+                    w_px = float(node.attrib.get("stroke-width") or 1.8)
+                    dash = _parse_svg_dash(node)
+                    for idx_p in range(len(pts_pl) - 1):
+                        ln_item: dict[str, Any] = {
+                            "kind": "line",
+                            "x1": pts_pl[idx_p][0], "y1": pts_pl[idx_p][1],
+                            "x2": pts_pl[idx_p + 1][0], "y2": pts_pl[idx_p + 1][1],
+                            "colorRole": c_role,
+                            "widthPx": w_px,
+                            "hasStartArrow": has_start and (idx_p == 0),
+                            "hasEndArrow": has_arr and (idx_p == len(pts_pl) - 2),
+                            "groupId": group_id,
+                        }
+                        if dash:
+                            ln_item["dash"] = dash
+                        elems.append(ln_item)
         elif tag == "polygon":
             fill_a = node.attrib.get("fill", "")
+            stroke_a = node.attrib.get("stroke", "")
+            no_fill = _is_svg_none(fill_a) if "fill" in node.attrib else False
+            no_stroke = _is_svg_none(stroke_a)
             nums = [float(v) for v in re.findall(r"[-+]?\d*\.?\d+", node.attrib.get("points", ""))]
-            if fill_a not in ("none", "transparent") and len(nums) >= 6:
+            if not (no_fill and no_stroke) and len(nums) >= 6:
                 xs = [_map_x(nums[i] + cur_tx) for i in range(0, len(nums) - 1, 2)]
                 ys = [_map_y(nums[i + 1] + cur_ty) for i in range(0, len(nums) - 1, 2)]
                 min_x, max_x = min(xs), max(xs)
@@ -1368,73 +1602,205 @@ def _project_svg_to_pptx_elements(svg_markup: str, rect: tuple[float, float, flo
                     n_pts = len(xs)
                     pkind = "triangle" if n_pts == 3 else ("chevron" if n_pts >= 5 else "diamond")
                     f_role = _svg_color_role(fill_a, "accent1")
-                    elems.append({
+                    b_role = _svg_color_role(stroke_a, "accent1" if no_fill else f_role)
+                    item = {
                         "kind": pkind,
                         "x": min_x, "y": min_y, "w": max_x - min_x, "h": max_y - min_y,
+                        "noFill": no_fill,
                         "fillRole": f_role,
-                        "borderRole": _svg_color_role(node.attrib.get("stroke", ""), f_role),
+                        "noStroke": no_stroke and not no_fill and stroke_a == "none",
+                        "borderRole": b_role,
+                        "strokeWidthPx": float(node.attrib.get("stroke-width") or 1.2),
                         "groupId": group_id,
-                    })
+                    }
+                    dash = _parse_svg_dash(node)
+                    if dash:
+                        item["dash"] = dash
+                    elems.append(item)
         elif tag == "line":
             stroke_a = node.attrib.get("stroke", "")
-            if stroke_a and stroke_a not in ("none", "transparent"):
+            if not _is_svg_none(stroke_a):
                 x1 = _map_x(float(node.attrib.get("x1") or 0) + cur_tx)
                 y1 = _map_y(float(node.attrib.get("y1") or 0) + cur_ty)
                 x2 = _map_x(float(node.attrib.get("x2") or 0) + cur_tx)
                 y2 = _map_y(float(node.attrib.get("y2") or 0) + cur_ty)
-                elems.append({
+                ln_item = {
                     "kind": "line",
                     "x1": x1, "y1": y1, "x2": x2, "y2": y2,
                     "colorRole": _svg_color_role(stroke_a, "tx2"),
                     "widthPx": float(node.attrib.get("stroke-width") or 1.8),
+                    "hasStartArrow": bool(node.attrib.get("marker-start")),
                     "hasEndArrow": bool(node.attrib.get("marker-end")),
                     "groupId": group_id,
-                })
+                }
+                dash = _parse_svg_dash(node)
+                if dash:
+                    ln_item["dash"] = dash
+                elems.append(ln_item)
         elif tag == "path":
+            fill_a = node.attrib.get("fill", "")
             stroke_a = node.attrib.get("stroke", "")
-            if stroke_a and stroke_a not in ("none", "transparent"):
-                pts = _parse_svg_polyline_d(node.attrib.get("d", ""))
-                if pts:
-                    has_arr = bool(node.attrib.get("marker-end"))
-                    c_role = _svg_color_role(stroke_a, "tx2")
-                    w_px = float(node.attrib.get("stroke-width") or 1.8)
-                    for idx_p in range(len(pts) - 1):
-                        p1x, p1y = _map_x(pts[idx_p][0] + cur_tx), _map_y(pts[idx_p][1] + cur_ty)
-                        p2x, p2y = _map_x(pts[idx_p + 1][0] + cur_tx), _map_y(pts[idx_p + 1][1] + cur_ty)
-                        elems.append({
-                            "kind": "line",
-                            "x1": p1x, "y1": p1y, "x2": p2x, "y2": p2y,
-                            "colorRole": c_role,
-                            "widthPx": w_px,
-                            "hasEndArrow": has_arr and (idx_p == len(pts) - 2),
-                            "groupId": group_id,
-                        })
+            no_fill = _is_svg_none(fill_a) if "fill" in node.attrib else False
+            no_stroke = _is_svg_none(stroke_a)
+            if not (no_fill and no_stroke):
+                d_raw = node.attrib.get("d", "")
+                has_curve_or_close = bool(re.search(r"[CQSTAZ]", d_raw, re.IGNORECASE))
+                dash = _parse_svg_dash(node)
+                if no_fill and not has_curve_or_close:
+                    pts = _parse_svg_polyline_d(d_raw)
+                    if pts and len(pts) >= 2:
+                        has_arr = bool(node.attrib.get("marker-end"))
+                        has_start = bool(node.attrib.get("marker-start"))
+                        c_role = _svg_color_role(stroke_a, "tx2")
+                        w_px = float(node.attrib.get("stroke-width") or 1.8)
+                        for idx_p in range(len(pts) - 1):
+                            p1x, p1y = _map_x(pts[idx_p][0] + cur_tx), _map_y(pts[idx_p][1] + cur_ty)
+                            p2x, p2y = _map_x(pts[idx_p + 1][0] + cur_tx), _map_y(pts[idx_p + 1][1] + cur_ty)
+                            ln_item = {
+                                "kind": "line",
+                                "x1": p1x, "y1": p1y, "x2": p2x, "y2": p2y,
+                                "colorRole": c_role,
+                                "widthPx": w_px,
+                                "hasStartArrow": has_start and (idx_p == 0),
+                                "hasEndArrow": has_arr and (idx_p == len(pts) - 2),
+                                "groupId": group_id,
+                            }
+                            if dash:
+                                ln_item["dash"] = dash
+                            elems.append(ln_item)
+                else:
+                    cmds = _parse_svg_path_commands(d_raw)
+                    if cmds:
+                        t_cmds: list[list[Any]] = []
+                        all_xs: list[float] = []
+                        all_ys: list[float] = []
+                        for op, nums in cmds:
+                            if op == "Z":
+                                t_cmds.append(["Z", []])
+                            else:
+                                mapped: list[float] = []
+                                for k in range(0, len(nums) - 1, 2):
+                                    mx = _map_x(nums[k] + cur_tx)
+                                    my = _map_y(nums[k + 1] + cur_ty)
+                                    mapped.extend([mx, my])
+                                    all_xs.append(mx)
+                                    all_ys.append(my)
+                                t_cmds.append([op, mapped])
+                        if all_xs and all_ys:
+                            min_px, max_px = min(all_xs), max(all_xs)
+                            min_py, max_py = min(all_ys), max(all_ys)
+                            f_role = _svg_color_role(fill_a, "accent1")
+                            b_role = _svg_color_role(stroke_a, "tx2" if no_fill else f_role)
+                            style_str = str(node.attrib.get("style") or "")
+                            m_op = re.search(r"opacity\s*:\s*([0-9.]+)", style_str)
+                            op_v = float(m_op.group(1)) if m_op else float(node.attrib.get("fill-opacity") or node.attrib.get("opacity") or 1.0)
+                            if "soft" in str(fill_a).lower():
+                                op_v = min(op_v, 0.22)
+                            cust_item: dict[str, Any] = {
+                                "kind": "cust_path",
+                                "x": min_px,
+                                "y": min_py,
+                                "w": max(2.0, max_px - min_px),
+                                "h": max(2.0, max_py - min_py),
+                                "cmds": t_cmds,
+                                "noFill": no_fill,
+                                "fillRole": f_role,
+                                "noStroke": no_stroke,
+                                "borderRole": b_role,
+                                "strokeWidthPx": float(node.attrib.get("stroke-width") or 1.8),
+                                "hasStartArrow": bool(node.attrib.get("marker-start")),
+                                "hasEndArrow": bool(node.attrib.get("marker-end")),
+                                "groupId": group_id,
+                            }
+                            if not no_fill and op_v < 0.88:
+                                cust_item["fillTransparency"] = max(5, min(95, int(round((1.0 - op_v) * 100))))
+                            if dash:
+                                cust_item["dash"] = dash
+                            elems.append(cust_item)
         elif tag == "text":
-            txt = " ".join("".join(node.itertext()).split()).strip()
-            if txt:
-                raw_fs = float(re.sub(r"[^0-9.]", "", node.attrib.get("font-size") or "16") or 16.0)
-                fs_px = max(11.5, raw_fs * min(sx, sy))
-                est_w = max(24.0, svg_charts.estimate_px_width(txt, fs_px) + 8.0)
-                est_h = max(16.0, fs_px * 1.15)
+            base_fs = float(re.sub(r"[^0-9.]", "", node.attrib.get("font-size") or "16") or 16.0)
+            base_fw = node.attrib.get("font-weight", "400")
+            base_fill = node.attrib.get("fill", "")
+            anchor = node.attrib.get("text-anchor", "start")
+            align = "center" if anchor == "middle" else ("right" if anchor == "end" else "left")
+
+            tspans = [ch for ch in node if ch.tag.split("}")[-1].lower() == "tspan"]
+            runs: list[dict[str, Any]] = []
+            lines_w: list[float] = []
+            cur_line_w = 0.0
+            line_count = 1
+
+            def _push_ir_run(raw_t: str, fs_attr: str, fw_attr: str, fill_attr: str, new_line: bool) -> None:
+                nonlocal cur_line_w, line_count
+                cleaned = " ".join(raw_t.split())
+                if not cleaned:
+                    return
+                if new_line and runs:
+                    runs[-1]["breakAfter"] = True
+                    lines_w.append(cur_line_w)
+                    cur_line_w = 0.0
+                    line_count += 1
+                r_fs = float(re.sub(r"[^0-9.]", "", fs_attr) or base_fs)
+                fs_px = max(11.5, r_fs * min(sx, sy))
+                is_b = fw_attr == "bold" or (fw_attr.isdigit() and int(fw_attr) >= 600)
+                runs.append({
+                    "text": cleaned if new_line or not runs else (" " + cleaned if not runs[-1]["text"].endswith(" ") else cleaned),
+                    "bold": is_b,
+                    "fontSizePx": fs_px,
+                    "colorRole": _svg_color_role(fill_attr or base_fill, "tx1"),
+                    "align": align,
+                    "breakAfter": False,
+                })
+                cur_line_w += svg_charts.estimate_px_width(cleaned, fs_px)
+
+            if not tspans:
+                txt = " ".join("".join(node.itertext()).split()).strip()
+                if txt:
+                    _push_ir_run(txt, str(base_fs), base_fw, base_fill, False)
+            else:
+                if node.text and node.text.strip():
+                    _push_ir_run(node.text, str(base_fs), base_fw, base_fill, False)
+                prev_y = node.attrib.get("y")
+                for sp_el in tspans:
+                    dy_raw = sp_el.attrib.get("dy")
+                    y_raw = sp_el.attrib.get("y")
+                    dy_v = float(re.sub(r"[^0-9.+-]", "", dy_raw) or 0.0) if dy_raw else 0.0
+                    is_nl = bool(runs) and (
+                        abs(dy_v) > 1.5
+                        or (y_raw is not None and prev_y is not None and abs(float(y_raw) - float(prev_y)) > 2.0)
+                    )
+                    if y_raw is not None:
+                        prev_y = y_raw
+                    sp_txt = "".join(sp_el.itertext())
+                    _push_ir_run(
+                        sp_txt,
+                        sp_el.attrib.get("font-size", str(base_fs)),
+                        sp_el.attrib.get("font-weight", base_fw),
+                        sp_el.attrib.get("fill", base_fill),
+                        is_nl,
+                    )
+                    if sp_el.tail and sp_el.tail.strip():
+                        _push_ir_run(sp_el.tail, str(base_fs), base_fw, base_fill, False)
+
+            if runs:
+                lines_w.append(cur_line_w)
+                max_fs_px = max(r["fontSizePx"] for r in runs)
+                est_w = max(24.0, max(lines_w) * 1.14 + 12.0)
+                est_h = max(16.0, max_fs_px * 1.22 * line_count)
                 tx = _map_x(float(node.attrib.get("x") or 0) + cur_tx)
-                ty = _map_y(float(node.attrib.get("y") or 0) + cur_ty) - est_h * 0.78
-                anchor = node.attrib.get("text-anchor", "start")
-                align = "center" if anchor == "middle" else ("right" if anchor == "end" else "left")
+                ty = _map_y(float(node.attrib.get("y") or 0) + cur_ty) - max_fs_px * 0.90
                 if align == "center":
                     tx -= est_w / 2.0
                 elif align == "right":
                     tx -= est_w
-                fw_raw = node.attrib.get("font-weight", "400")
-                is_bold = fw_raw == "bold" or (fw_raw.isdigit() and int(fw_raw) >= 600)
-                fill_a = node.attrib.get("fill", "")
                 elems.append({
                     "kind": "text",
                     "x": max(0.0, tx), "y": max(0.0, ty), "w": est_w, "h": est_h,
-                    "align": align, "valign": "middle", "isHeading": False,
-                    "runs": [{
-                        "text": txt, "bold": is_bold, "fontSizePx": fs_px,
-                        "colorRole": _svg_color_role(fill_a, "tx1"), "align": align, "breakAfter": False,
-                    }],
+                    "align": align,
+                    "valign": "top" if line_count > 1 else "middle",
+                    "isHeading": False,
+                    "isSingleLine": line_count == 1,
+                    "runs": runs,
                     "groupId": group_id,
                 })
             return

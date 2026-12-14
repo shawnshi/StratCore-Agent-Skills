@@ -75,6 +75,9 @@ function objNameWithMeta(item, baseName) {
   const parts = [];
   if (item.groupId) parts.push(`grp=${item.groupId}`);
   if (item.gradSpec) parts.push(`grad=${item.gradSpec}`);
+  if (item.cpathSpec) parts.push(`cpath=${item.cpathSpec}`);
+  if (item.noFill) parts.push("nofill=1");
+  if (item.noStroke) parts.push("nostroke=1");
   if (Array.isArray(item.paragraphs)) {
     const buPairs = [];
     let emittedPIdx = 0;
@@ -142,19 +145,41 @@ function renderDomSlide(pres, slide, sl, C, themeSpec, payloadOpts = {}) {
   for (const el of sl.elements || []) {
     seq++;
     const r = clampRect(el.x * PX_TO_IN, el.y * PX_TO_IN, el.w * PX_TO_IN, el.h * PX_TO_IN);
-    const radiusIn = Math.min(Math.min(r.w, r.h) / 2, Math.max(0.02, (el.radiusPx || 10) * PX_TO_IN));
+    const hasExplicitRadius = el.radiusPx !== undefined && el.radiusPx !== null;
+    const rawRadPx = hasExplicitRadius ? Number(el.radiusPx) : 10;
+    const radiusIn = rawRadPx <= 0.2 ? 0 : Math.min(Math.min(r.w, r.h) / 2, Math.max(0.02, rawRadPx * PX_TO_IN));
+    const buildShapeFill = (defaultRole) => {
+      if (el.noFill) return { type: "none" };
+      const f = { color: el.fillHex || resolveSchemeColor(C, el.fillRole || defaultRole) };
+      if (typeof el.fillTransparency === "number" && el.fillTransparency > 0) {
+        f.transparency = clamp(Math.round(el.fillTransparency), 0, 100);
+      }
+      return f;
+    };
+    const buildShapeLine = (defaultRole, defaultWidthPt) => {
+      if (el.noStroke) return { type: "none" };
+      const widthPt = el.strokeWidthPx ? Math.max(0.5, el.strokeWidthPx * PX_TO_PT) : defaultWidthPt;
+      const ln = {
+        color: el.borderHex || resolveSchemeColor(C, el.borderRole || defaultRole),
+        width: widthPt,
+      };
+      if (el.dash) ln.dashType = mapDashType(el.dash);
+      if (typeof el.strokeTransparency === "number" && el.strokeTransparency > 0) {
+        ln.transparency = clamp(Math.round(el.strokeTransparency), 0, 100);
+      }
+      return ln;
+    };
 
     if (el.kind === "panel") {
-      slide.addShape(pres.ShapeType.roundRect, {
+      const pType = radiusIn <= 0 ? pres.ShapeType.rect : pres.ShapeType.roundRect;
+      const pOpts = {
         x: r.x, y: r.y, w: r.w, h: r.h,
-        rectRadius: radiusIn,
-        fill: { color: el.fillHex || resolveSchemeColor(C, el.fillRole || "bg2") },
-        line: {
-          color: el.borderHex || resolveSchemeColor(C, el.borderRole || "tx2"),
-          width: el.isHighlight ? 1.25 : 0.75,
-        },
-        objectName: objNameWithGroup(el.groupId, `Panel ${seq}`),
-      });
+        fill: buildShapeFill("bg2"),
+        line: buildShapeLine("tx2", el.isHighlight ? 1.25 : 0.75),
+        objectName: objNameWithMeta(el, `Panel ${seq}`),
+      };
+      if (radiusIn > 0) pOpts.rectRadius = radiusIn;
+      slide.addShape(pType, pOpts);
     } else if (el.kind === "card_text") {
       // pptxgenjs addText margin order is [left, right, bottom, top] in pt
       const pad = (el.padPx || [10, 14, 10, 14]).map(v => Math.max(2, Math.round(v * PX_TO_PT)));
@@ -297,15 +322,21 @@ function renderDomSlide(pres, slide, sl, C, themeSpec, payloadOpts = {}) {
       const lw = Math.abs(x2 - x1);
       const lh = Math.abs(y2 - y1);
       if (lw < 0.002 && lh < 0.002) continue;
+      const lnCfg = {
+        color: el.colorHex || resolveSchemeColor(C, el.colorRole || "tx2"),
+        width: Math.max(0.75, (el.widthPx || 1.8) * PX_TO_PT),
+        dashType: el.dash ? mapDashType(el.dash) : undefined,
+        beginArrowType: el.hasStartArrow ? "triangle" : undefined,
+        endArrowType: el.hasEndArrow ? "triangle" : undefined,
+      };
+      if (typeof el.strokeTransparency === "number" && el.strokeTransparency > 0) {
+        lnCfg.transparency = clamp(Math.round(el.strokeTransparency), 0, 100);
+      }
       const lOpts = {
         x: lx, y: ly,
         w: lw < 0.001 ? 0 : lw,
         h: lh < 0.001 ? 0 : lh,
-        line: {
-          color: resolveSchemeColor(C, el.colorRole || "tx2"),
-          width: Math.max(0.75, (el.widthPx || 1.8) * PX_TO_PT),
-          endArrowType: el.hasEndArrow ? "triangle" : undefined,
-        },
+        line: lnCfg,
         objectName: objNameWithGroup(el.groupId, `Line ${seq}`),
       };
       if (x2 < x1) lOpts.flipH = true;
@@ -314,31 +345,76 @@ function renderDomSlide(pres, slide, sl, C, themeSpec, payloadOpts = {}) {
     } else if (el.kind === "oval") {
       slide.addShape(pres.ShapeType.ellipse, {
         x: r.x, y: r.y, w: Math.max(0.05, r.w), h: Math.max(0.05, r.h),
-        fill: { color: resolveSchemeColor(C, el.fillRole || "accent1") },
-        line: { color: resolveSchemeColor(C, el.borderRole || el.fillRole || "accent1"), width: 1.0 },
-        objectName: objNameWithGroup(el.groupId, `Oval ${seq}`),
+        fill: buildShapeFill("accent1"),
+        line: buildShapeLine(el.fillRole || "accent1", 1.0),
+        objectName: objNameWithMeta(el, `Oval ${seq}`),
       });
     } else if (el.kind === "diamond") {
       slide.addShape(pres.ShapeType.diamond, {
         x: r.x, y: r.y, w: Math.max(0.06, r.w), h: Math.max(0.06, r.h),
-        fill: { color: resolveSchemeColor(C, el.fillRole || "accent1") },
-        line: { color: resolveSchemeColor(C, el.borderRole || el.fillRole || "accent1"), width: 1.0 },
-        objectName: objNameWithGroup(el.groupId, `Diamond ${seq}`),
+        fill: buildShapeFill("accent1"),
+        line: buildShapeLine(el.fillRole || "accent1", 1.0),
+        objectName: objNameWithMeta(el, `Diamond ${seq}`),
       });
     } else if (el.kind === "triangle") {
       slide.addShape(pres.ShapeType.triangle, {
         x: r.x, y: r.y, w: Math.max(0.06, r.w), h: Math.max(0.06, r.h),
-        fill: { color: resolveSchemeColor(C, el.fillRole || "accent1") },
-        line: { color: resolveSchemeColor(C, el.borderRole || el.fillRole || "accent1"), width: 1.0 },
-        objectName: objNameWithGroup(el.groupId, `Triangle ${seq}`),
+        fill: buildShapeFill("accent1"),
+        line: buildShapeLine(el.fillRole || "accent1", 1.0),
+        objectName: objNameWithMeta(el, `Triangle ${seq}`),
       });
     } else if (el.kind === "chevron") {
       slide.addShape(pres.ShapeType.homePlate, {
         x: r.x, y: r.y, w: Math.max(0.1, r.w), h: Math.max(0.1, r.h),
-        fill: { color: resolveSchemeColor(C, el.fillRole || "accent1") },
-        line: { color: resolveSchemeColor(C, el.borderRole || el.fillRole || "accent1"), width: 1.0 },
-        objectName: objNameWithGroup(el.groupId, `Chevron ${seq}`),
+        fill: buildShapeFill("accent1"),
+        line: buildShapeLine(el.fillRole || "accent1", 1.0),
+        objectName: objNameWithMeta(el, `Chevron ${seq}`),
       });
+    } else if (el.kind === "cust_path" && Array.isArray(el.cmds) && el.cmds.length >= 2) {
+      const cpRect = clampRect(el.x * PX_TO_IN, el.y * PX_TO_IN, el.w * PX_TO_IN, el.h * PX_TO_IN, 0.015);
+      const wEmu = Math.max(6350, Math.round(cpRect.w * 914400));
+      const hEmu = Math.max(6350, Math.round(cpRect.h * 914400));
+      const toLocalX = (px) => clamp(Math.round((px * PX_TO_IN - cpRect.x) * 914400), 0, wEmu);
+      const toLocalY = (py) => clamp(Math.round((py * PX_TO_IN - cpRect.y) * 914400), 0, hEmu);
+      const enc = [];
+      for (const pair of el.cmds) {
+        if (!Array.isArray(pair) || pair.length < 1) continue;
+        const op = pair[0];
+        const ns = Array.isArray(pair[1]) ? pair[1] : [];
+        if ((op === "M" || op === "L") && ns.length >= 2) {
+          enc.push(`${op}${toLocalX(ns[0])},${toLocalY(ns[1])}`);
+        } else if (op === "C" && ns.length >= 6) {
+          enc.push(
+            `C${toLocalX(ns[0])},${toLocalY(ns[1])},${toLocalX(ns[2])},${toLocalY(ns[3])},${toLocalX(ns[4])},${toLocalY(ns[5])}`
+          );
+        } else if (op === "Q" && ns.length >= 4) {
+          enc.push(`Q${toLocalX(ns[0])},${toLocalY(ns[1])},${toLocalX(ns[2])},${toLocalY(ns[3])}`);
+        } else if (op === "Z") {
+          enc.push("Z");
+        }
+      }
+      if (enc.length >= 2) {
+        const lnObj = buildShapeLine("tx2", 1.25);
+        if (!el.noStroke) {
+          if (el.hasStartArrow) lnObj.beginArrowType = "triangle";
+          if (el.hasEndArrow) lnObj.endArrowType = "triangle";
+        }
+        const metaItem = {
+          groupId: el.groupId || null,
+          cpathSpec: `${wEmu},${hEmu}:${enc.join("")}`,
+          noFill: Boolean(el.noFill),
+          noStroke: Boolean(el.noStroke),
+        };
+        slide.addShape(pres.ShapeType.rect, {
+          x: cpRect.x,
+          y: cpRect.y,
+          w: cpRect.w,
+          h: cpRect.h,
+          fill: buildShapeFill("accent1"),
+          line: lnObj,
+          objectName: objNameWithMeta(metaItem, `CustPath ${seq}`),
+        });
+      }
     } else if (el.kind === "native_chart" && el.series && el.series.length > 0) {
       const colorsObj = (themeSpec && themeSpec.colors) || {};
       const isDark = Boolean(themeSpec && themeSpec.isDark);

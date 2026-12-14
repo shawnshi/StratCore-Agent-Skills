@@ -52,7 +52,7 @@ SVG_FONT_UNIT_RE = re.compile(r"^\s*([\d.]+)\s*(px|pt|rem|em)?\s*$", re.IGNORECA
 LAZY_PLACEHOLDER_RE = re.compile(r"(其余页面省略|同上省略|<!--\s*TODO|Slides?\s+\d+\s*-\s*\d+\s*omitted)", re.IGNORECASE)
 CLICHE_CLOSING_RE = re.compile(r"(谢谢大家|感谢聆听|敬请批评指正|Thank\s+you\s+for\s+listening)", re.IGNORECASE)
 SLIDE_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-SVG_GRADIENT_VAR_RE = re.compile(r"var\(--surface-(?:card|elevated|highlight)-bg\)")
+SVG_GRADIENT_VAR_RE = re.compile(r"var\(--surface-(?:card|elevated|highlight|subcard|legacy)-bg\)")
 TOPIC_COLON_RE = re.compile(r"^[^：:]{2,9}[：:]")
 EN_TOPIC_COLON_RE = re.compile(r"^[A-Za-z0-9 &/-]{2,24}:")
 CAUSAL_VERB_RE = re.compile(
@@ -98,7 +98,7 @@ OPEN_CANVAS_CLASSES = {
 }
 HAMMER_CLASSES = {
     "c-hammer-mega", "c-metric-hammer", "c-metric-hammer-sm", "c-quote-monument", "c-sec-numeral",
-    "kn-hammer", "kn-hammer-sm", "kn-quote-stage", "kn-sec-num", "hero-display",
+    "kn-hammer", "kn-hammer-sm", "kn-quote-stage", "kn-sec-num", "hero-display", "c-kpi-value",
 }
 PIVOT_ROLES = {"pivot", "reveal", "breather", "summary", "exec-summary"}
 PIVOT_LAYOUTS = {"focus", "reveal", "billboard", "bento-summary", "exec-summary", "full-bleed-media", "blackout-statement"}
@@ -116,17 +116,17 @@ BANNED_CLASS_FIX_MAP = {
 
 def suggest_color_token(raw_color: str, in_svg: bool = False) -> str:
     c = raw_color.strip().lower()
-    if any(x in c for x in ("f43f5e", "fb7185", "be123c", "ef4444", "dc2626", "e11d48")):
+    if any(x in c for x in ("f43f5e", "fb7185", "ff8598", "b42318", "be123c", "ef4444", "dc2626", "e11d48")):
         return "var(--accent-rose)"
-    if any(x in c for x in ("f59e0b", "fbbf24", "b45309", "d97706", "eab308")):
+    if any(x in c for x in ("f59e0b", "ffc83d", "8a5300", "fbbf24", "b45309", "d97706", "eab308")):
         return "var(--accent-amber)"
-    if any(x in c for x in ("6366f1", "818cf8", "a5b4fc", "4338ca", "3730a3")):
+    if any(x in c for x in ("6366f1", "818cf8", "a5b4fc", "a8a6ff", "483ce0", "4338ca", "3730a3")):
         return "var(--accent-indigo)"
-    if any(x in c for x in ("38bdf8", "002fa7", "0f766e", "005eb8", "00b5e2", "e05a6d", "2563eb")):
+    if any(x in c for x in ("38bdf8", "38e8ff", "0b57d0", "5ca8ff", "00668c", "002fa7", "0f766e", "005eb8", "00b5e2", "e05a6d", "2563eb")):
         return "var(--accent)"
-    if any(x in c for x in ("94a3b8", "64748b", "475569", "9ca3af", "6b7280")):
+    if any(x in c for x in ("94a3b8", "9eb3dc", "4b5c7b", "64748b", "475569", "9ca3af", "6b7280")):
         return "var(--text-muted)"
-    if any(x in c for x in ("fff", "f8fafc", "f1f5f9", "0f172a", "1e293b", "000")):
+    if any(x in c for x in ("fff", "f8fafc", "f8faff", "f6f9fe", "f1f5f9", "0f172a", "0b162c", "080c1f", "101736", "1e293b", "000")):
         return "var(--svg-card) or var(--text-primary)" if in_svg else "var(--text-primary) or .surface-card"
     return "var(--accent), var(--accent-secondary), var(--svg-surface), or var(--text-muted)"
 

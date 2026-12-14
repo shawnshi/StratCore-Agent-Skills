@@ -21,7 +21,7 @@ python scripts/build_standalone.py \
 
 ## 提取与双主题 `light-dark()` 兼容规则
 
-- 优先使用 CSS Color 5 `light-dark(亮场色值, 暗场色值)` 在 `:root[data-theme="..."], body[data-theme="..."]` 上一次性定义双场自适应语义变量，自动跟随根级 `color-scheme` 与键盘 `T` 键切换。
+- 优先使用 CSS Color 5 `light-dark(亮场色值, 暗场色值)` 在 `:root[data-theme="..."], body[data-theme="..."]` 上一次性定义双场自适应语义变量，自动跟随根级 `color-scheme` 与键盘 `T` 键切换；若同步修改内置主题色槽，须保持与单一真源 `references/theme-tokens.json` 一致并通过 `python scripts/sync_tokens.py --check` 零漂移校验。
 - 品牌字体仅引用本地合法文件或系统安全回退栈，严禁引入外部 `@import` 或公网 CDN。
 
 ## 最小示例
