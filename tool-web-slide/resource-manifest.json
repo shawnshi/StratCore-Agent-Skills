@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "skill": "tool-web-slide",
-  "generated_at": "2026-12-14T10:35:27+08:00",
+  "generated_at": "2026-12-14T11:37:46+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
@@ -18,11 +18,11 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "8820183829c01c01d740533168b4ad7b67447c9311ac4eb102c3ea08c18d03ce"
+      "sha256": "0d13e1552cd04375f2aa90db00e2880084b9bd066e195037d9e7f550e0897ebe"
     },
     {
       "path": "package.json",
-      "sha256": "2108ba0bbb78453ee063c9cfd60ab150c663cc509e0ac409fb3eda080e25c3a7"
+      "sha256": "639188fa254120b6fbd02ee5e926cebd1ab7ca2363635fe122c278bb6d069ed5"
     }
   ],
   "top_level_directories": [

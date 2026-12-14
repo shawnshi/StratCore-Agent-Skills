@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "skill": "personal-health-analysis",
-  "generated_at": "2026-10-25T18:15:45+08:00",
+  "generated_at": "2026-12-14T11:37:20+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
@@ -33,7 +33,7 @@
     },
     {
       "path": "requirements.lock.txt",
-      "sha256": "09202491d70bf7681bb4e636f5c8fe15a95a4333c7f1f1d345c2e9d0c789435c"
+      "sha256": "82b21df59404a54525719c29b2f4c15dfc7d04fa2d8364f232a962631455cf0a"
     },
     {
       "path": "requirements.txt",
@@ -76,7 +76,7 @@
     },
     {
       "path": "assets/dashboard_v2.html",
-      "sha256": "423dcc136f2f963566570e1f058dbe1d9c118dc4daabbf58e2a1047d4b0d2c3e"
+      "sha256": "baccd95e9c7b34a81885e1b8faebb49789f8d525f9f71aca2857cd98cdbc55fc"
     },
     {
       "path": "references/advanced_tools.md",
@@ -112,7 +112,7 @@
     },
     {
       "path": "references/workflow_contract.md",
-      "sha256": "562dc466e65cd2cfb7804910159c806ee761736977b405db211196a48e8b0d17"
+      "sha256": "f680b2a28f7c2e62cad3464439da6882b762207fe0b394b467986cbf4c9c70f5"
     },
     {
       "path": "resources/clinical_guidelines.json",
@@ -152,7 +152,7 @@
     },
     {
       "path": "scripts/garmin_chart.py",
-      "sha256": "4e8d3cf7aa75e07ccf0653c4d1849a8dbed45b4fc7d7e6dcf250a7bae3aebac7"
+      "sha256": "d8ee08475cfb52338dfc5cdbb3ac05f88efd25f83f23c5e56a3ce974880b2eb0"
     },
     {
       "path": "scripts/garmin_data.py",
@@ -220,7 +220,7 @@
     },
     {
       "path": "scripts/sync_health_data.py",
-      "sha256": "42b5a6253bab1c9e34fa16b4f1e40e89e3a4574bb10e64c9d453ffd38a5e66a4"
+      "sha256": "c1a68066def6413ed9e216e16c5298be24a2a5a1d4d61d0562446caa3adcbe5a"
     },
     {
       "path": "scripts/test_bounded_read_integrity.py",
@@ -348,7 +348,7 @@
     },
     {
       "path": "scripts/test_skill_contract.py",
-      "sha256": "fee0bd88eee3eb0ae0eed86c8744f3c35c075fed05918421380b5c3bc1d4a55b"
+      "sha256": "fbc72186c937bd21600eb8fd37a32c2cb5abc8ebc0eab7abedea31187afc1367"
     },
     {
       "path": "scripts/test_sync_extended_metrics.py",
@@ -428,7 +428,7 @@
       "path": "references/workflow_contract.md",
       "exists": true,
       "resolved_path": "personal-health-analysis/references/workflow_contract.md",
-      "sha256": "562dc466e65cd2cfb7804910159c806ee761736977b405db211196a48e8b0d17"
+      "sha256": "f680b2a28f7c2e62cad3464439da6882b762207fe0b394b467986cbf4c9c70f5"
     }
   ],
   "missing_declared_dependencies": []

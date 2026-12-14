@@ -70,7 +70,7 @@ class SkillContractTests(unittest.TestCase):
         self.assertEqual(
             locked,
             {
-                "certifi==2026.7.22",
+                "certifi==2026.11.20",
                 "cffi==2.1.1",
                 "charset-normalizer==3.5.2",
                 "curl-cffi==0.16.3",
