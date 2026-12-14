@@ -501,6 +501,18 @@ class SecondaryQuoteRenderingTests(ReportTestCase):
         self.assertNotIn("## 备用行情来源", text)
         self.assertNotIn("已用标注的备用源替代", text)
 
+    def test_near_boundary_is_rendered_in_watchlist_table(self):
+        self.seed_full_run()
+        wl_path = self.run_dir / "out" / "watchlist_results.json"
+        wl = json.loads(wl_path.read_text(encoding="utf-8"))
+        wl["Y"]["categories"]["near_boundary"] = ["Y-near-down"]
+        wl_path.write_text(json.dumps(wl), encoding="utf-8")
+        code, text = self.render()
+        self.assertEqual(code, 0)
+        self.assertIn("| 标的 | 状态 | 详情 | 越界边界 | 接近边界 |", text)
+        self.assertIn("| X | ok | complete | X-down | — |", text)
+        self.assertIn("| Y | insufficient_evidence | thresholds_undefined | — | Y-near-down |", text)
+
 
 class ReadinessEnvelopeTests(ReportTestCase):
     """The envelope must state readiness in machine-readable form, not only prose."""

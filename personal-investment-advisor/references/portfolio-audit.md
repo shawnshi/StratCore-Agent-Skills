@@ -103,3 +103,5 @@
 ## 主动组合研究的额外门禁
 
 若请求包含主动收益、Rank & Yank、风险平价候选权重或再平衡提案，必须另读 `active-research.md`。现有 `rebalance_weights.py` 和 `rebalance_optimizer.py` 是描述性分配实验，不构成 Alpha 验证；完整主动链路必须先通过 P0 Alpha 推广门禁，再使用完整协方差矩阵、成本、换手与单标的变化约束生成非执行研究候选；advisory 可在适用门禁闭合后另行给出供用户手动执行的具体参数方案，候选输出本身不是交易就绪证明。
+
+全持仓分类筛查出现 `insufficient_evidence` 或存在越界/近边界标的时，遵循 [SKILL.md 第 4 节](../SKILL.md#4-最小补证自动闭环协议auto-supplement-execution-contract) 在输出终版筛查表前同回合自动补齐最新完整 3 财年及最新已披露季报/中报的公开一手事实再定级；未经明确授权不得自动改写 `raw/` 原始归档文件。

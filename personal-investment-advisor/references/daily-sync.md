@@ -76,6 +76,8 @@ v2 见 [thesis_red_team_v2_schema.json](thesis_red_team_v2_schema.json)：台账
 
 净值型条件（如 ETF 的 `nav_per_unit`）不得用市场价代替，也不得用期末口径冒充当日口径：管理人详情页每日可提供一个带净值日期的观测点，用 `scripts/fund_nav_ledger.py` 幂等累积成台账（`pia_fund_nav_point_v1`），条件核验引用「已累积观测点」而不依赖无法直取的历史序列；台账仍属单点观测的集合，不得表述为完整序列。
 
+`pia_report.py` 在 `## 观察边界` 主表同时渲染 `越界边界` 与 `接近边界`（`near_boundary`）；执行方须遵循 [SKILL.md 第 4 节](../SKILL.md#4-最小补证自动闭环协议auto-supplement-execution-contract)，在交付报告前同回合自动闭合 `evidence_channel_report.json` 通道根因诊断、QDII 溢价量化与独立只读 `reviewer` 子代理审计。
+
 ## 读取 Dashboard 7.2 的局部边界
 
 目录可读取真实版本 7.0/7.1/7.2，不能改旧 JSON 版本或将档案价格用于当前行情。7.2 公开来源的日级/未知首次发布时间与实际 availability_observed_at 分离，详见 company-research；这只扩展 Dashboard 取证表达，不修改本文件 Thesis 红队 evidence 包或行情契约。不得把原件重验 verified_at、文件 mtime 或 retrieved_at 填入 published_at，也不得用来源观测时间替代报价秒级时效核验。缺事件证据仍不升级为 Thesis 安全。

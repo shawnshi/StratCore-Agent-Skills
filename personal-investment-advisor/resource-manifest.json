@@ -1,18 +1,18 @@
 {
   "schema_version": 3,
   "skill": "personal-investment-advisor",
-  "generated_at": "2026-11-24T22:51:23+08:00",
+  "generated_at": "2026-12-14T20:19:50+08:00",
   "hash_algorithm": "SHA-256",
   "text_hash_normalization": "LF",
   "skill_md": "SKILL.md",
-  "skill_md_sha256": "f7976c1b372a9c5e5503a785b775e79258b19bd8a1dc34b63bf2c8a5bfa6ea67",
+  "skill_md_sha256": "93078c474774fe07a2b2660055868060aba21207e0e78158e100365bdea1ac12",
   "top_level_files": [
     "SKILL.md"
   ],
   "top_level_file_hashes": [
     {
       "path": "SKILL.md",
-      "sha256": "f7976c1b372a9c5e5503a785b775e79258b19bd8a1dc34b63bf2c8a5bfa6ea67"
+      "sha256": "93078c474774fe07a2b2660055868060aba21207e0e78158e100365bdea1ac12"
     }
   ],
   "top_level_directories": [
@@ -46,7 +46,7 @@
     },
     {
       "path": "references/active-research.md",
-      "sha256": "166ba9e0b5f70229fd61c7066dfc72cf6ccfe5ae97fdd6481b5df9cd59759381"
+      "sha256": "06d15c8536bc3fe813830b874f8b03600cd377eea5cf43ce6d7a5221a69f3a84"
     },
     {
       "path": "references/active_construction_policy_schema.json",
@@ -58,7 +58,7 @@
     },
     {
       "path": "references/advisory-output.md",
-      "sha256": "fdbd2da6ebea28c36a55a2cb427d0ab0201ef66e08229109c9d40ec2122fb010"
+      "sha256": "cd52b2a66a3a65c38742c8e4275adb7062313e1aabcc91b3c4a0ac99172e3514"
     },
     {
       "path": "references/alpha_evidence_schema.json",
@@ -102,7 +102,7 @@
     },
     {
       "path": "references/daily-sync.md",
-      "sha256": "01ab605b3578c559d0e379e57598a1268f2e9da881ee065c832b71a947a08428"
+      "sha256": "225cf57299fbbb507963d9553a09e691be8eed096bf5ad6f138558a1a7768a22"
     },
     {
       "path": "references/dashboard_schema.json",
@@ -174,7 +174,7 @@
     },
     {
       "path": "references/portfolio-audit.md",
-      "sha256": "0ed0bf66d30f12bf15feafc0d649c2e397f334ab12f40a580abb7189fb69fe22"
+      "sha256": "571c6676bc50dbeb7607fbe8c5a1ef3e9e0384f8a664cf9ad794593a4825331a"
     },
     {
       "path": "references/portfolio_positions.example.json",
@@ -430,7 +430,7 @@
     },
     {
       "path": "scripts/pia_report.py",
-      "sha256": "bca01dfe6faa9ae3a2655e48aac405f0a98ac1c72b7d07d63f850536497c45af"
+      "sha256": "3ddee2fed7ea36aab3ab27071e6c0614c137b9cdebe229ca62de88b33081a01d"
     },
     {
       "path": "scripts/pia_research_loop.py",
@@ -778,7 +778,7 @@
     },
     {
       "path": "scripts/test_p2_report_renderer.py",
-      "sha256": "a122eb61716ce649e8ef9d4bc29d681c7940c59e5576769faf2f4ac716e854d1"
+      "sha256": "fb350be9bb5a97bc6078e5de4e5a3db1705ebbee7d5c50256d628078e6474440"
     },
     {
       "path": "scripts/test_p2_review_pack.py",

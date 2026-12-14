@@ -721,16 +721,18 @@ def render(run_dir: Path, artifacts: dict[str, dict[str, Any] | None],
     lines.append("## 观察边界" + tag("watchlist"))
     lines.append("")
     if isinstance(watchlist, dict) and watchlist:
-        lines.append("| 标的 | 状态 | 详情 | 越界边界 |")
-        lines.append("|---|---|---|---|")
+        lines.append("| 标的 | 状态 | 详情 | 越界边界 | 接近边界 |")
+        lines.append("|---|---|---|---|---|")
         for symbol in sorted(watchlist):
             entry = watchlist[symbol] or {}
             categories = entry.get("categories") or {}
             crossed = (categories.get("downside_boundary_crossed") or []) + \
                       (categories.get("upside_boundary_crossed") or [])
+            near = categories.get("near_boundary") or []
             lines.append(f"| {symbol} | {fmt(entry.get('status'))} | "
                          f"{fmt(entry.get('detail_status'))} | "
-                         f"{', '.join(crossed) if crossed else '—'} |")
+                         f"{', '.join(crossed) if crossed else '—'} | "
+                         f"{', '.join(near) if near else '—'} |")
             lines.append("- {}：已知快照超限 {}；约束解析 {}；权重判定 {}".format(
                 symbol, fmt(categories.get("weight_cap_breached") or []),
                 fmt(entry.get("constraint_resolution")), fmt(entry.get("weight_compliance"))))
